@@ -42,6 +42,15 @@
                     </select>
                 </div>
 
+                <div id="venueFilterContainer" style="display: none;">
+                    <label class="block text-[10px] text-red-200 uppercase font-bold">Home / Away</label>
+                    <select id="venueFilter" class="bg-slate-900 border border-red-800 text-white text-sm rounded px-3 py-1.5 focus:outline-none focus:border-white">
+                        <option value="all">All Games (vs + @)</option>
+                        <option value="Home">Home only (vs)</option>
+                        <option value="Away">Away only (@)</option>
+                    </select>
+                </div>
+
                 <div id="teamFilterContainer">
                     <label class="block text-[10px] text-red-200 uppercase font-bold">Teams (Multi)</label>
                     <select id="teamFilterMulti" multiple class="bg-slate-900 border border-red-800 text-white text-xs rounded px-2.5 py-1 h-14 min-w-[145px] focus:outline-none focus:border-white custom-scrollbar">
@@ -82,7 +91,7 @@
 
         <!-- 5v5 Game Data Summary & Charts Section -->
         <div id="gameDataSection" class="space-y-6 mb-8" style="display: none;">
-            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
                     <div class="text-[10px] font-bold uppercase text-slate-400">5v5 Games</div>
                     <div id="gdGamesCount" class="text-2xl font-black text-white mt-1">0</div>
@@ -99,14 +108,37 @@
                     <div id="gdAvgQualSub" class="text-[11px] text-slate-400 mt-0.5">LH xG/sh: 0.00 · Opp: 0.00</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 Shot % & FO%</div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 SOG & Shot %</div>
                     <div id="gdAvgShotPct" class="text-2xl font-black text-amber-400 mt-1">0.0%</div>
-                    <div id="gdAvgFoSub" class="text-[11px] text-slate-400 mt-0.5">FO%: 0.0% (DZ: 0% · OZ: 0%)</div>
+                    <div id="gdAvgSogSub" class="text-[11px] text-slate-400 mt-0.5">SOG: 0.0 vs 0.0 · FO%: 0.0%</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 PDO</div>
+                    <div id="gdAvgPdo" class="text-2xl font-black text-purple-400 mt-1">100.0</div>
+                    <div id="gdPdoSub" class="text-[11px] text-slate-400 mt-0.5">Sh% + Opp Sv%</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
                     <div class="text-[10px] font-bold uppercase text-slate-400">Avg Penalty Time</div>
                     <div id="gdAvgPenTime" class="text-2xl font-black text-rose-400 mt-1">00:00</div>
                     <div id="gdPenDiffSub" class="text-[11px] text-slate-400 mt-0.5">Drawn vs Taken</div>
+                </div>
+            </div>
+
+            <!-- Home (vs) vs Away (@) Split Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-black uppercase tracking-wider text-emerald-400">Home Games (vs)</span>
+                        <span id="gdHomeCount" class="text-[11px] font-bold text-slate-300 bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded">0 games</span>
+                    </div>
+                    <div id="gdHomeMetrics" class="text-xs text-slate-300 mt-2">Avg xG: 0.00 vs 0.00 · Avg Net xG: +0.00 · Avg SOG: 0.0 vs 0.0 · Avg PDO: 100.0</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                    <div class="flex justify-between items-center mb-1">
+                        <span class="text-xs font-black uppercase tracking-wider text-sky-400">Away Games (@)</span>
+                        <span id="gdAwayCount" class="text-[11px] font-bold text-slate-300 bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded">0 games</span>
+                    </div>
+                    <div id="gdAwayMetrics" class="text-xs text-slate-300 mt-2">Avg xG: 0.00 vs 0.00 · Avg Net xG: +0.00 · Avg SOG: 0.0 vs 0.0 · Avg PDO: 100.0</div>
                 </div>
             </div>
 
@@ -465,7 +497,6 @@
 
             <!-- Player Per/60 Summary Grid (Radar + Game Score Components) -->
             <div id="modalPlayerSummaryGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-4" style="display: none;">
-                <!-- Left: Per/60 Radar Card -->
                 <div class="lg:col-span-5 bg-slate-950 border border-slate-800/90 rounded-xl p-4 flex flex-col justify-between">
                     <div>
                         <div class="text-xs font-black uppercase tracking-wider text-red-400">Per / 60 Radar vs. League Avg</div>
@@ -476,7 +507,6 @@
                     </div>
                 </div>
 
-                <!-- Right: Game Score Components (Per / 60) Card -->
                 <div class="lg:col-span-7 bg-slate-950 border border-slate-800/90 rounded-xl p-4 flex flex-col justify-between">
                     <div>
                         <div class="flex justify-between items-center gap-2">
@@ -581,6 +611,43 @@
             const select = document.getElementById('teamFilterMulti');
             if (!select) return [];
             return Array.from(select.selectedOptions).map(o => o.value).filter(Boolean);
+        }
+
+        function getSelectedVenue() {
+            const el = document.getElementById('venueFilter');
+            return el ? el.value : 'all';
+        }
+
+        function parseOpponentVenue(rawOpp) {
+            const txt = String(rawOpp || '').trim();
+            if (!txt || txt === '-') {
+                return { venue: 'Unknown', venueCode: '-', opponentClean: '-' };
+            }
+            if (txt.startsWith('@')) {
+                return {
+                    venue: 'Away',
+                    venueCode: '@',
+                    opponentClean: txt.replace(/^@\s*/, '').trim() || txt
+                };
+            }
+            if (/^vs\.?\s+/i.test(txt)) {
+                return {
+                    venue: 'Home',
+                    venueCode: 'vs',
+                    opponentClean: txt.replace(/^vs\.?\s+/i, '').trim() || txt
+                };
+            }
+            return {
+                venue: 'Unknown',
+                venueCode: '-',
+                opponentClean: txt
+            };
+        }
+
+        function computePdo(goalsFor, sogFor, goalsAgainst, sogAgainst) {
+            const shPct = sogFor > 0 ? (goalsFor / sogFor) * 100 : 0;
+            const oppSvPct = sogAgainst > 0 ? ((sogAgainst - goalsAgainst) / sogAgainst) * 100 : 100;
+            return Number((shPct + oppSvPct).toFixed(1));
         }
 
         function normalizeTeamName(name) {
@@ -711,7 +778,7 @@
 
             if (hasPairedSides) {
                 let currentDate = '';
-                let currentOpp = '';
+                let currentOppRaw = '';
                 let currentScore = '';
                 let currentPenTime = '00:00';
                 let teamRow = null;
@@ -722,13 +789,15 @@
                     const t = teamRow;
                     const o = oppRow || {};
 
+                    const venueInfo = parseOpponentVenue(currentOppRaw);
+
                     const goals = goalsKey ? parseNum(t[goalsKey]) : 0;
                     const oppGoals = goalsKey && oppRow ? parseNum(o[goalsKey]) : 0;
                     const shots = shotsKey ? parseNum(t[shotsKey]) : 0;
                     const oppShots = shotsKey && oppRow ? parseNum(o[shotsKey]) : 0;
                     const sog = sogKey ? parseNum(t[sogKey]) : 0;
                     const oppSog = sogKey && oppRow ? parseNum(o[sogKey]) : 0;
-                    const blk = blkKey ? parseNum(t[blkKey]) : 0;
+                    const pdo = computePdo(goals, sog, oppGoals, oppSog);
 
                     const xg = xgKey ? parseNum(t[xgKey]) : 0;
                     const oppXg = xgKey && oppRow ? parseNum(o[xgKey]) : 0;
@@ -753,7 +822,8 @@
 
                     rowsOut.push({
                         'Date': currentDate || '-',
-                        'Opponent': currentOpp || '-',
+                        'Venue': venueInfo.venue,
+                        'Opponent': currentOppRaw || '-',
                         'Score': currentScore || `${goals}:${oppGoals}`,
                         '5v5 Goals': goals,
                         '5v5 Opp Goals': oppGoals,
@@ -764,24 +834,33 @@
                         'Opp xG/Shot': oppXgPerShot.toFixed(2),
                         '5v5 Shots': shots,
                         '5v5 Opp Shots': oppShots,
+                        '5v5 SOG': sog,
+                        '5v5 Opp SOG': oppSog,
                         '5v5 Shot %': `${shotPct.toFixed(1)}%`,
+                        '5v5 PDO': pdo.toFixed(1),
                         '5v5 FO %': `${foPct.toFixed(1)}%`,
                         '5v5 DZ %': `${dzPct.toFixed(1)}%`,
                         '5v5 OZ %': `${ozPct.toFixed(1)}%`,
                         'Penalties': penKey ? parseNum(t[penKey]) : 0,
                         'Pen Drawn': penDrawnKey ? parseNum(t[penDrawnKey]) : 0,
                         'Penalty Time': currentPenTime,
+                        '_venue': venueInfo.venue,
+                        '_venueCode': venueInfo.venueCode,
+                        '_opponentClean': venueInfo.opponentClean,
                         '_rawXg': xg,
                         '_rawOppXg': oppXg,
                         '_rawNetXg': netXg,
                         '_rawLhXgPerShot': lhXgPerShot,
                         '_rawOppXgPerShot': oppXgPerShot,
                         '_rawShotPct': shotPct,
+                        '_rawPdo': pdo,
                         '_rawFoPct': foPct,
                         '_rawDzPct': dzPct,
                         '_rawOzPct': ozPct,
                         '_rawShots': shots,
                         '_rawOppShots': oppShots,
+                        '_rawSog': sog,
+                        '_rawOppSog': oppSog,
                         '_rawPenSecs': timeToSecs(currentPenTime),
                         '_rawGoals': goals,
                         '_rawOppGoals': oppGoals
@@ -800,7 +879,7 @@
                     if (dVal || oVal) {
                         flushPair();
                         currentDate = dVal || currentDate;
-                        currentOpp = oVal || currentOpp;
+                        currentOppRaw = oVal || currentOppRaw;
                         currentScore = sVal || currentScore;
                         if (ptVal) currentPenTime = ptVal;
                     } else if (ptVal) {
@@ -819,7 +898,10 @@
                 cleanRows.forEach(r => {
                     const dVal = dateKey ? formatExcelDate(r[dateKey]) : '-';
                     const oVal = oppKey ? String(r[oppKey] || '-') : '-';
+                    const venueInfo = parseOpponentVenue(oVal);
                     const goals = goalsKey ? parseNum(r[goalsKey]) : 0;
+                    const sog = sogKey ? parseNum(r[sogKey]) : 0;
+                    const pdo = computePdo(goals, sog, 0, 0);
                     const xg = xgKey ? parseNum(r[xgKey]) : 0;
                     const netXg = netXgKey ? parseNum(r[netXgKey]) : 0;
                     const oppXgPerShot = oppXgPerShotKey ? parseNum(r[oppXgPerShotKey]) : 0;
@@ -831,6 +913,7 @@
 
                     rowsOut.push({
                         'Date': dVal,
+                        'Venue': venueInfo.venue,
                         'Opponent': oVal,
                         'Score': scoreKey ? String(r[scoreKey] || '-') : '-',
                         '5v5 Goals': goals,
@@ -838,19 +921,27 @@
                         '5v5 Net xG': Number(netXg.toFixed(2)),
                         'Opp xG/Shot': oppXgPerShot.toFixed(2),
                         '5v5 Shots': shots,
+                        '5v5 SOG': sog,
+                        '5v5 PDO': pdo.toFixed(1),
                         '5v5 FO %': `${foPct.toFixed(1)}%`,
                         'Penalty Time': ptStr,
+                        '_venue': venueInfo.venue,
+                        '_venueCode': venueInfo.venueCode,
+                        '_opponentClean': venueInfo.opponentClean,
                         '_rawXg': xg,
                         '_rawOppXg': 0,
                         '_rawNetXg': netXg,
                         '_rawLhXgPerShot': shots > 0 ? Number((xg / shots).toFixed(2)) : 0,
                         '_rawOppXgPerShot': oppXgPerShot,
                         '_rawShotPct': 0,
+                        '_rawPdo': pdo,
                         '_rawFoPct': foPct,
                         '_rawDzPct': dzPct,
                         '_rawOzPct': ozPct,
                         '_rawShots': shots,
                         '_rawOppShots': 0,
+                        '_rawSog': sog,
+                        '_rawOppSog': 0,
                         '_rawPenSecs': timeToSecs(ptStr),
                         '_rawGoals': goals,
                         '_rawOppGoals': 0
@@ -861,16 +952,44 @@
             return rowsOut;
         }
 
+        function summarizeGameSubset(list) {
+            const n = list.length;
+            let sumXg = 0, sumOppXg = 0, sumNetXg = 0, sumSog = 0, sumOppSog = 0, sumPdo = 0;
+            list.forEach(r => {
+                sumXg += r._rawXg || 0;
+                sumOppXg += r._rawOppXg || 0;
+                sumNetXg += r._rawNetXg || 0;
+                sumSog += r._rawSog || 0;
+                sumOppSog += r._rawOppSog || 0;
+                sumPdo += r._rawPdo || 0;
+            });
+            const avg = (s) => n > 0 ? (s / n) : 0;
+            const net = avg(sumNetXg);
+            const avgPdoVal = n > 0 ? avg(sumPdo) : 100.0;
+            return {
+                count: n,
+                text: `Avg xG: ${avg(sumXg).toFixed(2)} vs ${avg(sumOppXg).toFixed(2)} · Avg Net xG: ${net >= 0 ? '+' : ''}${net.toFixed(2)} · Avg SOG: ${avg(sumSog).toFixed(1)} vs ${avg(sumOppSog).toFixed(1)} · Avg PDO: ${avgPdoVal.toFixed(1)}`
+            };
+        }
+
         function renderGameDataView() {
             const rows = workbookData.gameDataProcessed || [];
-            const filtered = getSearchFilteredRows();
-            const activeRows = filtered.length > 0 ? filtered : rows;
+            const selectedVenue = getSelectedVenue();
+            const venueFiltered = selectedVenue === 'all'
+                ? rows
+                : rows.filter(r => r._venue === selectedVenue);
+
+            const searchTerm = (document.getElementById('playerSearch').value || '').toLowerCase();
+            const activeRows = searchTerm
+                ? venueFiltered.filter(r => Object.values(r).join(' ').toLowerCase().includes(searchTerm))
+                : venueFiltered;
 
             const n = activeRows.length;
             let wins = 0, losses = 0, ties = 0;
             let sumXg = 0, sumOppXg = 0, sumNetXg = 0;
             let sumLhXgPerShot = 0, sumOppXgPerShot = 0;
-            let sumShotPct = 0, sumFoPct = 0, sumDzPct = 0, sumOzPct = 0;
+            let sumShotPct = 0, sumSog = 0, sumOppSog = 0, sumFoPct = 0, sumDzPct = 0, sumOzPct = 0;
+            let sumPdo = 0;
             let sumPenSecs = 0, sumPen = 0, sumPenDrawn = 0;
 
             activeRows.forEach(r => {
@@ -886,6 +1005,9 @@
                 sumLhXgPerShot += r._rawLhXgPerShot || 0;
                 sumOppXgPerShot += r._rawOppXgPerShot || 0;
                 sumShotPct += r._rawShotPct || 0;
+                sumSog += r._rawSog || 0;
+                sumOppSog += r._rawOppSog || 0;
+                sumPdo += r._rawPdo || 0;
                 sumFoPct += r._rawFoPct || 0;
                 sumDzPct += r._rawDzPct || 0;
                 sumOzPct += r._rawOzPct || 0;
@@ -909,13 +1031,26 @@
             document.getElementById('gdAvgQualSub').innerText = `LH xG/sh: ${avg(sumLhXgPerShot).toFixed(2)} · Opp: ${avg(sumOppXgPerShot).toFixed(2)}`;
 
             document.getElementById('gdAvgShotPct').innerText = `${avg(sumShotPct).toFixed(1)}%`;
-            document.getElementById('gdAvgFoSub').innerText = `FO%: ${avg(sumFoPct).toFixed(1)}% (DZ: ${avg(sumDzPct).toFixed(0)}% · OZ: ${avg(sumOzPct).toFixed(0)}%)`;
+            document.getElementById('gdAvgSogSub').innerText = `SOG: ${avg(sumSog).toFixed(1)} vs ${avg(sumOppSog).toFixed(1)} · FO%: ${avg(sumFoPct).toFixed(1)}%`;
+
+            const avgPdo = n > 0 ? avg(sumPdo) : 100.0;
+            const pdoEl = document.getElementById('gdAvgPdo');
+            pdoEl.innerText = avgPdo.toFixed(1);
+            pdoEl.className = `text-2xl font-black mt-1 ${avgPdo >= 100 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('gdPdoSub').innerText = `DZ: ${avg(sumDzPct).toFixed(0)}% · OZ: ${avg(sumOzPct).toFixed(0)}%`;
 
             const avgPenSecs = Math.round(avg(sumPenSecs));
             const pm = Math.floor(avgPenSecs / 60);
             const ps = avgPenSecs % 60;
             document.getElementById('gdAvgPenTime').innerText = `${String(pm).padStart(2, '0')}:${String(ps).padStart(2, '0')}`;
             document.getElementById('gdPenDiffSub').innerText = `Drawn ${avg(sumPenDrawn).toFixed(1)} vs Pen ${avg(sumPen).toFixed(1)}`;
+
+            const homeSplit = summarizeGameSubset(rows.filter(r => r._venue === 'Home'));
+            const awaySplit = summarizeGameSubset(rows.filter(r => r._venue === 'Away'));
+            document.getElementById('gdHomeCount').innerText = `${homeSplit.count} ${homeSplit.count === 1 ? 'game' : 'games'}`;
+            document.getElementById('gdHomeMetrics').innerText = homeSplit.text;
+            document.getElementById('gdAwayCount').innerText = `${awaySplit.count} ${awaySplit.count === 1 ? 'game' : 'games'}`;
+            document.getElementById('gdAwayMetrics').innerText = awaySplit.text;
 
             if (gdXgChartInstance) gdXgChartInstance.destroy();
             if (gdNetXgChartInstance) gdNetXgChartInstance.destroy();
@@ -1250,7 +1385,7 @@
             const candidateKeys = new Set();
             workbookData.chancesTeamRaw.forEach(r => {
                 const rDate = String(r['Date'] || '').trim();
-                const rOpp = normalizeTeamName(r['Opponent'] || '');
+                const rOpp = normalizeTeamName(parseOpponentVenue(r['Opponent'] || '').opponentClean);
                 if (gameDate && gameDate !== '-' && rDate === gameDate && rOpp === opponentTeam) {
                     candidateKeys.add(r['Game'] ? String(r['Game']).trim() : `${rDate}___${rOpp}`);
                 }
@@ -1258,7 +1393,7 @@
 
             let matchedRows = workbookData.chancesTeamRaw.filter(r => {
                 const rDate = String(r['Date'] || '').trim();
-                const rOpp = normalizeTeamName(r['Opponent'] || '');
+                const rOpp = normalizeTeamName(parseOpponentVenue(r['Opponent'] || '').opponentClean);
                 const rGame = r['Game'] ? String(r['Game']).trim() : '';
                 if (gameDate && gameDate !== '-' && rDate === gameDate && rOpp === opponentTeam) return true;
                 if (candidateKeys.size > 0 && rGame && candidateKeys.has(rGame)) return true;
@@ -1706,6 +1841,7 @@
 
         window.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('minFaceoffsFilter').addEventListener('change', renderCurrentView);
+            document.getElementById('venueFilter').addEventListener('change', renderCurrentView);
 
             try {
                 const response = await fetch(encodeURI('Sdhl Game score 2026-2027.xlsx'));
@@ -2177,6 +2313,7 @@
             });
 
             document.getElementById('gameDataSection').style.display = (tabName === 'gamedata') ? 'block' : 'none';
+            document.getElementById('venueFilterContainer').style.display = (tabName === 'gamedata') ? 'block' : 'none';
             document.getElementById('gamesSection').style.display = (tabName === 'games') ? 'block' : 'none';
             document.getElementById('tableSection').style.display = (tabName === 'games' || tabName === 'compare' || tabName === 'trends') ? 'none' : 'block';
             document.getElementById('comparisonSection').style.display = (tabName === 'compare') ? 'block' : 'none';
@@ -2237,8 +2374,11 @@
             } else if (currentTab === 'games') {
                 renderGamesTab();
             } else if (currentTab === 'gamedata') {
-                document.getElementById('tableTitle').innerText = "5v5 Game Data Log (From 'Game data' sheet)";
-                currentFilteredData = [...(workbookData.gameDataProcessed || [])];
+                const venue = getSelectedVenue();
+                const venueSuffix = venue === 'Home' ? ' · Home (vs)' : (venue === 'Away' ? ' · Away (@)' : ' · All (vs + @)');
+                document.getElementById('tableTitle').innerText = `5v5 Game Data Log${venueSuffix}`;
+                const allGd = workbookData.gameDataProcessed || [];
+                currentFilteredData = venue === 'all' ? [...allGd] : allGd.filter(r => r._venue === venue);
                 renderTable();
                 renderGameDataView();
             } else if (currentTab === 'compare') {
@@ -2875,10 +3015,15 @@
                             if (h === 'Team') stickyClass = isHighlightedTeam ? 'sticky-col-team text-amber-300 font-black' : 'sticky-col-team text-red-400 font-bold';
                         } else if (currentTab === 'gamedata') {
                             if (h === 'Date') stickyClass = 'sticky-col-team font-bold text-white';
-                            else if (h === '5v5 Net xG') {
+                            else if (h === 'Venue') {
+                                stickyClass = val === 'Home' ? 'text-emerald-400 font-bold' : (val === 'Away' ? 'text-sky-400 font-bold' : 'text-slate-400');
+                            } else if (h === '5v5 Net xG') {
                                 const numVal = parseFloat(val);
                                 stickyClass = numVal > 0 ? 'text-emerald-400 font-bold' : (numVal < 0 ? 'text-rose-400 font-bold' : '');
-                            } else if (h === '5v5 xG') {
+                            } else if (h === '5v5 PDO') {
+                                const pdoVal = parseFloat(val);
+                                stickyClass = pdoVal >= 100 ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold';
+                            } else if (h === '5v5 xG' || h === '5v5 SOG') {
                                 stickyClass = 'text-blue-400 font-bold';
                             }
                         }
