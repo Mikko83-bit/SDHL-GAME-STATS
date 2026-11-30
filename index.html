@@ -415,7 +415,7 @@
                 <div class="lg:col-span-5 bg-slate-950 border border-slate-800/90 rounded-xl p-4 flex flex-col justify-between">
                     <div>
                         <div class="text-xs font-black uppercase tracking-wider text-red-400">Per / 60 Radar vs. League Avg</div>
-                        <div class="text-[11px] text-slate-400 mt-0.5">Normalized index (50 = League Avg, 0–100 scale)</div>
+                        <div id="radarSampleNote" class="text-[11px] text-slate-400 mt-0.5">Normalized index (50 = League Avg, min 30 min TOI)</div>
                     </div>
                     <div class="relative h-60 w-full mt-2">
                         <canvas id="playerRadarChart"></canvas>
@@ -425,8 +425,11 @@
                 <!-- Right: Game Score Components (Per / 60) Card -->
                 <div class="lg:col-span-7 bg-slate-950 border border-slate-800/90 rounded-xl p-4 flex flex-col justify-between">
                     <div>
-                        <div class="text-xs font-black uppercase tracking-wider text-red-400">Game Score Components (Per / 60)</div>
-                        <div class="text-[11px] text-slate-400 mt-0.5">How Game Score forms per 60 min vs. League Avg</div>
+                        <div class="flex justify-between items-center gap-2">
+                            <div class="text-xs font-black uppercase tracking-wider text-red-400">Game Score Components (Per / 60)</div>
+                            <span id="modalPlayerToiBadge" class="text-[11px] font-semibold text-slate-300 bg-slate-900 border border-slate-800 px-2.5 py-0.5 rounded">TOI: 0:00</span>
+                        </div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">How Game Score forms per 60 min vs. League Avg (30+ min sample)</div>
                     </div>
                     <div class="overflow-x-auto mt-2">
                         <table class="w-full text-left border-collapse text-xs">
@@ -1131,7 +1134,7 @@
         }
 
         function getNetXgVal(row) {
-            const netXgKey = findKey(row, ['net xg', 'net_xg']);
+            const netXgKey = findKey(row, ['net xg', 'net_xg', 'xg diff', 'xg +/-']);
             if (netXgKey) return parseNum(row[netXgKey]);
             const xgKey = findKey(row, ['xg (expected goals)', 'expected goals', 'xg']);
             return xgKey ? parseNum(row[xgKey]) : 0;
@@ -2319,7 +2322,6 @@
             const netXg60 = per60(netXg);
             const gs60 = hours > 0 ? (totalGs / hours) : 0;
 
-            // Game Score points per/60 per component
             const ptsG60 = w.g * g60;
             const ptsA60 = w.a * a60;
             const ptsSog60 = w.sog * sog60;
@@ -2329,6 +2331,7 @@
             const ptsNetXg60 = w.netXg * netXg60;
 
             return {
+                toiSecs,
                 hours,
                 g60, a60, sog60, blk60, pd60, pt60, fow60, fol60, netXg60, gs60,
                 ptsG60, ptsA60, ptsSog60, ptsBlk60, ptsPen60, ptsFo60, ptsNetXg60
@@ -2350,32 +2353,45 @@
             document.getElementById('modalPlayerSummaryGrid').style.display = 'grid';
             document.getElementById('modalSeasonGsBadge').style.display = 'block';
 
-            // Compute all players' per/60 profiles for League Avg & Radar index
             const allProfiles = workbookData.playersAggregated.map(p => ({
                 player: p['Player'],
                 prof: computePlayerPer60Profile(p)
             }));
 
+            // Minimum 30 minutes (1800 sec) TOI for reliable league comparison & radar index
+            const MIN_TOI_SECS = 1800;
+            const qualified = allProfiles.filter(x => x.prof.toiSecs >= MIN_TOI_SECS);
+            const samplePool = qualified.length >= 3 ? qualified : allProfiles.filter(x => x.prof.toiSecs > 0);
+            const safePool = samplePool.length > 0 ? samplePool : allProfiles;
+
             const pProf = computePlayerPer60Profile(pAgg);
-            const n = allProfiles.length || 1;
+            const n = safePool.length || 1;
+
+            const avgOf = (getter) => safePool.reduce((s, x) => s + getter(x.prof), 0) / n;
 
             const lgAvg = {
-                g60: allProfiles.reduce((s, x) => s + x.prof.g60, 0) / n,
-                a60: allProfiles.reduce((s, x) => s + x.prof.a60, 0) / n,
-                sog60: allProfiles.reduce((s, x) => s + x.prof.sog60, 0) / n,
-                blk60: allProfiles.reduce((s, x) => s + x.prof.blk60, 0) / n,
-                pd60: allProfiles.reduce((s, x) => s + x.prof.pd60, 0) / n,
-                pt60: allProfiles.reduce((s, x) => s + x.prof.pt60, 0) / n,
-                fow60: allProfiles.reduce((s, x) => s + x.prof.fow60, 0) / n,
-                fol60: allProfiles.reduce((s, x) => s + x.prof.fol60, 0) / n,
-                netXg60: allProfiles.reduce((s, x) => s + x.prof.netXg60, 0) / n,
-                gs60: allProfiles.reduce((s, x) => s + x.prof.gs60, 0) / n
+                g60: avgOf(p => p.g60),
+                a60: avgOf(p => p.a60),
+                sog60: avgOf(p => p.sog60),
+                blk60: avgOf(p => p.blk60),
+                pd60: avgOf(p => p.pd60),
+                pt60: avgOf(p => p.pt60),
+                fow60: avgOf(p => p.fow60),
+                fol60: avgOf(p => p.fol60),
+                netXg60: avgOf(p => p.netXg60),
+                gs60: avgOf(p => p.gs60)
             };
+
+            const toiStr = pAgg['Time on ice'] || secsToTime(pProf.toiSecs);
+            const lowSample = pProf.toiSecs < MIN_TOI_SECS;
+            document.getElementById('modalPlayerToiBadge').innerText =
+                `TOI: ${toiStr}${lowSample ? ' (Low TOI)' : ''}`;
+            document.getElementById('radarSampleNote').innerText =
+                `Normalized index (50 = Lg Avg, n=${n} w/ >=30m TOI)${lowSample ? ' · Small sample warning' : ''}`;
 
             document.getElementById('modalSeasonGsBadge').innerText =
                 `Season GS/60: ${pProf.gs60.toFixed(2)}  (Lg Avg: ${lgAvg.gs60.toFixed(2)})`;
 
-            // Populate Game Score Components (Per / 60) table
             const fmtSigned = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
             const compRows = [
                 { label: 'Goals', pVal: pProf.g60.toFixed(2), lgVal: lgAvg.g60.toFixed(2), pts: pProf.ptsG60 },
@@ -2408,10 +2424,8 @@
                 </tr>
             `;
 
-            // Render normalized Per/60 Radar (50 = League Avg)
-            renderPlayerRadarChart(playerName, pProf, lgAvg);
+            renderPlayerRadarChart(playerName, pProf, lgAvg, safePool);
 
-            // Populate Game-by-Game table
             const headers = Object.keys(playerGames[0]);
             const headerTr = document.getElementById('modalTableHeader');
             headerTr.innerHTML = headers.map(h => `<th class="px-3 py-2">${h}</th>`).join('');
@@ -2426,26 +2440,27 @@
             document.getElementById('playerModal').classList.remove('hidden');
         }
 
-        function renderPlayerRadarChart(playerName, pProf, lgAvg) {
+        function renderPlayerRadarChart(playerName, pProf, lgAvg, safePool) {
             if (playerRadarInstance) playerRadarInstance.destroy();
 
-            // Normalize relative to league average so 50 = League Avg, capped at 0..100
-            const toIndex = (pVal, avgVal) => {
-                if (avgVal > 0) {
-                    return Math.max(5, Math.min(100, Number(((pVal / avgVal) * 50).toFixed(1))));
-                }
-                if (pVal > 0) return 75;
-                if (pVal < 0) return 25;
-                return 50;
+            // Smooth index around 50 = League Avg, using spread (std or scale) so negative/small values don't collapse
+            const buildSmoothIndex = (pVal, avgVal, valsArr) => {
+                const diff = pVal - avgVal;
+                const mean = avgVal;
+                const variance = valsArr.reduce((acc, v) => acc + Math.pow(v - mean, 2), 0) / Math.max(1, valsArr.length);
+                const sd = Math.sqrt(variance);
+                const scale = sd > 1e-6 ? sd : Math.max(Math.abs(avgVal) * 0.5, 0.25);
+                const z = diff / scale;
+                return Math.max(5, Math.min(100, Number((50 + z * 20).toFixed(1))));
             };
 
             const playerIndices = [
-                toIndex(pProf.g60, lgAvg.g60),
-                toIndex(pProf.a60, lgAvg.a60),
-                toIndex(pProf.sog60, lgAvg.sog60),
-                toIndex(pProf.blk60, lgAvg.blk60),
-                toIndex(pProf.netXg60, lgAvg.netXg60 !== 0 ? Math.abs(lgAvg.netXg60) : 0.25),
-                toIndex(pProf.gs60, lgAvg.gs60)
+                buildSmoothIndex(pProf.g60, lgAvg.g60, safePool.map(x => x.prof.g60)),
+                buildSmoothIndex(pProf.a60, lgAvg.a60, safePool.map(x => x.prof.a60)),
+                buildSmoothIndex(pProf.sog60, lgAvg.sog60, safePool.map(x => x.prof.sog60)),
+                buildSmoothIndex(pProf.blk60, lgAvg.blk60, safePool.map(x => x.prof.blk60)),
+                buildSmoothIndex(pProf.netXg60, lgAvg.netXg60, safePool.map(x => x.prof.netXg60)),
+                buildSmoothIndex(pProf.gs60, lgAvg.gs60, safePool.map(x => x.prof.gs60))
             ];
 
             const leagueIndices = [50, 50, 50, 50, 50, 50];
