@@ -197,16 +197,16 @@
         <div id="chancesABSummaryBar" style="display: none;" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
             <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
                 <div class="flex justify-between items-center mb-2">
-                    <span class="text-[11px] font-black uppercase tracking-wider text-blue-400">Chance For — A vs B (Excl. Periods)</span>
+                    <span class="text-[11px] font-black uppercase tracking-wider text-blue-400">5v5 Chance For — A vs B (Excl. PP, Periods & OT)</span>
                     <span id="abForTotalBadge" class="text-xs font-bold text-white bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded">Total: 0</span>
                 </div>
                 <div class="grid grid-cols-2 gap-3 text-center">
                     <div class="bg-slate-950 border border-slate-800/80 rounded p-2.5">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">Chance For A</div>
+                        <div class="text-[10px] uppercase font-bold text-slate-400">5v5 Chance For A</div>
                         <div id="sumChanceForA" class="text-xl font-black text-blue-400 mt-0.5">0</div>
                     </div>
                     <div class="bg-slate-950 border border-slate-800/80 rounded p-2.5">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">Chance For B</div>
+                        <div class="text-[10px] uppercase font-bold text-slate-400">5v5 Chance For B</div>
                         <div id="sumChanceForB" class="text-xl font-black text-sky-300 mt-0.5">0</div>
                     </div>
                 </div>
@@ -214,16 +214,16 @@
 
             <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
                 <div class="flex justify-between items-center mb-2">
-                    <span class="text-[11px] font-black uppercase tracking-wider text-rose-400">Chance Against — A vs B (Excl. Periods)</span>
+                    <span class="text-[11px] font-black uppercase tracking-wider text-rose-400">5v5 Chance Against — A vs B (Excl. PP, Periods & OT)</span>
                     <span id="abAgainstTotalBadge" class="text-xs font-bold text-white bg-slate-950 border border-slate-800 px-2.5 py-0.5 rounded">Total: 0</span>
                 </div>
                 <div class="grid grid-cols-2 gap-3 text-center">
                     <div class="bg-slate-950 border border-slate-800/80 rounded p-2.5">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">Chance Against A</div>
+                        <div class="text-[10px] uppercase font-bold text-slate-400">5v5 Chance Against A</div>
                         <div id="sumChanceAgainstA" class="text-xl font-black text-rose-400 mt-0.5">0</div>
                     </div>
                     <div class="bg-slate-950 border border-slate-800/80 rounded p-2.5">
-                        <div class="text-[10px] uppercase font-bold text-slate-400">Chance Against B</div>
+                        <div class="text-[10px] uppercase font-bold text-slate-400">5v5 Chance Against B</div>
                         <div id="sumChanceAgainstB" class="text-xl font-black text-amber-400 mt-0.5">0</div>
                     </div>
                 </div>
@@ -619,18 +619,16 @@
                 const ppAB = getPpChanceForAB(row);
                 const ppGoalAg = getPpGoalAgainst(row);
                 const ppChanceAg = getPpChanceAgainst(row);
-                const ppFor = ppGoalFor + ppAB.total;
-                const ppAgainst = ppGoalAg + ppChanceAg;
 
                 return {
                     goalFor: ppGoalFor,
                     chanceForA: ppAB.a,
                     chanceForB: ppAB.b,
-                    chanceFor: ppFor,
+                    chanceFor: ppAB.total,
                     goalAgainst: ppGoalAg,
                     chanceAgainstA: ppChanceAg,
                     chanceAgainstB: 0,
-                    chanceAgainst: ppAgainst
+                    chanceAgainst: ppChanceAg
                 };
             }
 
@@ -684,7 +682,7 @@
             return { ozWon, ozLost, ozTotal, ozPct, dzWon, dzLost, dzTotal, dzPct };
         }
 
-        // Hakee ottelun 5v5 maalipaikkayhteenvedon Scoring Chances -datasta (Luleå vs vastustaja)
+        // Hakee ottelun 5v5 maalipaikkayhteenvedon (vain maalipaikat A ja B, ilman maaleja)
         function get5v5ChancesSummaryForGame(gameObj) {
             const isLuleaGame = gameObj.statsA.team === 'Lulea' || gameObj.statsB.team === 'Lulea';
             if (!isLuleaGame || !workbookData.chancesTeamRaw || workbookData.chancesTeamRaw.length === 0) {
@@ -732,7 +730,7 @@
             const catBreakdown = {};
             const fiveVFiveCats = ['OZ', 'Rush', 'Turnovers', 'Takeaways', 'Others'];
             fiveVFiveCats.forEach(c => {
-                catBreakdown[c] = { cat: c, luleaFor: 0, oppFor: 0, luleaA: 0, luleaB: 0 };
+                catBreakdown[c] = { cat: c, luleaChances: 0, oppChances: 0, luleaA: 0, luleaB: 0 };
             });
 
             fiveVFiveRows.forEach(r => {
@@ -740,9 +738,6 @@
                 const caAB = getChanceAgainstAB(r);
                 const gf = parseNum(r['Goal For']);
                 const ga = parseNum(r['Goal Against']);
-
-                const rowLuleaFor = gf + cfAB.total;
-                const rowOppFor = ga + caAB.total;
 
                 luleaGoals += gf;
                 luleaChanceA += cfAB.a;
@@ -754,23 +749,23 @@
 
                 const cat = getDescriptorCategory(r['Descriptor']);
                 if (catBreakdown[cat]) {
-                    catBreakdown[cat].luleaFor += rowLuleaFor;
-                    catBreakdown[cat].oppFor += rowOppFor;
+                    catBreakdown[cat].luleaChances += cfAB.total;
+                    catBreakdown[cat].oppChances += caAB.total;
                     catBreakdown[cat].luleaA += cfAB.a;
                     catBreakdown[cat].luleaB += cfAB.b;
                 }
             });
 
-            const luleaTotal = luleaGoals + luleaChanceA + luleaChanceB;
-            const oppTotal = oppGoals + oppChanceA + oppChanceB;
-            const combinedTotal = luleaTotal + oppTotal;
-            const luleaScPct = combinedTotal > 0 ? ((luleaTotal / combinedTotal) * 100).toFixed(1) : '0.0';
-            const netChances = luleaTotal - oppTotal;
+            const luleaTotalChances = luleaChanceA + luleaChanceB;
+            const oppTotalChances = oppChanceA + oppChanceB;
+            const combinedChances = luleaTotalChances + oppTotalChances;
+            const luleaScPct = combinedChances > 0 ? ((luleaTotalChances / combinedChances) * 100).toFixed(1) : '0.0';
+            const netChances = luleaTotalChances - oppTotalChances;
 
             return {
                 opponentTeam,
-                luleaTotal,
-                oppTotal,
+                luleaTotalChances,
+                oppTotalChances,
                 luleaGoals,
                 luleaChanceA,
                 luleaChanceB,
@@ -940,29 +935,29 @@
                     <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
                         <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800/80 pb-3">
                             <div>
-                                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-400">5v5 Scoring Chances Summary · Luleå</div>
-                                <div class="text-xs text-slate-400 mt-0.5">5v5 play (excl. PP, periods & OT) · Luleå vs ${luleaChances.opponentTeam}</div>
+                                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-400">5v5 Scoring Chances Summary (Excl. Goals) · Luleå</div>
+                                <div class="text-xs text-slate-400 mt-0.5">5v5 Chances only (excl. PP, periods & OT) · Luleå vs ${luleaChances.opponentTeam}</div>
                             </div>
                             <div class="flex items-center gap-3 text-xs">
                                 <span class="bg-slate-900 border border-slate-800 px-2.5 py-1 rounded text-slate-300">
                                     Luleå 5v5 SC%: <strong class="text-emerald-400">${luleaChances.luleaScPct}%</strong>
                                 </span>
                                 <span class="bg-slate-900 border border-slate-800 px-2.5 py-1 rounded text-slate-300">
-                                    Net: <strong class="${netClass}">${netSign}</strong>
+                                    Net Chances: <strong class="${netClass}">${netSign}</strong>
                                 </span>
                             </div>
                         </div>
 
                         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
                             <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
-                                <div class="text-[10px] font-bold uppercase text-slate-400">5v5 For (Luleå)</div>
-                                <div class="text-2xl font-black text-blue-400 mt-0.5">${luleaChances.luleaTotal}</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">A: ${luleaChances.luleaChanceA} · B: ${luleaChances.luleaChanceB} · G: ${luleaChances.luleaGoals}</div>
+                                <div class="text-[10px] font-bold uppercase text-slate-400">5v5 Chances For (Luleå)</div>
+                                <div class="text-2xl font-black text-blue-400 mt-0.5">${luleaChances.luleaTotalChances}</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">A: ${luleaChances.luleaChanceA} · B: ${luleaChances.luleaChanceB} (G: ${luleaChances.luleaGoals})</div>
                             </div>
                             <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
-                                <div class="text-[10px] font-bold uppercase text-slate-400">5v5 Against (${luleaChances.opponentTeam})</div>
-                                <div class="text-2xl font-black text-rose-400 mt-0.5">${luleaChances.oppTotal}</div>
-                                <div class="text-[10px] text-slate-400 mt-0.5">A: ${luleaChances.oppChanceA} · B: ${luleaChances.oppChanceB} · G: ${luleaChances.oppGoals}</div>
+                                <div class="text-[10px] font-bold uppercase text-slate-400">5v5 Chances Ag. (${luleaChances.opponentTeam})</div>
+                                <div class="text-2xl font-black text-rose-400 mt-0.5">${luleaChances.oppTotalChances}</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">A: ${luleaChances.oppChanceA} · B: ${luleaChances.oppChanceB} (G: ${luleaChances.oppGoals})</div>
                             </div>
                             <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
                                 <div class="text-[10px] font-bold uppercase text-slate-400">Luleå A-Chances</div>
@@ -981,23 +976,23 @@
                                 <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-800">
                                     <tr>
                                         <th class="py-1.5 pr-3">5v5 Category</th>
-                                        <th class="py-1.5 px-3 text-blue-400">Luleå For</th>
+                                        <th class="py-1.5 px-3 text-blue-400">Luleå Chances</th>
                                         <th class="py-1.5 px-3 text-slate-300">A / B</th>
-                                        <th class="py-1.5 px-3 text-rose-400">Against</th>
+                                        <th class="py-1.5 px-3 text-rose-400">Opponent Chances</th>
                                         <th class="py-1.5 pl-3 text-right">Diff</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-slate-800/60">
                                     ${luleaChances.categories.map(c => {
-                                        const diff = c.luleaFor - c.oppFor;
+                                        const diff = c.luleaChances - c.oppChances;
                                         const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
                                         const diffClr = diff > 0 ? 'text-emerald-400 font-bold' : (diff < 0 ? 'text-rose-400 font-bold' : 'text-slate-400');
                                         return `
                                             <tr>
                                                 <td class="py-1.5 pr-3 font-bold text-slate-200">${c.cat}</td>
-                                                <td class="py-1.5 px-3 font-bold text-blue-400">${c.luleaFor}</td>
+                                                <td class="py-1.5 px-3 font-bold text-blue-400">${c.luleaChances}</td>
                                                 <td class="py-1.5 px-3 text-slate-400">${c.luleaA} / ${c.luleaB}</td>
-                                                <td class="py-1.5 px-3 font-bold text-rose-400">${c.oppFor}</td>
+                                                <td class="py-1.5 px-3 font-bold text-rose-400">${c.oppChances}</td>
                                                 <td class="py-1.5 pl-3 text-right ${diffClr}">${diffStr}</td>
                                             </tr>
                                         `;
@@ -1005,12 +1000,6 @@
                                 </tbody>
                             </table>
                         </div>
-                    </div>
-                `;
-            } else if (selectedTeam === 'Lulea' && (a.team === 'Lulea' || b.team === 'Lulea')) {
-                luleaChancesHtml = `
-                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-slate-400">
-                        <span class="font-bold text-slate-300">5v5 Scoring Chances Summary · Luleå:</span> No matching scoring chances data found for this game yet. Upload the scoring chances Excel if not loaded.
                     </div>
                 `;
             }
@@ -1515,13 +1504,13 @@
                 if (!is5v5Descriptor(row['Descriptor'])) return;
 
                 const cfAB = getChanceForAB(row);
-                teamTotalChancesFor += parseNum(row['Goal For']) + cfAB.total;
+                teamTotalChancesFor += cfAB.total;
                 teamTotalGoalsFor += parseNum(row['Goal For']);
             });
 
             Object.values(aggregated).forEach(row => {
-                const forSum = row['Goal For'] + row['Goal For inv'] + row['Chance For'] + row['Chance For inv'];
-                const againstSum = row['Goal Against'] + row['Chance Against'];
+                const forSum = row['Chance For'] + row['Chance For inv'];
+                const againstSum = row['Chance Against'];
                 row['5v5 Net Score'] = forSum - againstSum;
                 row['player_for_sum'] = forSum;
                 row['player_goals_for'] = row['Goal For'] + row['Goal For inv'];
@@ -1638,12 +1627,17 @@
             renderCurrentView();
         }
 
+        // Päivittää yläosien yhteenvetokortit (A vs B) ainoastaan 5v5-kategorioille (ei PP, erät eikä OT)
         function updateChancesABSummary(rows) {
-            const nonPeriodRows = (rows || []).filter(r => !isPeriodCategory(r['Category / Area']));
-            const forA = nonPeriodRows.reduce((acc, r) => acc + parseNum(r['Chance For A']), 0);
-            const forB = nonPeriodRows.reduce((acc, r) => acc + parseNum(r['Chance For B']), 0);
-            const agA = nonPeriodRows.reduce((acc, r) => acc + parseNum(r['Chance Against A']), 0);
-            const agB = nonPeriodRows.reduce((acc, r) => acc + parseNum(r['Chance Against B']), 0);
+            const fiveVFiveOnlyRows = (rows || []).filter(r => {
+                const cat = r['Category / Area'];
+                return ['OZ', 'Rush', 'Turnovers', 'Takeaways', 'Others'].includes(cat);
+            });
+
+            const forA = fiveVFiveOnlyRows.reduce((acc, r) => acc + parseNum(r['Chance For A']), 0);
+            const forB = fiveVFiveOnlyRows.reduce((acc, r) => acc + parseNum(r['Chance For B']), 0);
+            const agA = fiveVFiveOnlyRows.reduce((acc, r) => acc + parseNum(r['Chance Against A']), 0);
+            const agB = fiveVFiveOnlyRows.reduce((acc, r) => acc + parseNum(r['Chance Against B']), 0);
 
             document.getElementById('sumChanceForA').innerText = forA;
             document.getElementById('sumChanceForB').innerText = forB;
@@ -2402,14 +2396,14 @@
 
             const pChanceForTotal = pCFA + pCFB;
             const pChanceAgainstTotal = pCAA + pCAB;
-            const pForSum = pGF + pGFI + pChanceForTotal + pCFI;
+            const pForSum = pChanceForTotal + pCFI;
             const pGoalsFor = pGF + pGFI;
             const teamTotalC = workbookData.teamTotalChancesFor || 1;
             const teamTotalG = workbookData.teamTotalGoalsFor || 1;
 
             const shareSC = ((pForSum / teamTotalC) * 100).toFixed(1) + '%';
             const shareGoal = ((pGoalsFor / teamTotalG) * 100).toFixed(1) + '%';
-            const netScore = pForSum - (pGA + pChanceAgainstTotal);
+            const netScore = pForSum - pChanceAgainstTotal;
 
             document.getElementById('summaryScPct').innerText = shareSC;
             document.getElementById('summaryScSub').innerText = `Pelaajan SC ${pForSum} / Joukkueen SC ${teamTotalC}`;
@@ -2425,8 +2419,8 @@
                 const cfi = parseNum(r['Chance For inv']);
                 const ga = parseNum(r['Goal Against']);
 
-                const forSum = gf + gfi + cfAB.total + cfi;
-                const agSum = ga + caAB.total;
+                const forSum = cfAB.total + cfi;
+                const agSum = caAB.total;
                 const gFor = gf + gfi;
 
                 const scPct = teamTotalC > 0 ? ((forSum / teamTotalC) * 100).toFixed(1) + '%' : '0.0%';
@@ -2511,7 +2505,7 @@
                 descMap[desc]['Chance Against'] += stats.chanceAgainst;
             });
 
-            const displayRows = Object.values(descMap).sort((a, b) => (b['Goal For'] + b['Chance For']) - (a['Goal For'] + a['Chance For']));
+            const displayRows = Object.values(descMap).sort((a, b) => b['Chance For'] - a['Chance For']);
 
             const headers = Object.keys(displayRows[0]);
             const headerTr = document.getElementById('modalTableHeader');
@@ -2829,7 +2823,7 @@
 
             const visibleRows = getSearchFilteredRows();
 
-            document.getElementById('chanceChart1Title').innerText = "Luleå Players: 5v5 Net Score (Goals, A+B Chances & Chance inv)";
+            document.getElementById('chanceChart1Title').innerText = "Luleå Players: 5v5 Net Score (Chances A+B & Chance inv)";
 
             let chart1Rows = [...visibleRows].sort((a, b) => b['5v5 Net Score'] - a['5v5 Net Score']);
             if (!hasExplicitPlayerSelection) {
@@ -2857,7 +2851,7 @@
 
             let activeCol = currentSortColumn;
             if (!activeCol || !(activeCol in (visibleRows[0] || {})) || activeCol === 'Name' || activeCol === 'Number') {
-                activeCol = 'Goal For';
+                activeCol = 'Chance For';
             }
 
             document.getElementById('chanceChart2Title').innerText = `Filtered Metric: ${activeCol}`;
