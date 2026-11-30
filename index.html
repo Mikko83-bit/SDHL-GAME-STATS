@@ -67,6 +67,7 @@
         <div class="max-w-7xl mx-auto px-4 flex gap-2 border-t border-red-900/50 pt-2 pb-1 overflow-x-auto">
             <button onclick="switchTab('players')" id="tabPlayers" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-red-900 text-white transition whitespace-nowrap">Player Stats</button>
             <button onclick="switchTab('games')" id="tabGames" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Games</button>
+            <button onclick="switchTab('gamedata')" id="tabGamedata" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">5v5 Game Data</button>
             <button onclick="switchTab('compare')" id="tabCompare" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Player Comparison</button>
             <button onclick="switchTab('faceoffs')" id="tabFaceoffs" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Faceoffs</button>
             <button onclick="switchTab('teams')" id="tabTeams" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Team Stats</button>
@@ -78,6 +79,52 @@
 
     <!-- Main Content -->
     <main class="max-w-[98%] mx-auto px-2 py-6">
+
+        <!-- 5v5 Game Data Summary & Charts Section -->
+        <div id="gameDataSection" class="space-y-6 mb-8" style="display: none;">
+            <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">5v5 Games</div>
+                    <div id="gdGamesCount" class="text-2xl font-black text-white mt-1">0</div>
+                    <div id="gdRecordText" class="text-[11px] text-slate-400 mt-0.5">0W - 0L</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 Shot %</div>
+                    <div id="gdAvgShotPct" class="text-2xl font-black text-blue-400 mt-1">0.0%</div>
+                    <div id="gdAvgShotsSub" class="text-[11px] text-slate-400 mt-0.5">0.0 vs 0.0 / game</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 Faceoff %</div>
+                    <div id="gdAvgFoPct" class="text-2xl font-black text-amber-400 mt-1">0.0%</div>
+                    <div id="gdZoneFoSub" class="text-[11px] text-slate-400 mt-0.5">DZ: 0% · OZ: 0%</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">5v5 PDO (SH% + SV%)</div>
+                    <div id="gdAvgPdo" class="text-2xl font-black text-emerald-400 mt-1">0.0%</div>
+                    <div id="gdShSvSub" class="text-[11px] text-slate-400 mt-0.5">SH%: 0.0% · SV%: 0.0%</div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg Penalty Time</div>
+                    <div id="gdAvgPenTime" class="text-2xl font-black text-rose-400 mt-1">00:00</div>
+                    <div id="gdPenDiffSub" class="text-[11px] text-slate-400 mt-0.5">Drawn vs Taken</div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">5v5 Shots: Team vs Opponent (Chronological)</h3>
+                    <div class="relative h-72">
+                        <canvas id="gdShotsChart"></canvas>
+                    </div>
+                </div>
+                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">5v5 Faceoff % by Zone (Overall, DZ, OZ)</h3>
+                    <div class="relative h-72">
+                        <canvas id="gdFoChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- Games Summary Tab Section -->
         <div id="gamesSection" class="space-y-6" style="display: none;">
@@ -502,6 +549,8 @@
             faceoffsRaw: [],
             teamsRaw: [],
             linesRaw: [],
+            gameDataRaw: [],
+            gameDataProcessed: [],
             chancesPlayersRaw: [],
             chancesPlayersAggregated: [],
             chancesTeamRaw: []
@@ -523,6 +572,8 @@
         let chanceChart2Instance = null;
         let trendChartInstance = null;
         let playerRadarInstance = null;
+        let gdShotsChartInstance = null;
+        let gdFoChartInstance = null;
 
         const categoryOrder = ['OZ', 'Rush', 'Turnovers', 'Takeaways', 'Others', 'PP', 'Period 1', 'Period 2', 'Period 3', 'OT'];
 
@@ -606,6 +657,300 @@
             if (val === undefined || val === null || val === '-' || val === '') return 0;
             const n = parseFloat(String(val).replace('%', '').replace(',', '.'));
             return isNaN(n) ? 0 : n;
+        }
+
+        function buildGameDataRows(rawRows) {
+            if (!rawRows || rawRows.length === 0) return [];
+
+            const cleanRows = rawRows.filter(r => {
+                const vals = Object.values(r).map(v => String(v || '').trim().toLowerCase());
+                return !vals.some(v => v.startsWith('average per game'));
+            });
+
+            if (cleanRows.length === 0) return [];
+
+            const first = cleanRows[0];
+            const dateKey = findKey(first, ['date']);
+            const oppKey = findKey(first, ['opponent']);
+            const scoreKey = findKey(first, ['score']);
+            const goalsKey = findKey(first, ['goals']);
+            const penKey = findKey(first, ['penalties']);
+            const penDrawnKey = findKey(first, ['penalties drawn']);
+            const penTimeKey = findKey(first, ['penalty time']);
+            const foKey = findKey(first, ['faceoffs']);
+            const foWonKey = findKey(first, ['faceoffs won']);
+            const foPctKey = findKey(first, ['faceoffs won, %', 'faceoffs won %']);
+            const hitsKey = findKey(first, ['hits']);
+            const dzFoKey = findKey(first, ['faceoffs in dz']);
+            const dzWonKey = findKey(first, ['faceoffs won in dz']);
+            const dzPctKey = findKey(first, ['faceoffs won in dz, %', 'faceoffs won in dz %']);
+            const nzFoKey = findKey(first, ['faceoffs in nz']);
+            const nzWonKey = findKey(first, ['faceoffs won in nz']);
+            const nzPctKey = findKey(first, ['faceoffs won in nz, %', 'faceoffs won in nz %']);
+            const ozFoKey = findKey(first, ['faceoffs in oz']);
+            const ozWonKey = findKey(first, ['faceoffs won in oz']);
+            const ozPctKey = findKey(first, ['faceoffs won in oz, %', 'faceoffs won in oz %']);
+            const shotsKey = findKey(first, ['shots']);
+            const sogKey = findKey(first, ['shots on goal']);
+            const blkKey = findKey(first, ['blocked shots']);
+
+            const sideColKey = Object.keys(first).find(k => {
+                const kl = k.toLowerCase();
+                return !['date', 'opponent', 'score', 'goals', 'penalties', 'penalties drawn', 'penalty time', 'faceoffs', 'faceoffs won', 'hits', 'shots', 'shots on goal', 'blocked shots'].some(known => kl.includes(known));
+            });
+
+            const hasPairedSides = sideColKey && cleanRows.some(r => {
+                const sv = String(r[sideColKey] || '').trim().toUpperCase();
+                return sv === 'LH' || sv.startsWith('LH') || sv === 'LULEA' || sv === 'LULEÅ';
+            });
+
+            const rowsOut = [];
+
+            if (hasPairedSides) {
+                let currentDate = '';
+                let currentOpp = '';
+                let currentScore = '';
+                let currentPenTime = '00:00';
+                let teamRow = null;
+                let oppRow = null;
+
+                const flushPair = () => {
+                    if (!teamRow) return;
+                    const t = teamRow;
+                    const o = oppRow || {};
+
+                    const goals = goalsKey ? parseNum(t[goalsKey]) : 0;
+                    const oppGoals = goalsKey && oppRow ? parseNum(o[goalsKey]) : 0;
+                    const shots = shotsKey ? parseNum(t[shotsKey]) : 0;
+                    const oppShots = shotsKey && oppRow ? parseNum(o[shotsKey]) : 0;
+                    const sog = sogKey ? parseNum(t[sogKey]) : 0;
+                    const oppSog = sogKey && oppRow ? parseNum(o[sogKey]) : 0;
+                    const blk = blkKey ? parseNum(t[blkKey]) : 0;
+
+                    const fo = foKey ? parseNum(t[foKey]) : 0;
+                    const foWon = foWonKey ? parseNum(t[foWonKey]) : 0;
+                    const foPct = foPctKey && t[foPctKey] !== '-' && t[foPctKey] !== '' ? parseNum(t[foPctKey]) : (fo > 0 ? Number(((foWon / fo) * 100).toFixed(1)) : 0);
+
+                    const dzFo = dzFoKey ? parseNum(t[dzFoKey]) : 0;
+                    const dzWon = dzWonKey ? parseNum(t[dzWonKey]) : 0;
+                    const dzPct = dzPctKey && t[dzPctKey] !== '-' && t[dzPctKey] !== '' ? parseNum(t[dzPctKey]) : (dzFo > 0 ? Number(((dzWon / dzFo) * 100).toFixed(1)) : 0);
+
+                    const nzFo = nzFoKey ? parseNum(t[nzFoKey]) : 0;
+                    const nzWon = nzWonKey ? parseNum(t[nzWonKey]) : 0;
+                    const nzPct = nzPctKey && t[nzPctKey] !== '-' && t[nzPctKey] !== '' ? parseNum(t[nzPctKey]) : (nzFo > 0 ? Number(((nzWon / nzFo) * 100).toFixed(1)) : 0);
+
+                    const ozFo = ozFoKey ? parseNum(t[ozFoKey]) : 0;
+                    const ozWon = ozWonKey ? parseNum(t[ozWonKey]) : 0;
+                    const ozPct = ozPctKey && t[ozPctKey] !== '-' && t[ozPctKey] !== '' ? parseNum(t[ozPctKey]) : (ozFo > 0 ? Number(((ozWon / ozFo) * 100).toFixed(1)) : 0);
+
+                    const shotTotal = shots + oppShots;
+                    const shotPct = shotTotal > 0 ? Number(((shots / shotTotal) * 100).toFixed(1)) : 0;
+                    const shPct = sog > 0 ? (goals / sog) * 100 : 0;
+                    const svPct = oppSog > 0 ? ((oppSog - oppGoals) / oppSog) * 100 : 100;
+                    const pdo = Number((shPct + svPct).toFixed(1));
+                    const blockShare = (oppShots + blk) > 0 ? Number(((blk / (oppShots + blk)) * 100).toFixed(1)) : 0;
+
+                    rowsOut.push({
+                        'Date': currentDate || '-',
+                        'Opponent': currentOpp || '-',
+                        'Score': currentScore || `${goals}:${oppGoals}`,
+                        '5v5 Goals': goals,
+                        '5v5 Opp Goals': oppGoals,
+                        '5v5 Shots': shots,
+                        '5v5 Opp Shots': oppShots,
+                        '5v5 Shot Diff': shots - oppShots,
+                        '5v5 Shot %': `${shotPct.toFixed(1)}%`,
+                        '5v5 SOG': sog,
+                        '5v5 Opp SOG': oppSog,
+                        '5v5 FO %': `${foPct.toFixed(1)}%`,
+                        '5v5 DZ %': `${dzPct.toFixed(1)}%`,
+                        '5v5 NZ %': `${nzPct.toFixed(1)}%`,
+                        '5v5 OZ %': `${ozPct.toFixed(1)}%`,
+                        '5v5 Block Share': `${blockShare.toFixed(1)}%`,
+                        '5v5 PDO': `${pdo.toFixed(1)}%`,
+                        'Penalties': penKey ? parseNum(t[penKey]) : 0,
+                        'Pen Drawn': penDrawnKey ? parseNum(t[penDrawnKey]) : 0,
+                        'Penalty Time': currentPenTime,
+                        'Hits': hitsKey ? parseNum(t[hitsKey]) : 0,
+                        '_rawShotPct': shotPct,
+                        '_rawFoPct': foPct,
+                        '_rawDzPct': dzPct,
+                        '_rawOzPct': ozPct,
+                        '_rawShPct': shPct,
+                        '_rawSvPct': svPct,
+                        '_rawPdo': pdo,
+                        '_rawShots': shots,
+                        '_rawOppShots': oppShots,
+                        '_rawPenSecs': timeToSecs(currentPenTime),
+                        '_rawGoals': goals,
+                        '_rawOppGoals': oppGoals
+                    });
+
+                    teamRow = null;
+                    oppRow = null;
+                };
+
+                cleanRows.forEach(r => {
+                    const dVal = dateKey && r[dateKey] && String(r[dateKey]).trim() !== '' && String(r[dateKey]).trim() !== '-' ? formatExcelDate(r[dateKey]) : '';
+                    const oVal = oppKey && r[oppKey] && String(r[oppKey]).trim() !== '' && String(r[oppKey]).trim() !== '-' ? String(r[oppKey]).trim() : '';
+                    const sVal = scoreKey && r[scoreKey] && String(r[scoreKey]).trim() !== '' && String(r[scoreKey]).trim() !== '-' ? String(r[scoreKey]).trim() : '';
+                    const ptVal = penTimeKey && r[penTimeKey] && String(r[penTimeKey]).trim() !== '' && String(r[penTimeKey]).trim() !== '-' ? String(r[penTimeKey]).trim() : '';
+
+                    if (dVal || oVal) {
+                        flushPair();
+                        currentDate = dVal || currentDate;
+                        currentOpp = oVal || currentOpp;
+                        currentScore = sVal || currentScore;
+                        if (ptVal) currentPenTime = ptVal;
+                    } else if (ptVal) {
+                        currentPenTime = ptVal;
+                    }
+
+                    const side = String(r[sideColKey] || '').trim().toUpperCase();
+                    if (side === 'LH' || side.startsWith('LH') || side.includes('LULEA') || side.includes('LULEÅ')) {
+                        teamRow = r;
+                    } else {
+                        oppRow = r;
+                    }
+                });
+                flushPair();
+            } else {
+                cleanRows.forEach(r => {
+                    const dVal = dateKey ? formatExcelDate(r[dateKey]) : '-';
+                    const oVal = oppKey ? String(r[oppKey] || '-') : '-';
+                    const goals = goalsKey ? parseNum(r[goalsKey]) : 0;
+                    const shots = shotsKey ? parseNum(r[shotsKey]) : 0;
+                    const foPct = foPctKey ? parseNum(r[foPctKey]) : 0;
+                    const dzPct = dzPctKey ? parseNum(r[dzPctKey]) : 0;
+                    const ozPct = ozPctKey ? parseNum(r[ozPctKey]) : 0;
+                    const ptStr = penTimeKey ? String(r[penTimeKey] || '00:00') : '00:00';
+
+                    rowsOut.push({
+                        'Date': dVal,
+                        'Opponent': oVal,
+                        'Score': scoreKey ? String(r[scoreKey] || '-') : '-',
+                        '5v5 Goals': goals,
+                        '5v5 Shots': shots,
+                        '5v5 FO %': `${foPct.toFixed(1)}%`,
+                        '5v5 DZ %': `${dzPct.toFixed(1)}%`,
+                        '5v5 OZ %': `${ozPct.toFixed(1)}%`,
+                        'Penalty Time': ptStr,
+                        '_rawShotPct': 0,
+                        '_rawFoPct': foPct,
+                        '_rawDzPct': dzPct,
+                        '_rawOzPct': ozPct,
+                        '_rawShPct': 0,
+                        '_rawSvPct': 0,
+                        '_rawPdo': 0,
+                        '_rawShots': shots,
+                        '_rawOppShots': 0,
+                        '_rawPenSecs': timeToSecs(ptStr),
+                        '_rawGoals': goals,
+                        '_rawOppGoals': 0
+                    });
+                });
+            }
+
+            return rowsOut;
+        }
+
+        function renderGameDataView() {
+            const rows = workbookData.gameDataProcessed || [];
+            const filtered = getSearchFilteredRows();
+            const activeRows = filtered.length > 0 ? filtered : rows;
+
+            const n = activeRows.length;
+            let wins = 0, losses = 0, ties = 0;
+            let sumShotPct = 0, sumShots = 0, sumOppShots = 0;
+            let sumFoPct = 0, sumDzPct = 0, sumOzPct = 0;
+            let sumPdo = 0, sumShPct = 0, sumSvPct = 0;
+            let sumPenSecs = 0, sumPen = 0, sumPenDrawn = 0;
+
+            activeRows.forEach(r => {
+                const g = r._rawGoals || 0;
+                const og = r._rawOppGoals || 0;
+                if (g > og) wins++;
+                else if (og > g) losses++;
+                else ties++;
+
+                sumShotPct += r._rawShotPct || 0;
+                sumShots += r._rawShots || 0;
+                sumOppShots += r._rawOppShots || 0;
+                sumFoPct += r._rawFoPct || 0;
+                sumDzPct += r._rawDzPct || 0;
+                sumOzPct += r._rawOzPct || 0;
+                sumPdo += r._rawPdo || 0;
+                sumShPct += r._rawShPct || 0;
+                sumSvPct += r._rawSvPct || 0;
+                sumPenSecs += r._rawPenSecs || 0;
+                sumPen += parseNum(r['Penalties']);
+                sumPenDrawn += parseNum(r['Pen Drawn']);
+            });
+
+            const avg = (s) => n > 0 ? (s / n) : 0;
+
+            document.getElementById('gdGamesCount').innerText = n;
+            document.getElementById('gdRecordText').innerText = ties > 0 ? `${wins}W - ${losses}L - ${ties}T` : `${wins}W - ${losses}L`;
+
+            document.getElementById('gdAvgShotPct').innerText = `${avg(sumShotPct).toFixed(1)}%`;
+            document.getElementById('gdAvgShotsSub').innerText = `${avg(sumShots).toFixed(1)} vs ${avg(sumOppShots).toFixed(1)} / game`;
+
+            document.getElementById('gdAvgFoPct').innerText = `${avg(sumFoPct).toFixed(1)}%`;
+            document.getElementById('gdZoneFoSub').innerText = `DZ: ${avg(sumDzPct).toFixed(0)}% · OZ: ${avg(sumOzPct).toFixed(0)}%`;
+
+            document.getElementById('gdAvgPdo').innerText = `${avg(sumPdo).toFixed(1)}%`;
+            document.getElementById('gdShSvSub').innerText = `SH%: ${avg(sumShPct).toFixed(1)}% · SV%: ${avg(sumSvPct).toFixed(1)}%`;
+
+            const avgPenSecs = Math.round(avg(sumPenSecs));
+            const pm = Math.floor(avgPenSecs / 60);
+            const ps = avgPenSecs % 60;
+            document.getElementById('gdAvgPenTime').innerText = `${String(pm).padStart(2, '0')}:${String(ps).padStart(2, '0')}`;
+            document.getElementById('gdPenDiffSub').innerText = `Drawn ${avg(sumPenDrawn).toFixed(1)} vs Pen ${avg(sumPen).toFixed(1)}`;
+
+            if (gdShotsChartInstance) gdShotsChartInstance.destroy();
+            if (gdFoChartInstance) gdFoChartInstance.destroy();
+
+            const chronoRows = [...activeRows].reverse();
+            const labels = chronoRows.map(r => `${r['Date']} ${r['Opponent']}`);
+
+            gdShotsChartInstance = new Chart(document.getElementById('gdShotsChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: '5v5 Shots (LH)', data: chronoRows.map(r => r._rawShots || 0), borderColor: '#3b82f6', backgroundColor: '#3b82f6', borderWidth: 2.2, tension: 0.15 },
+                        { label: '5v5 Opp Shots', data: chronoRows.map(r => r._rawOppShots || 0), borderColor: '#ef4444', backgroundColor: '#ef4444', borderWidth: 2.2, tension: 0.15 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 10 } } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 9 }, maxRotation: 45, minRotation: 45 } },
+                        y: { beginAtZero: true, ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } }
+                    }
+                }
+            });
+
+            gdFoChartInstance = new Chart(document.getElementById('gdFoChart').getContext('2d'), {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Total FO %', data: chronoRows.map(r => r._rawFoPct || 0), borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2.2, tension: 0.15 },
+                        { label: 'OZ FO %', data: chronoRows.map(r => r._rawOzPct || 0), borderColor: '#10b981', backgroundColor: '#10b981', borderWidth: 1.8, tension: 0.15 },
+                        { label: 'DZ FO %', data: chronoRows.map(r => r._rawDzPct || 0), borderColor: '#f43f5e', backgroundColor: '#f43f5e', borderWidth: 1.8, tension: 0.15 }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 10 } } } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 9 }, maxRotation: 45, minRotation: 45 } },
+                        y: { min: 0, max: 100, ticks: { color: '#94a3b8', font: { size: 10 }, callback: (v) => v + '%' }, grid: { color: '#1e293b' } }
+                    }
+                }
+            });
         }
 
         function getPointsVal(row) {
@@ -1383,7 +1728,7 @@
                     const wb = XLSX.read(data, { type: 'array' });
 
                     const hasChancesSheets = wb.SheetNames.includes('Player') || wb.SheetNames.includes('Players') || wb.SheetNames.includes('Team');
-                    const hasMainSheets = wb.SheetNames.includes('SDHL GAME SCORE') || wb.SheetNames.includes('Faceoffs') || wb.SheetNames.includes('Teams SDHL');
+                    const hasMainSheets = wb.SheetNames.includes('SDHL GAME SCORE') || wb.SheetNames.includes('Faceoffs') || wb.SheetNames.includes('Teams SDHL') || wb.SheetNames.includes('Game data');
 
                     if (hasChancesSheets && !hasMainSheets) {
                         processChancesExcel(arrayBuffer);
@@ -1444,6 +1789,13 @@
                     return row;
                 });
             }
+
+            const gameDataSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'game data');
+            if (gameDataSheetName) {
+                const rawGd = sheetToObjectsSmart(workbook.Sheets[gameDataSheetName], ['Date', 'Opponent', 'Score', 'Goals', 'Faceoffs', 'Shots']);
+                workbookData.gameDataRaw = rawGd;
+                workbookData.gameDataProcessed = buildGameDataRows(rawGd);
+            }
             
             populateGameFilter();
             populateTeamFilter();
@@ -1475,6 +1827,13 @@
                 });
             }
 
+            const gameDataSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'game data');
+            if (gameDataSheetName) {
+                const rawGd = sheetToObjectsSmart(workbook.Sheets[gameDataSheetName], ['Date', 'Opponent', 'Score', 'Goals', 'Faceoffs', 'Shots']);
+                workbookData.gameDataRaw = rawGd;
+                workbookData.gameDataProcessed = buildGameDataRows(rawGd);
+            }
+
             buildChancesData();
             if (currentTab === 'chances') {
                 renderCurrentView();
@@ -1482,6 +1841,8 @@
                 renderTrendsView();
             } else if (currentTab === 'games') {
                 renderGamesTab();
+            } else if (currentTab === 'gamedata') {
+                renderCurrentView();
             }
         }
 
@@ -1794,7 +2155,7 @@
         function switchTab(tabName) {
             currentTab = tabName;
             
-            const tabs = ['players', 'games', 'compare', 'faceoffs', 'teams', 'lines', 'chances', 'trends'];
+            const tabs = ['players', 'games', 'gamedata', 'compare', 'faceoffs', 'teams', 'lines', 'chances', 'trends'];
             tabs.forEach(t => {
                 const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
                 if (btn) {
@@ -1802,6 +2163,7 @@
                 }
             });
 
+            document.getElementById('gameDataSection').style.display = (tabName === 'gamedata') ? 'block' : 'none';
             document.getElementById('gamesSection').style.display = (tabName === 'games') ? 'block' : 'none';
             document.getElementById('tableSection').style.display = (tabName === 'games' || tabName === 'compare' || tabName === 'trends') ? 'none' : 'block';
             document.getElementById('comparisonSection').style.display = (tabName === 'compare') ? 'block' : 'none';
@@ -1810,7 +2172,7 @@
             document.getElementById('chancesABSummaryBar').style.display = (tabName === 'chances' && chancesSub === 'team') ? 'grid' : 'none';
 
             document.getElementById('gameFilterContainer').style.display = (tabName === 'players') ? 'block' : 'none';
-            document.getElementById('teamFilterContainer').style.display = (tabName === 'compare' || tabName === 'chances' || tabName === 'trends') ? 'none' : 'block';
+            document.getElementById('teamFilterContainer').style.display = (tabName === 'compare' || tabName === 'chances' || tabName === 'trends' || tabName === 'gamedata') ? 'none' : 'block';
             document.getElementById('birthYearFilterContainer').style.display = (tabName === 'players') ? 'block' : 'none';
             document.getElementById('faceoffsLeadersSection').style.display = (tabName === 'faceoffs') ? 'block' : 'none';
             
@@ -1861,6 +2223,11 @@
                 filterData();
             } else if (currentTab === 'games') {
                 renderGamesTab();
+            } else if (currentTab === 'gamedata') {
+                document.getElementById('tableTitle').innerText = "5v5 Game Data Log (From 'Game data' sheet)";
+                currentFilteredData = [...(workbookData.gameDataProcessed || [])];
+                renderTable();
+                renderGameDataView();
             } else if (currentTab === 'compare') {
                 updatePlayerComparison();
             } else if (currentTab === 'faceoffs') {
@@ -2285,6 +2652,8 @@
                 if (currentTab === 'chances' && chancesSub === 'players') {
                     const selectedPlayers = Array.from(document.getElementById('filterPlayersMulti').selectedOptions).map(opt => opt.value);
                     renderChancesPlayerCharts(selectedPlayers.length > 0);
+                } else if (currentTab === 'gamedata') {
+                    renderGameDataView();
                 }
             });
         }
@@ -2439,6 +2808,8 @@
                     else if (h === 'Player') stickyClass = 'sticky-col-player';
                 } else if (currentTab === 'teams' || currentTab === 'lines') {
                     if (h === 'Team') stickyClass = 'sticky-col-team';
+                } else if (currentTab === 'gamedata') {
+                    if (h === 'Date') stickyClass = 'sticky-col-team';
                 }
                 return `<th class="px-3 py-2 cursor-pointer hover:text-white underline ${stickyClass}" onclick="sortTable('${h}')">${h} ${currentSortColumn === h ? (isAscending ? '▲' : '▼') : ''}</th>`;
             }).join('');
@@ -2489,6 +2860,9 @@
                             }
                         } else if (currentTab === 'teams' || currentTab === 'lines') {
                             if (h === 'Team') stickyClass = isHighlightedTeam ? 'sticky-col-team text-amber-300 font-black' : 'sticky-col-team text-red-400 font-bold';
+                        } else if (currentTab === 'gamedata') {
+                            if (h === 'Date') stickyClass = 'sticky-col-team font-bold text-white';
+                            else if (h === '5v5 Shot %' || h === '5v5 PDO') stickyClass = 'text-emerald-400 font-bold';
                         }
                         return `<td class="px-3 py-2 text-slate-300 ${stickyClass}">${val}</td>`;
                     }).join('') +
