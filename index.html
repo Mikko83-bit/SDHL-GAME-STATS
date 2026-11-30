@@ -49,6 +49,13 @@
                     </select>
                 </div>
 
+                <div id="birthYearFilterContainer">
+                    <label class="block text-[10px] text-red-200 uppercase font-bold">Birth Year (Multi)</label>
+                    <select id="birthYearFilterMulti" multiple class="bg-slate-900 border border-red-800 text-white text-xs rounded px-2.5 py-1 h-14 min-w-[130px] focus:outline-none focus:border-white custom-scrollbar">
+                    </select>
+                    <span class="block text-[9px] text-red-200/80 mt-0.5">Ctrl/Cmd = multi · Empty = all</span>
+                </div>
+
                 <div>
                     <label class="block text-[10px] text-red-200 uppercase font-bold">Upload Excels</label>
                     <input type="file" id="excelUpload" multiple accept=".xlsx, .xls, .csv" class="text-xs text-slate-300 file:mr-2 file:py-1 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-red-900 file:text-white hover:file:bg-red-800 cursor-pointer">
@@ -490,6 +497,8 @@
         let workbookData = {
             playersRaw: [],
             playersAggregated: [],
+            birthInfoByPlayer: {},
+            birthInfoByKey: {},
             faceoffsRaw: [],
             teamsRaw: [],
             linesRaw: [],
@@ -526,6 +535,27 @@
             return clean;
         }
 
+        function normalizeNameKey(name) {
+            return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        }
+
+        function formatBirthDateValue(val) {
+            if (val === undefined || val === null || val === '' || val === '-') return '-';
+            if (typeof val === 'number') {
+                return formatExcelDate(val);
+            }
+            const str = String(val).trim();
+            if (!str) return '-';
+            if (str.includes(' ')) return str.split(' ')[0];
+            return str;
+        }
+
+        function extractBirthYear(dobStr) {
+            if (!dobStr || dobStr === '-') return '';
+            const match4 = String(dobStr).match(/\b(19\d{2}|20\d{2})\b/);
+            return match4 ? match4[1] : '';
+        }
+
         function formatExcelDate(serial) {
             if (!serial) return '-';
             if (typeof serial === 'string') {
@@ -550,8 +580,9 @@
         }
 
         function secsToTime(secs) {
-            const m = Math.floor(secs / 60);
-            const s = secs % 60;
+            const safeSecs = Math.max(0, Math.round(secs || 0));
+            const m = Math.floor(safeSecs / 60);
+            const s = safeSecs % 60;
             return `${m}:${s < 10 ? '0' : ''}${s}`;
         }
 
@@ -569,6 +600,122 @@
             if (val === undefined || val === null || val === '-' || val === '') return 0;
             const n = parseFloat(String(val).replace('%', '').replace(',', '.'));
             return isNaN(n) ? 0 : n;
+        }
+
+        function getPointsVal(row) {
+            const pKey = findKey(row, ['points', 'pts']);
+            if (pKey && row[pKey] !== undefined && row[pKey] !== '-' && row[pKey] !== '') {
+                return parseNum(row[pKey]);
+            }
+            return parseNum(row['Goals']) + parseNum(row['Assists']);
+        }
+
+        function lookupBirthInfo(playerName, teamName, shirtNum) {
+            const normPlayer = normalizeNameKey(playerName);
+            const normTeam = normalizeNameKey(normalizeTeamName(teamName));
+            const shirtClean = String(shirtNum || '').trim();
+
+            if (normTeam && shirtClean && shirtClean !== '-') {
+                const k1 = `${normTeam}__#${shirtClean}`;
+                if (workbookData.birthInfoByKey[k1]) return workbookData.birthInfoByKey[k1];
+            }
+            if (normTeam && normPlayer) {
+                const k2 = `${normTeam}__${normPlayer}`;
+                if (workbookData.birthInfoByKey[k2]) return workbookData.birthInfoByKey[k2];
+            }
+            if (normPlayer && workbookData.birthInfoByPlayer[normPlayer]) {
+                return workbookData.birthInfoByPlayer[normPlayer];
+            }
+            return { dob: '-', yob: '' };
+        }
+
+        function parseBirthSheets(workbook) {
+            workbookData.birthInfoByPlayer = {};
+            workbookData.birthInfoByKey = {};
+
+            workbook.SheetNames.forEach(sheetName => {
+                const rows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: "" });
+                if (!rows || rows.length === 0) return;
+
+                const dobKey = findKey(rows[0], ['date of birth', 'birth date', 'dob', 'born', 'yob', 'birth year']);
+                const playerKey = findKey(rows[0], ['player', 'name']);
+                if (!dobKey || !playerKey) return;
+
+                const teamKey = findKey(rows[0], ['team']);
+                const shirtKey = findKey(rows[0], ['shirt number', 'number', 'jersey']);
+
+                rows.forEach(r => {
+                    const pName = String(r[playerKey] || '').trim();
+                    if (!pName || pName === '-') return;
+
+                    const dobFormatted = formatBirthDateValue(r[dobKey]);
+                    const yob = extractBirthYear(dobFormatted);
+                    if (!dobFormatted || dobFormatted === '-') return;
+
+                    const info = { dob: dobFormatted, yob };
+                    const normP = normalizeNameKey(pName);
+                    const normT = teamKey ? normalizeNameKey(normalizeTeamName(r[teamKey])) : '';
+                    const shirt = shirtKey ? String(r[shirtKey] || '').trim() : '';
+
+                    if (!workbookData.birthInfoByPlayer[normP]) {
+                        workbookData.birthInfoByPlayer[normP] = info;
+                    }
+                    if (normT && normP) {
+                        workbookData.birthInfoByKey[`${normT}__${normP}`] = info;
+                    }
+                    if (normT && shirt && shirt !== '-') {
+                        workbookData.birthInfoByKey[`${normT}__#${shirt}`] = info;
+                    }
+                });
+            });
+        }
+
+        function populateBirthYearFilter() {
+            const select = document.getElementById('birthYearFilterMulti');
+            if (!select) return;
+
+            const prevSelected = new Set(Array.from(select.selectedOptions).map(o => o.value));
+            const yearsSet = new Set();
+
+            workbookData.playersAggregated.forEach(row => {
+                const yob = row['_birthYear'] || extractBirthYear(row['Date of birth']);
+                if (yob) yearsSet.add(String(yob));
+            });
+
+            const sortedYears = Array.from(yearsSet).sort((a, b) => Number(b) - Number(a));
+            select.innerHTML = sortedYears.map(y =>
+                `<option value="${y}" ${prevSelected.has(y) ? 'selected' : ''}>${y}</option>`
+            ).join('');
+
+            select.removeEventListener('change', filterData);
+            select.addEventListener('change', filterData);
+        }
+
+        function reorderRowKeys(row, isAggregated = false) {
+            const ordered = {};
+            const keys = Object.keys(row);
+            const dobVal = row['Date of birth'] !== undefined ? row['Date of birth'] : '-';
+
+            const baseOrder = isAggregated
+                ? ['Team', 'Shirt number', 'Player', 'Position', 'Games', 'Avg TOI', 'Time on ice', 'All shifts', 'Game Score', 'Game Score / 60']
+                : ['Team', 'Shirt number', 'Player', 'Position', 'Games', 'Time on ice', 'All shifts', 'Game Score', 'Game Score / 60'];
+
+            baseOrder.forEach(k => {
+                if (row[k] !== undefined) ordered[k] = row[k];
+            });
+
+            keys.forEach(k => {
+                if (k.startsWith('_')) return;
+                if (k === 'Date of birth' || k === 'Avg TOI') return;
+                if (!ordered[k]) {
+                    ordered[k] = row[k];
+                }
+            });
+
+            // Syntymäaika aina viimeiselle riville / sarakkeelle
+            ordered['Date of birth'] = dobVal;
+
+            return ordered;
         }
 
         function sheetToObjectsSmart(sheet, headerHints = ['Date', 'Opponent', 'Descriptor', 'Number']) {
@@ -1155,23 +1302,6 @@
             return (w.g * g) + (w.a * a) + (w.sog * sog) + (w.blk * blk) + (w.pd * pd) + (w.pt * pt) + (w.fow * fow) + (w.fol * fol) + (w.netXg * netXg);
         }
 
-        function reorderRowKeys(row) {
-            const ordered = {};
-            const keys = Object.keys(row);
-
-            ['Team', 'Shirt number', 'Player', 'Position', 'Games', 'Time on ice', 'All shifts', 'Game Score', 'Game Score / 60'].forEach(k => {
-                if (row[k] !== undefined) ordered[k] = row[k];
-            });
-
-            keys.forEach(k => {
-                if (!ordered[k]) {
-                    ordered[k] = row[k];
-                }
-            });
-
-            return ordered;
-        }
-
         function is5v5Descriptor(desc) {
             if (!desc) return true;
             const d = String(desc).trim();
@@ -1263,6 +1393,8 @@
         function processMainExcel(arrayBuffer) {
             const data = new Uint8Array(arrayBuffer);
             const workbook = XLSX.read(data, { type: 'array' });
+
+            parseBirthSheets(workbook);
             
             if (workbook.Sheets['SDHL GAME SCORE']) {
                 let tempRaw = XLSX.utils.sheet_to_json(workbook.Sheets['SDHL GAME SCORE'], { defval: "-" });
@@ -1276,7 +1408,11 @@
                     const toiSecs = timeToSecs(row['Time on ice']);
                     const gsPer60 = toiSecs > 0 ? (gs / (toiSecs / 3600)) : 0;
                     row['Game Score / 60'] = Number(gsPer60.toFixed(2));
-                    return reorderRowKeys(row);
+
+                    const bInfo = lookupBirthInfo(row['Player'], row['Team'], row['Shirt number']);
+                    row['Date of birth'] = bInfo.dob;
+                    row['_birthYear'] = bInfo.yob;
+                    return reorderRowKeys(row, false);
                 });
             }
 
@@ -1307,6 +1443,7 @@
             populateGameFilter();
             populateTeamFilter();
             buildAggregatedPlayers();
+            populateBirthYearFilter();
             setupCompareFilters();
             buildChancesData();
             switchTab(currentTab);
@@ -1365,6 +1502,7 @@
                     totalGs[player] = row['Game Score'] || 0;
 
                     Object.keys(row).forEach(key => {
+                        if (key === 'Date of birth' || key === '_birthYear') return;
                         if (!['Home/away', 'Date', 'Opponent', 'Game ID', 'Team', 'Shirt number', 'Player', 'Position', 'Games', 'Game Score / 60'].includes(key)) {
                             if (key === 'Time on ice') {
                                 aggregated[player][key] = toiSeconds[player];
@@ -1383,6 +1521,7 @@
                     totalGs[player] += row['Game Score'] || 0;
 
                     Object.keys(row).forEach(key => {
+                        if (key === 'Date of birth' || key === '_birthYear') return;
                         if (!['Home/away', 'Date', 'Opponent', 'Game ID', 'Team', 'Shirt number', 'Player', 'Position', 'Games', 'Game Score / 60'].includes(key)) {
                             if (key === 'Time on ice') {
                                 aggregated[player][key] = toiSeconds[player];
@@ -1408,6 +1547,7 @@
                 const gsSum = totalGs[player] || 0;
 
                 aggregated[player]['Games'] = c;
+                aggregated[player]['Avg TOI'] = c > 0 ? secsToTime(totalSecs / c) : '0:00';
 
                 Object.keys(aggregated[player]).forEach(key => {
                     if (key === 'Time on ice') {
@@ -1419,8 +1559,21 @@
                     }
                 });
 
+                const ptsKey = findKey(aggregated[player], ['points', 'pts']);
+                const computedPts = parseNum(aggregated[player]['Goals']) + parseNum(aggregated[player]['Assists']);
+                if (ptsKey && (aggregated[player][ptsKey] === '-' || aggregated[player][ptsKey] === '' || aggregated[player][ptsKey] === undefined)) {
+                    aggregated[player][ptsKey] = computedPts;
+                } else if (!ptsKey) {
+                    aggregated[player]['Points'] = computedPts;
+                }
+
                 aggregated[player]['Game Score / 60'] = totalSecs > 0 ? Number((gsSum / (totalSecs / 3600)).toFixed(2)) : 0.0;
-                aggregated[player] = reorderRowKeys(aggregated[player]);
+
+                const bInfo = lookupBirthInfo(player, aggregated[player]['Team'], aggregated[player]['Shirt number']);
+                aggregated[player]['Date of birth'] = bInfo.dob;
+                aggregated[player]['_birthYear'] = bInfo.yob;
+
+                aggregated[player] = reorderRowKeys(aggregated[player], true);
             });
 
             workbookData.playersAggregated = Object.values(aggregated);
@@ -1653,6 +1806,7 @@
 
             document.getElementById('gameFilterContainer').style.display = (tabName === 'players') ? 'block' : 'none';
             document.getElementById('teamFilterContainer').style.display = (tabName === 'teams' || tabName === 'compare' || tabName === 'chances' || tabName === 'trends') ? 'none' : 'block';
+            document.getElementById('birthYearFilterContainer').style.display = (tabName === 'players') ? 'block' : 'none';
             document.getElementById('faceoffsLeadersSection').style.display = (tabName === 'faceoffs') ? 'block' : 'none';
             
             document.getElementById('chartsContainer').style.display = (tabName === 'players') ? 'grid' : 'none';
@@ -2004,7 +2158,8 @@
             document.getElementById('p1Card').innerHTML = `
                 <p><span class="font-bold text-slate-400">Team:</span> ${p1['Team'] || '-'}</p>
                 <p><span class="font-bold text-slate-400">Position:</span> ${p1['Position'] || '-'}</p>
-                <p><span class="font-bold text-slate-400">Games Played:</span> ${p1['Games'] || 0}</p>
+                <p><span class="font-bold text-slate-400">Born:</span> ${p1['Date of birth'] || '-'}</p>
+                <p><span class="font-bold text-slate-400">Games Played:</span> ${p1['Games'] || 0} (Avg TOI: ${p1['Avg TOI'] || '-'})</p>
                 <p><span class="font-bold text-red-400">Game Score:</span> ${p1['Game Score'] || 0}</p>
                 <p><span class="font-bold text-red-400">Game Score / 60:</span> ${p1['Game Score / 60'] || 0}</p>
             `;
@@ -2012,7 +2167,8 @@
             document.getElementById('p2Card').innerHTML = `
                 <p><span class="font-bold text-slate-400">Team:</span> ${p2['Team'] || '-'}</p>
                 <p><span class="font-bold text-slate-400">Position:</span> ${p2['Position'] || '-'}</p>
-                <p><span class="font-bold text-slate-400">Games Played:</span> ${p2['Games'] || 0}</p>
+                <p><span class="font-bold text-slate-400">Born:</span> ${p2['Date of birth'] || '-'}</p>
+                <p><span class="font-bold text-slate-400">Games Played:</span> ${p2['Games'] || 0} (Avg TOI: ${p2['Avg TOI'] || '-'})</p>
                 <p><span class="font-bold text-blue-400">Game Score:</span> ${p2['Game Score'] || 0}</p>
                 <p><span class="font-bold text-blue-400">Game Score / 60:</span> ${p2['Game Score / 60'] || 0}</p>
             `;
@@ -2034,8 +2190,8 @@
                 let v2 = Number(p2[m.key] || p2[Object.keys(p2).find(k => k.toLowerCase().includes(m.name.toLowerCase()))] || 0);
                 
                 if (m.name === 'Points') {
-                    v1 = (Number(p1['Goals']) || 0) + (Number(p1['Assists']) || 0);
-                    v2 = (Number(p2['Goals']) || 0) + (Number(p2['Assists']) || 0);
+                    v1 = getPointsVal(p1);
+                    v2 = getPointsVal(p2);
                 }
 
                 const c1 = v1 > v2 ? 'text-red-400 font-bold' : '';
@@ -2054,14 +2210,14 @@
             const p1ChartData = [
                 Number(p1['Goals']) || 0,
                 Number(p1['Assists']) || 0,
-                (Number(p1['Goals']) || 0) + (Number(p1['Assists']) || 0),
+                getPointsVal(p1),
                 Number(p1['xG (Expected goals)'] || p1['xG'] || 0),
                 Number(p1['Game Score']) || 0
             ];
             const p2ChartData = [
                 Number(p2['Goals']) || 0,
                 Number(p2['Assists']) || 0,
-                (Number(p2['Goals']) || 0) + (Number(p2['Assists']) || 0),
+                getPointsVal(p2),
                 Number(p2['xG (Expected goals)'] || p2['xG'] || 0),
                 Number(p2['Game Score']) || 0
             ];
@@ -2142,6 +2298,10 @@
         function filterData() {
             const selectedGame = document.getElementById('gameFilter').value;
             const selectedTeam = document.getElementById('teamFilter').value;
+            const birthYearSelect = document.getElementById('birthYearFilterMulti');
+            const selectedYears = birthYearSelect
+                ? Array.from(birthYearSelect.selectedOptions).map(o => o.value)
+                : [];
             
             let baseData = [];
 
@@ -2163,14 +2323,29 @@
             }
 
             if (selectedTeam !== 'all') {
-                currentFilteredData = baseData.filter(row => String(row['Team']) === selectedTeam);
-            } else {
-                currentFilteredData = baseData;
+                baseData = baseData.filter(row => String(row['Team']) === selectedTeam);
             }
+
+            if (selectedYears.length > 0) {
+                baseData = baseData.filter(row => {
+                    const yob = String(row['_birthYear'] || extractBirthYear(row['Date of birth']) || '');
+                    return yob && selectedYears.includes(yob);
+                });
+            }
+
+            currentFilteredData = baseData;
 
             currentSortColumn = null;
             renderTable();
             renderCharts(selectedGame, selectedTeam);
+        }
+
+        function getMetricValueForSort(row, col) {
+            if (col === 'POINTS' || col === 'Points') {
+                return getPointsVal(row);
+            }
+            const foundKey = col in row ? col : findKey(row, [col.toLowerCase()]);
+            return foundKey ? row[foundKey] : undefined;
         }
 
         function sortTable(column) {
@@ -2182,8 +2357,8 @@
             }
 
             currentFilteredData.sort((a, b) => {
-                let valA = a[column];
-                let valB = b[column];
+                let valA = getMetricValueForSort(a, column);
+                let valB = getMetricValueForSort(b, column);
 
                 if (valA === undefined || valA === '-' || valA === '') valA = -999999;
                 if (valB === undefined || valB === '-' || valB === '') valB = -999999;
@@ -2223,17 +2398,17 @@
 
         function renderTable() {
             if (currentFilteredData.length === 0) {
-                document.getElementById('tableBody').innerHTML = `<tr><td colspan="25" class="px-4 py-6 text-center text-slate-400">No matching rows found.</td></tr>`;
+                document.getElementById('tableBody').innerHTML = `<tr><td colspan="30" class="px-4 py-6 text-center text-slate-400">No matching rows found.</td></tr>`;
                 return;
             }
 
             const filtered = getSearchFilteredRows();
             if (filtered.length === 0) {
-                document.getElementById('tableBody').innerHTML = `<tr><td colspan="25" class="px-4 py-6 text-center text-slate-400">No matching rows found.</td></tr>`;
+                document.getElementById('tableBody').innerHTML = `<tr><td colspan="30" class="px-4 py-6 text-center text-slate-400">No matching rows found.</td></tr>`;
                 return;
             }
 
-            const headers = Object.keys(currentFilteredData[0]);
+            const headers = Object.keys(currentFilteredData[0]).filter(h => !h.startsWith('_'));
             
             const headerTr = document.getElementById('tableHeader');
             headerTr.innerHTML = headers.map((h) => {
@@ -2265,6 +2440,10 @@
                             else if (h === 'Player') {
                                 stickyClass = 'sticky-col-player';
                                 return `<td class="px-3 py-2 text-red-400 font-bold cursor-pointer hover:underline ${stickyClass}" onclick="openPlayerModal('${playerName}')">${val}</td>`;
+                            } else if (h === 'Avg TOI') {
+                                stickyClass = 'text-amber-300 font-semibold';
+                            } else if (h === 'Date of birth') {
+                                stickyClass = 'text-slate-400 font-mono';
                             }
                         } else if (currentTab === 'chances' && chancesSub === 'players') {
                             if (h === 'Number') stickyClass = 'sticky-col-team';
@@ -2345,8 +2524,9 @@
 
             const team = pAgg['Team'] || '-';
             const pos = pAgg['Position'] || '-';
+            const dob = pAgg['Date of birth'] && pAgg['Date of birth'] !== '-' ? ` · Born ${pAgg['Date of birth']}` : '';
 
-            document.getElementById('modalPlayerName').innerText = `Player: ${playerName} • ${team} (${pos})`;
+            document.getElementById('modalPlayerName').innerText = `Player: ${playerName} • ${team} (${pos})${dob}`;
             document.getElementById('modalSubtitle').innerText = "Game Score per/60 components vs. League Avg + Game-by-game statistics";
 
             document.getElementById('modalSummaryContainer').style.display = 'none';
@@ -2358,7 +2538,6 @@
                 prof: computePlayerPer60Profile(p)
             }));
 
-            // Minimum 30 minutes (1800 sec) TOI for reliable league comparison & radar index
             const MIN_TOI_SECS = 1800;
             const qualified = allProfiles.filter(x => x.prof.toiSecs >= MIN_TOI_SECS);
             const samplePool = qualified.length >= 3 ? qualified : allProfiles.filter(x => x.prof.toiSecs > 0);
@@ -2383,9 +2562,10 @@
             };
 
             const toiStr = pAgg['Time on ice'] || secsToTime(pProf.toiSecs);
+            const avgToiStr = pAgg['Avg TOI'] || secsToTime(pProf.toiSecs / Math.max(1, playerGames.length));
             const lowSample = pProf.toiSecs < MIN_TOI_SECS;
             document.getElementById('modalPlayerToiBadge').innerText =
-                `TOI: ${toiStr}${lowSample ? ' (Low TOI)' : ''}`;
+                `TOI: ${toiStr} (Avg: ${avgToiStr})${lowSample ? ' · Low TOI' : ''}`;
             document.getElementById('radarSampleNote').innerText =
                 `Normalized index (50 = Lg Avg, n=${n} w/ >=30m TOI)${lowSample ? ' · Small sample warning' : ''}`;
 
@@ -2426,7 +2606,7 @@
 
             renderPlayerRadarChart(playerName, pProf, lgAvg, safePool);
 
-            const headers = Object.keys(playerGames[0]);
+            const headers = Object.keys(playerGames[0]).filter(h => !h.startsWith('_'));
             const headerTr = document.getElementById('modalTableHeader');
             headerTr.innerHTML = headers.map(h => `<th class="px-3 py-2">${h}</th>`).join('');
 
@@ -2443,7 +2623,6 @@
         function renderPlayerRadarChart(playerName, pProf, lgAvg, safePool) {
             if (playerRadarInstance) playerRadarInstance.destroy();
 
-            // Smooth index around 50 = League Avg, using spread (std or scale) so negative/small values don't collapse
             const buildSmoothIndex = (pVal, avgVal, valsArr) => {
                 const diff = pVal - avgVal;
                 const mean = avgVal;
@@ -2758,14 +2937,14 @@
                 document.getElementById('chart3Title').innerText = `Top 10: ${activeCol} (Sorted by Table)`;
 
                 const sortedByCol = [...currentFilteredData].sort((a, b) => {
-                    let valA = parseFloat(String(a[activeCol] || 0).replace('%', '')) || 0;
-                    let valB = parseFloat(String(b[activeCol] || 0).replace('%', '')) || 0;
+                    let valA = parseFloat(String(getMetricValueForSort(a, activeCol) ?? 0).replace('%', '')) || 0;
+                    let valB = parseFloat(String(getMetricValueForSort(b, activeCol) ?? 0).replace('%', '')) || 0;
                     return isAscending ? valA - valB : valB - valA;
                 }).slice(0, 10);
 
                 const colLabels = sortedByCol.map(d => d['Player'] || d['Name'] || 'Player');
                 const colValues = sortedByCol.map(d => {
-                    let val = parseFloat(String(d[activeCol] || 0).replace('%', ''));
+                    let val = parseFloat(String(getMetricValueForSort(d, activeCol) ?? 0).replace('%', ''));
                     return isNaN(val) ? 0 : Number(val.toFixed(2));
                 });
                 const isPct = String(activeCol).includes('%');
@@ -3172,7 +3351,7 @@
 
         function exportCSV() {
             if (currentFilteredData.length === 0) return;
-            const headers = Object.keys(currentFilteredData[0]);
+            const headers = Object.keys(currentFilteredData[0]).filter(h => !h.startsWith('_'));
             let csvContent = "data:text/csv;charset=utf-8,\uFEFF" + headers.join(",") + "\n";
             currentFilteredData.forEach(row => {
                 csvContent += headers.map(h => `"${row[h] !== undefined ? row[h] : ''}"`).join(",") + "\n";
