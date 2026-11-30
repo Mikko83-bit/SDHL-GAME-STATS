@@ -43,10 +43,10 @@
                 </div>
 
                 <div id="teamFilterContainer">
-                    <label class="block text-[10px] text-red-200 uppercase font-bold">Filter Team</label>
-                    <select id="teamFilter" class="bg-slate-900 border border-red-800 text-white text-sm rounded px-3 py-1.5 focus:outline-none focus:border-white">
-                        <option value="all">All Teams</option>
+                    <label class="block text-[10px] text-red-200 uppercase font-bold">Teams (Multi)</label>
+                    <select id="teamFilterMulti" multiple class="bg-slate-900 border border-red-800 text-white text-xs rounded px-2.5 py-1 h-14 min-w-[145px] focus:outline-none focus:border-white custom-scrollbar">
                     </select>
+                    <span class="block text-[9px] text-red-200/80 mt-0.5">Ctrl/Cmd = multi · Empty = all</span>
                 </div>
 
                 <div id="birthYearFilterContainer">
@@ -526,6 +526,12 @@
 
         const categoryOrder = ['OZ', 'Rush', 'Turnovers', 'Takeaways', 'Others', 'PP', 'Period 1', 'Period 2', 'Period 3', 'OT'];
 
+        function getSelectedTeams() {
+            const select = document.getElementById('teamFilterMulti');
+            if (!select) return [];
+            return Array.from(select.selectedOptions).map(o => o.value).filter(Boolean);
+        }
+
         function normalizeTeamName(name) {
             if (!name) return '-';
             const clean = String(name).trim();
@@ -712,7 +718,6 @@
                 }
             });
 
-            // Syntymäaika aina viimeiselle riville / sarakkeelle
             ordered['Date of birth'] = dobVal;
 
             return ordered;
@@ -1058,11 +1063,11 @@
         }
 
         function renderGamesTab() {
-            const selectedTeam = document.getElementById('teamFilter').value;
+            const selectedTeams = getSelectedTeams();
             let games = buildGamesFromPlayersRaw();
 
-            if (selectedTeam !== 'all') {
-                games = games.filter(g => g.statsA.team === selectedTeam || g.statsB.team === selectedTeam);
+            if (selectedTeams.length > 0) {
+                games = games.filter(g => selectedTeams.includes(g.statsA.team) || selectedTeams.includes(g.statsB.team));
             }
 
             document.getElementById('gamesCountBadge').innerText = `${games.length} ${games.length === 1 ? 'game' : 'games'}`;
@@ -1805,7 +1810,7 @@
             document.getElementById('chancesABSummaryBar').style.display = (tabName === 'chances' && chancesSub === 'team') ? 'grid' : 'none';
 
             document.getElementById('gameFilterContainer').style.display = (tabName === 'players') ? 'block' : 'none';
-            document.getElementById('teamFilterContainer').style.display = (tabName === 'teams' || tabName === 'compare' || tabName === 'chances' || tabName === 'trends') ? 'none' : 'block';
+            document.getElementById('teamFilterContainer').style.display = (tabName === 'compare' || tabName === 'chances' || tabName === 'trends') ? 'none' : 'block';
             document.getElementById('birthYearFilterContainer').style.display = (tabName === 'players') ? 'block' : 'none';
             document.getElementById('faceoffsLeadersSection').style.display = (tabName === 'faceoffs') ? 'block' : 'none';
             
@@ -1850,7 +1855,7 @@
         }
 
         function renderCurrentView() {
-            const selectedTeam = document.getElementById('teamFilter').value;
+            const selectedTeams = getSelectedTeams();
 
             if (currentTab === 'players') {
                 filterData();
@@ -1860,24 +1865,30 @@
                 updatePlayerComparison();
             } else if (currentTab === 'faceoffs') {
                 const minFo = Number(document.getElementById('minFaceoffsFilter').value) || 0;
-                document.getElementById('tableTitle').innerText = "Faceoffs Statistics";
+                document.getElementById('tableTitle').innerText = selectedTeams.length > 0
+                    ? `Faceoffs Statistics (${selectedTeams.join(', ')})`
+                    : "Faceoffs Statistics";
                 let data = [...workbookData.faceoffsRaw];
-                if (selectedTeam !== 'all') {
-                    data = data.filter(row => String(row['Team']) === selectedTeam);
+                if (selectedTeams.length > 0) {
+                    data = data.filter(row => selectedTeams.includes(String(row['Team'])));
                 }
                 currentFilteredData = data;
                 renderTable();
-                renderFaceoffsLeadersByZone(currentFilteredData, minFo, selectedTeam);
+                renderFaceoffsLeadersByZone(currentFilteredData, minFo, selectedTeams);
             } else if (currentTab === 'teams') {
-                document.getElementById('tableTitle').innerText = "Teams SDHL Statistics";
+                document.getElementById('tableTitle').innerText = selectedTeams.length > 0
+                    ? `Teams SDHL Statistics (Highlighted: ${selectedTeams.join(', ')})`
+                    : "Teams SDHL Statistics";
                 currentFilteredData = [...workbookData.teamsRaw];
                 renderTable();
                 renderTeamCharts();
             } else if (currentTab === 'lines') {
-                document.getElementById('tableTitle').innerText = "Forward Lines Statistics";
+                document.getElementById('tableTitle').innerText = selectedTeams.length > 0
+                    ? `Forward Lines Statistics (${selectedTeams.join(', ')})`
+                    : "Forward Lines Statistics";
                 let data = [...workbookData.linesRaw];
-                if (selectedTeam !== 'all') {
-                    data = data.filter(row => String(row['Team']) === selectedTeam);
+                if (selectedTeams.length > 0) {
+                    data = data.filter(row => selectedTeams.includes(String(row['Team'])));
                 }
                 currentFilteredData = data;
                 renderTable();
@@ -1955,8 +1966,8 @@
             }
         }
 
-        function renderFaceoffsLeadersByZone(rows, minFo, selectedTeam) {
-            const scopeLabel = selectedTeam === 'all' ? 'League' : selectedTeam;
+        function renderFaceoffsLeadersByZone(rows, minFo, selectedTeams = []) {
+            const scopeLabel = selectedTeams.length === 0 ? 'League' : selectedTeams.join(', ');
             document.getElementById('dzSummaryLabel').innerText = `DZ ${scopeLabel}`;
             document.getElementById('ozSummaryLabel').innerText = `OZ ${scopeLabel}`;
             document.getElementById('rankingCriteriaValue').innerText = `${minFo}+`;
@@ -2276,28 +2287,36 @@
                     renderChancesPlayerCharts(selectedPlayers.length > 0);
                 }
             });
-            document.getElementById('teamFilter').addEventListener('change', renderCurrentView);
         }
 
         function populateTeamFilter() {
-            const teamSelect = document.getElementById('teamFilter');
+            const teamSelect = document.getElementById('teamFilterMulti');
+            if (!teamSelect) return;
+
+            const prevSelected = new Set(Array.from(teamSelect.selectedOptions).map(o => o.value));
             const teamsSet = new Set();
 
             workbookData.playersRaw.forEach(row => {
                 const team = row['Team'];
                 if (team && team !== '-') teamsSet.add(team);
             });
+            workbookData.teamsRaw.forEach(row => {
+                const team = row['TEAM'] || row['Team'];
+                if (team && team !== '-') teamsSet.add(team);
+            });
 
             const teamsArray = Array.from(teamsSet).sort();
-            teamSelect.innerHTML = '<option value="all">All Teams</option>';
-            teamsArray.forEach(t => {
-                teamSelect.innerHTML += `<option value="${t}">${t}</option>`;
-            });
+            teamSelect.innerHTML = teamsArray.map(t =>
+                `<option value="${t}" ${prevSelected.has(t) ? 'selected' : ''}>${t}</option>`
+            ).join('');
+
+            teamSelect.removeEventListener('change', renderCurrentView);
+            teamSelect.addEventListener('change', renderCurrentView);
         }
 
         function filterData() {
             const selectedGame = document.getElementById('gameFilter').value;
-            const selectedTeam = document.getElementById('teamFilter').value;
+            const selectedTeams = getSelectedTeams();
             const birthYearSelect = document.getElementById('birthYearFilterMulti');
             const selectedYears = birthYearSelect
                 ? Array.from(birthYearSelect.selectedOptions).map(o => o.value)
@@ -2322,8 +2341,8 @@
                 document.getElementById('tableTitle').innerText = `Player Statistics - Game (${date}: ${teamA} vs ${teamB})`;
             }
 
-            if (selectedTeam !== 'all') {
-                baseData = baseData.filter(row => String(row['Team']) === selectedTeam);
+            if (selectedTeams.length > 0) {
+                baseData = baseData.filter(row => selectedTeams.includes(String(row['Team'])));
             }
 
             if (selectedYears.length > 0) {
@@ -2337,7 +2356,7 @@
 
             currentSortColumn = null;
             renderTable();
-            renderCharts(selectedGame, selectedTeam);
+            renderCharts(selectedGame, selectedTeams);
         }
 
         function getMetricValueForSort(row, col) {
@@ -2381,7 +2400,7 @@
             renderTable();
 
             if (currentTab === 'players') {
-                renderCharts(document.getElementById('gameFilter').value, document.getElementById('teamFilter').value, column);
+                renderCharts(document.getElementById('gameFilter').value, getSelectedTeams(), column);
             } else if (currentTab === 'teams') {
                 renderTeamCharts(column);
             } else if (currentTab === 'chances' && chancesSub === 'players') {
@@ -2409,6 +2428,7 @@
             }
 
             const headers = Object.keys(currentFilteredData[0]).filter(h => !h.startsWith('_'));
+            const selectedTeams = getSelectedTeams();
             
             const headerTr = document.getElementById('tableHeader');
             headerTr.innerHTML = headers.map((h) => {
@@ -2427,7 +2447,11 @@
             tbody.innerHTML = filtered.map(row => {
                 const playerName = row['Player'] || row['Name'];
                 const categoryName = row['Category / Area'];
-                return `<tr class="hover:bg-slate-800/50 transition">` + 
+                const rowTeam = String(row['TEAM'] || row['Team'] || '');
+                const isHighlightedTeam = currentTab === 'teams' && selectedTeams.length > 0 && selectedTeams.includes(rowTeam);
+                const trClass = isHighlightedTeam ? 'bg-red-950/35 hover:bg-red-950/50 transition' : 'hover:bg-slate-800/50 transition';
+
+                return `<tr class="${trClass}">` + 
                     headers.map((h) => {
                         let val = row[h] !== undefined ? row[h] : '-';
                         if (typeof val === 'number' && !Number.isInteger(val)) {
@@ -2464,7 +2488,7 @@
                                 stickyClass = 'font-bold text-white';
                             }
                         } else if (currentTab === 'teams' || currentTab === 'lines') {
-                            if (h === 'Team') stickyClass = 'sticky-col-team text-red-400 font-bold';
+                            if (h === 'Team') stickyClass = isHighlightedTeam ? 'sticky-col-team text-amber-300 font-black' : 'sticky-col-team text-red-400 font-bold';
                         }
                         return `<td class="px-3 py-2 text-slate-300 ${stickyClass}">${val}</td>`;
                     }).join('') +
@@ -2877,7 +2901,7 @@
             document.getElementById('playerModal').classList.add('hidden');
         }
 
-        function renderCharts(selectedGame, selectedTeam, sortCol = null) {
+        function renderCharts(selectedGame, selectedTeams = [], sortCol = null) {
             if (chart1Instance) chart1Instance.destroy();
             if (chart2Instance) chart2Instance.destroy();
             if (chart3Instance) chart3Instance.destroy();
@@ -3065,6 +3089,7 @@
             if (teamChart3Instance) teamChart3Instance.destroy();
 
             const teamsData = [...workbookData.teamsRaw];
+            const selectedTeams = getSelectedTeams();
 
             teamsData.sort((a, b) => (Number(b['GOALS'] || b['Goals']) || 0) - (Number(a['GOALS'] || a['Goals']) || 0));
             const labels = teamsData.map(d => d['TEAM'] || d['Team']);
@@ -3072,14 +3097,17 @@
             const xgKey = Object.keys(teamsData[0] || {}).find(k => k.toLowerCase().includes('xgn') || k.toLowerCase().includes('expected goals')) || 'XG (EXPECTED GOALS)';
             const xg = teamsData.map(d => Number(Number(d[xgKey] || 0).toFixed(2)));
 
+            const goalColors = labels.map(t => selectedTeams.length === 0 || selectedTeams.includes(t) ? '#ef4444' : 'rgba(239, 68, 68, 0.28)');
+            const xgColors = labels.map(t => selectedTeams.length === 0 || selectedTeams.includes(t) ? '#3b82f6' : 'rgba(59, 130, 246, 0.28)');
+
             teamChart1Instance = new Chart(document.getElementById('teamChart1').getContext('2d'), {
                 type: 'bar',
                 plugins: [ChartDataLabels],
                 data: {
                     labels: labels,
                     datasets: [
-                        { label: 'Goals', data: goals, backgroundColor: '#ef4444' },
-                        { label: 'Expected Goals (xG)', data: xg, backgroundColor: '#3b82f6' }
+                        { label: 'Goals', data: goals, backgroundColor: goalColors },
+                        { label: 'Expected Goals (xG)', data: xg, backgroundColor: xgColors }
                     ]
                 },
                 options: {
@@ -3099,7 +3127,11 @@
             const sortedByNetXg = [...teamsData].sort((a, b) => (Number(b[netXgKey]) || 0) - (Number(a[netXgKey]) || 0));
             const netLabels = sortedByNetXg.map(d => d['TEAM'] || d['Team']);
             const netValues = sortedByNetXg.map(d => Number(Number(d[netXgKey] || 0).toFixed(2)));
-            const bgColors = netValues.map(v => v >= 0 ? '#10b981' : '#ef4444');
+            const bgColors = netValues.map((v, i) => {
+                const isSel = selectedTeams.length === 0 || selectedTeams.includes(netLabels[i]);
+                if (v >= 0) return isSel ? '#10b981' : 'rgba(16, 185, 129, 0.28)';
+                return isSel ? '#ef4444' : 'rgba(239, 68, 68, 0.28)';
+            });
 
             teamChart2Instance = new Chart(document.getElementById('teamChart2').getContext('2d'), {
                 type: 'bar',
@@ -3141,6 +3173,7 @@
                 let val = parseFloat(String(d[activeCol] || 0).replace('%', ''));
                 return isNaN(val) ? 0 : Number(val.toFixed(2));
             });
+            const colColors = colLabels.map(t => selectedTeams.length === 0 || selectedTeams.includes(t) ? '#f59e0b' : 'rgba(245, 158, 11, 0.28)');
 
             const isPct = String(activeCol).includes('%');
 
@@ -3150,7 +3183,7 @@
                 data: {
                     labels: colLabels,
                     datasets: [
-                        { label: activeCol, data: colValues, backgroundColor: '#f59e0b' }
+                        { label: activeCol, data: colValues, backgroundColor: colColors }
                     ]
                 },
                 options: {
