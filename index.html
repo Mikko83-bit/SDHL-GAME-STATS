@@ -393,16 +393,60 @@
 
     <!-- Player / Category Game History Modal -->
     <div id="playerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-700 rounded-xl max-w-5xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="bg-slate-950 px-6 py-4 border-b border-slate-800 flex justify-between items-center">
-                <div>
-                    <h3 id="modalPlayerName" class="text-lg font-bold text-white">Details</h3>
-                    <p id="modalSubtitle" class="text-xs text-red-400">Detailed breakdown & summary</p>
-                </div>
-                <button onclick="closeModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2 py-1">&times;</button>
-            </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-6xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden p-5 space-y-4">
             
-            <div id="modalSummaryContainer" class="p-4 bg-slate-950/80 border-b border-slate-800" style="display: none;">
+            <!-- Modal Header Card -->
+            <div class="bg-slate-950 border border-slate-800/90 rounded-xl px-5 py-4 flex flex-wrap justify-between items-center gap-3">
+                <div>
+                    <h3 id="modalPlayerName" class="text-lg font-black text-white">Details</h3>
+                    <p id="modalSubtitle" class="text-xs text-red-400 mt-0.5">Per/60 Game Score breakdown vs. League Avg + Game-by-game statistics</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <div id="modalSeasonGsBadge" style="display: none;" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-lg">
+                        Season GS/60: 0.00 (Lg Avg: 0.00)
+                    </div>
+                    <button onclick="closeModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2 py-1">&times;</button>
+                </div>
+            </div>
+
+            <!-- Player Per/60 Summary Grid (Radar + Game Score Components) -->
+            <div id="modalPlayerSummaryGrid" class="grid grid-cols-1 lg:grid-cols-12 gap-4" style="display: none;">
+                <!-- Left: Per/60 Radar Card -->
+                <div class="lg:col-span-5 bg-slate-950 border border-slate-800/90 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-black uppercase tracking-wider text-red-400">Per / 60 Radar vs. League Avg</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">Normalized index (50 = League Avg, 0–100 scale)</div>
+                    </div>
+                    <div class="relative h-60 w-full mt-2">
+                        <canvas id="playerRadarChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Right: Game Score Components (Per / 60) Card -->
+                <div class="lg:col-span-7 bg-slate-950 border border-slate-800/90 rounded-xl p-4 flex flex-col justify-between">
+                    <div>
+                        <div class="text-xs font-black uppercase tracking-wider text-red-400">Game Score Components (Per / 60)</div>
+                        <div class="text-[11px] text-slate-400 mt-0.5">How Game Score forms per 60 min vs. League Avg</div>
+                    </div>
+                    <div class="overflow-x-auto mt-2">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-800">
+                                <tr>
+                                    <th class="py-1.5 pr-2">Component</th>
+                                    <th class="py-1.5 px-2 text-right">Player/60</th>
+                                    <th class="py-1.5 px-2 text-right">Lg Avg/60</th>
+                                    <th class="py-1.5 pl-2 text-right">GS/60 Pts</th>
+                                </tr>
+                            </thead>
+                            <tbody id="gsComponentsTableBody" class="divide-y divide-slate-800/60 text-slate-300">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Scoring Chances / Category Legacy Summary Container -->
+            <div id="modalSummaryContainer" class="p-4 bg-slate-950 border border-slate-800/90 rounded-xl" style="display: none;">
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
                     <div class="bg-slate-900 border border-slate-800 p-3 rounded-lg shadow">
                         <div class="text-[10px] uppercase font-bold text-slate-400">Osuus Joukkueen Maalipaikoista</div>
@@ -422,20 +466,19 @@
                 </div>
             </div>
 
-            <div id="modalRadarContainer" class="p-4 bg-slate-950/50 border-b border-slate-800 flex justify-center items-center">
-                <div class="relative h-64 w-full max-w-md">
-                    <canvas id="playerRadarChart"></canvas>
+            <!-- Bottom Card: Game-by-Game Statistics -->
+            <div class="bg-slate-950 border border-slate-800/90 rounded-xl p-4 flex-1 flex flex-col min-h-[180px] overflow-hidden">
+                <div class="text-xs font-black uppercase tracking-wider text-red-400 mb-2">Game-by-Game Statistics</div>
+                <div class="overflow-auto custom-scrollbar flex-1">
+                    <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
+                        <thead id="modalTableHeader" class="bg-slate-900 text-slate-400 uppercase text-[10px] sticky top-0 z-10"></thead>
+                        <tbody id="modalTableBody" class="divide-y divide-slate-800/60"></tbody>
+                    </table>
                 </div>
             </div>
 
-            <div class="p-4 overflow-x-auto custom-scrollbar flex-1 max-h-[40vh]">
-                <table class="w-full text-left border-collapse text-xs whitespace-nowrap">
-                    <thead id="modalTableHeader" class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0"></thead>
-                    <tbody id="modalTableBody" class="divide-y divide-slate-800/60"></tbody>
-                </table>
-            </div>
-            <div class="bg-slate-950 px-6 py-3 border-t border-slate-800 text-right">
-                <button onclick="closeModal()" class="bg-red-900 hover:bg-red-800 text-white text-xs px-4 py-2 rounded transition">Close</button>
+            <div class="flex justify-end">
+                <button onclick="closeModal()" class="bg-red-900 hover:bg-red-800 text-white text-xs font-bold px-4 py-2 rounded transition">Close</button>
             </div>
         </div>
     </div>
@@ -682,7 +725,6 @@
             return { ozWon, ozLost, ozTotal, ozPct, dzWon, dzLost, dzTotal, dzPct };
         }
 
-        // Hakee ottelun 5v5 maalipaikkayhteenvedon (vain maalipaikat A ja B, ilman maaleja)
         function get5v5ChancesSummaryForGame(gameObj) {
             const isLuleaGame = gameObj.statsA.team === 'Lulea' || gameObj.statsB.team === 'Lulea';
             if (!isLuleaGame || !workbookData.chancesTeamRaw || workbookData.chancesTeamRaw.length === 0) {
@@ -1078,29 +1120,36 @@
             renderGamesTab();
         }
 
-        function calculateGameScore(row) {
-            const pos = String(row['Position'] || '').toUpperCase().trim();
-            const g = Number(row['Goals']) || 0;
-            const a = Number(row['Assists']) || 0;
-            const sog = Number(row['Shots on goal']) || 0;
-            const blk = Number(row['Blocked shots']) || 0;
-            const pd = Number(row['Penalties drawn']) || 0;
-            const pt = Number(row['Penalty time']) || 0;
-            const fow = Number(row['Faceoffs won']) || 0;
-            const fol = Number(row['Faceoffs lost']) || 0;
-            
-            let netXgKey = Object.keys(row).find(k => k.toLowerCase().includes('net xg'));
-            const netXg = Number(row[netXgKey] || row['xG (Expected goals)'] || 0);
-
-            let score = 0.0;
+        function getGameScoreWeights(posStr) {
+            const pos = String(posStr || '').toUpperCase().trim();
             if (pos === 'F') {
-                score = (0.85 * g) + (0.75 * a) + (0.075 * sog) + (0.05 * blk) + (0.15 * pd) - (0.15 * pt) + (0.01 * fow) - (0.01 * fol) + (0.1 * netXg);
+                return { g: 0.85, a: 0.75, sog: 0.075, blk: 0.05, pd: 0.15, pt: -0.15, fow: 0.01, fol: -0.01, netXg: 0.10 };
             } else if (pos === 'D') {
-                score = (0.9 * g) + (0.75 * a) + (0.05 * sog) + (0.15 * blk) + (0.1 * pd) - (0.1 * pt) + (0.45 * netXg);
-            } else {
-                score = (0.75 * g) + (0.7 * a) + (0.075 * sog) + (0.1 * blk) + (0.15 * pd) - (0.15 * pt) + (0.2 * netXg);
+                return { g: 0.90, a: 0.75, sog: 0.05, blk: 0.15, pd: 0.10, pt: -0.10, fow: 0.0, fol: 0.0, netXg: 0.45 };
             }
-            return score;
+            return { g: 0.75, a: 0.70, sog: 0.075, blk: 0.10, pd: 0.15, pt: -0.15, fow: 0.0, fol: 0.0, netXg: 0.20 };
+        }
+
+        function getNetXgVal(row) {
+            const netXgKey = findKey(row, ['net xg', 'net_xg']);
+            if (netXgKey) return parseNum(row[netXgKey]);
+            const xgKey = findKey(row, ['xg (expected goals)', 'expected goals', 'xg']);
+            return xgKey ? parseNum(row[xgKey]) : 0;
+        }
+
+        function calculateGameScore(row) {
+            const w = getGameScoreWeights(row['Position']);
+            const g = parseNum(row['Goals']);
+            const a = parseNum(row['Assists']);
+            const sog = parseNum(row['Shots on goal']);
+            const blk = parseNum(row['Blocked shots']);
+            const pd = parseNum(row['Penalties drawn']);
+            const pt = parseNum(row['Penalty time']);
+            const fow = parseNum(row['Faceoffs won']);
+            const fol = parseNum(row['Faceoffs lost']);
+            const netXg = getNetXgVal(row);
+
+            return (w.g * g) + (w.a * a) + (w.sog * sog) + (w.blk * blk) + (w.pd * pd) + (w.pt * pt) + (w.fow * fow) + (w.fol * fol) + (w.netXg * netXg);
         }
 
         function reorderRowKeys(row) {
@@ -1157,10 +1206,6 @@
             if (upper.includes('OT') || upper.includes('OVERTIME')) return 'OT';
 
             return 'Others';
-        }
-
-        function isPeriodCategory(cat) {
-            return ['Period 1', 'Period 2', 'Period 3', 'OT'].includes(cat);
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
@@ -1627,7 +1672,6 @@
             renderCurrentView();
         }
 
-        // Päivittää yläosien yhteenvetokortit (A vs B) ainoastaan 5v5-kategorioille (ei PP, erät eikä OT)
         function updateChancesABSummary(rows) {
             const fiveVFiveOnlyRows = (rows || []).filter(r => {
                 const cat = r['Category / Area'];
@@ -2246,18 +2290,128 @@
             }).join('');
         }
 
+        function computePlayerPer60Profile(aggRow) {
+            const toiSecs = timeToSecs(aggRow['Time on ice'] || '0:00');
+            const hours = toiSecs > 0 ? (toiSecs / 3600) : 0;
+            const w = getGameScoreWeights(aggRow['Position']);
+
+            const g = parseNum(aggRow['Goals']);
+            const a = parseNum(aggRow['Assists']);
+            const sog = parseNum(aggRow['Shots on goal']);
+            const blk = parseNum(aggRow['Blocked shots']);
+            const pd = parseNum(aggRow['Penalties drawn']);
+            const pt = parseNum(aggRow['Penalty time']);
+            const fow = parseNum(aggRow['Faceoffs won']);
+            const fol = parseNum(aggRow['Faceoffs lost']);
+            const netXg = getNetXgVal(aggRow);
+            const totalGs = parseNum(aggRow['Game Score']);
+
+            const per60 = (v) => hours > 0 ? (v / hours) : 0;
+
+            const g60 = per60(g);
+            const a60 = per60(a);
+            const sog60 = per60(sog);
+            const blk60 = per60(blk);
+            const pd60 = per60(pd);
+            const pt60 = per60(pt);
+            const fow60 = per60(fow);
+            const fol60 = per60(fol);
+            const netXg60 = per60(netXg);
+            const gs60 = hours > 0 ? (totalGs / hours) : 0;
+
+            // Game Score points per/60 per component
+            const ptsG60 = w.g * g60;
+            const ptsA60 = w.a * a60;
+            const ptsSog60 = w.sog * sog60;
+            const ptsBlk60 = w.blk * blk60;
+            const ptsPen60 = (w.pd * pd60) + (w.pt * pt60);
+            const ptsFo60 = (w.fow * fow60) + (w.fol * fol60);
+            const ptsNetXg60 = w.netXg * netXg60;
+
+            return {
+                hours,
+                g60, a60, sog60, blk60, pd60, pt60, fow60, fol60, netXg60, gs60,
+                ptsG60, ptsA60, ptsSog60, ptsBlk60, ptsPen60, ptsFo60, ptsNetXg60
+            };
+        }
+
         function openPlayerModal(playerName) {
-            document.getElementById('modalPlayerName').innerText = `Player: ${playerName}`;
-            document.getElementById('modalSubtitle').innerText = "Game-by-game statistics & league comparison radar";
-            
-            document.getElementById('modalSummaryContainer').style.display = 'none';
-            document.getElementById('modalRadarContainer').style.display = 'flex';
-
+            const pAgg = workbookData.playersAggregated.find(p => p['Player'] === playerName);
             const playerGames = workbookData.playersRaw.filter(row => row['Player'] === playerName);
-            if (playerGames.length === 0) return;
+            if (!pAgg || playerGames.length === 0) return;
 
-            renderPlayerRadarChart(playerName);
+            const team = pAgg['Team'] || '-';
+            const pos = pAgg['Position'] || '-';
 
+            document.getElementById('modalPlayerName').innerText = `Player: ${playerName} • ${team} (${pos})`;
+            document.getElementById('modalSubtitle').innerText = "Game Score per/60 components vs. League Avg + Game-by-game statistics";
+
+            document.getElementById('modalSummaryContainer').style.display = 'none';
+            document.getElementById('modalPlayerSummaryGrid').style.display = 'grid';
+            document.getElementById('modalSeasonGsBadge').style.display = 'block';
+
+            // Compute all players' per/60 profiles for League Avg & Radar index
+            const allProfiles = workbookData.playersAggregated.map(p => ({
+                player: p['Player'],
+                prof: computePlayerPer60Profile(p)
+            }));
+
+            const pProf = computePlayerPer60Profile(pAgg);
+            const n = allProfiles.length || 1;
+
+            const lgAvg = {
+                g60: allProfiles.reduce((s, x) => s + x.prof.g60, 0) / n,
+                a60: allProfiles.reduce((s, x) => s + x.prof.a60, 0) / n,
+                sog60: allProfiles.reduce((s, x) => s + x.prof.sog60, 0) / n,
+                blk60: allProfiles.reduce((s, x) => s + x.prof.blk60, 0) / n,
+                pd60: allProfiles.reduce((s, x) => s + x.prof.pd60, 0) / n,
+                pt60: allProfiles.reduce((s, x) => s + x.prof.pt60, 0) / n,
+                fow60: allProfiles.reduce((s, x) => s + x.prof.fow60, 0) / n,
+                fol60: allProfiles.reduce((s, x) => s + x.prof.fol60, 0) / n,
+                netXg60: allProfiles.reduce((s, x) => s + x.prof.netXg60, 0) / n,
+                gs60: allProfiles.reduce((s, x) => s + x.prof.gs60, 0) / n
+            };
+
+            document.getElementById('modalSeasonGsBadge').innerText =
+                `Season GS/60: ${pProf.gs60.toFixed(2)}  (Lg Avg: ${lgAvg.gs60.toFixed(2)})`;
+
+            // Populate Game Score Components (Per / 60) table
+            const fmtSigned = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+            const compRows = [
+                { label: 'Goals', pVal: pProf.g60.toFixed(2), lgVal: lgAvg.g60.toFixed(2), pts: pProf.ptsG60 },
+                { label: 'Assists', pVal: pProf.a60.toFixed(2), lgVal: lgAvg.a60.toFixed(2), pts: pProf.ptsA60 },
+                { label: 'Shots (SOG)', pVal: pProf.sog60.toFixed(2), lgVal: lgAvg.sog60.toFixed(2), pts: pProf.ptsSog60 },
+                { label: 'Blocked shots', pVal: pProf.blk60.toFixed(2), lgVal: lgAvg.blk60.toFixed(2), pts: pProf.ptsBlk60 },
+                { label: 'Pen. drawn / time', pVal: `${pProf.pd60.toFixed(1)} / ${pProf.pt60.toFixed(1)}`, lgVal: `${lgAvg.pd60.toFixed(1)} / ${lgAvg.pt60.toFixed(1)}`, pts: pProf.ptsPen60 },
+                { label: 'Faceoffs (W / L)', pVal: `${pProf.fow60.toFixed(1)} / ${pProf.fol60.toFixed(1)}`, lgVal: `${lgAvg.fow60.toFixed(1)} / ${lgAvg.fol60.toFixed(1)}`, pts: pProf.ptsFo60 },
+                { label: 'Net xG', pVal: fmtSigned(pProf.netXg60), lgVal: fmtSigned(lgAvg.netXg60), pts: pProf.ptsNetXg60 }
+            ];
+
+            const compTbody = document.getElementById('gsComponentsTableBody');
+            compTbody.innerHTML = compRows.map(r => {
+                const ptsStr = fmtSigned(r.pts);
+                const ptsCls = r.pts > 0.005 ? 'text-emerald-400 font-bold' : (r.pts < -0.005 ? 'text-rose-400 font-bold' : 'text-slate-400');
+                return `
+                    <tr>
+                        <td class="py-1.5 pr-2 font-semibold text-slate-200">${r.label}</td>
+                        <td class="py-1.5 px-2 text-right font-mono text-slate-200">${r.pVal}</td>
+                        <td class="py-1.5 px-2 text-right font-mono text-slate-400">${r.lgVal}</td>
+                        <td class="py-1.5 pl-2 text-right font-mono ${ptsCls}">${ptsStr}</td>
+                    </tr>
+                `;
+            }).join('') + `
+                <tr class="border-t border-slate-700 bg-slate-900/60">
+                    <td class="py-2 pr-2 font-black text-white uppercase text-[11px]">Total GS / 60</td>
+                    <td class="py-2 px-2 text-right text-slate-500">—</td>
+                    <td class="py-2 px-2 text-right text-slate-500">—</td>
+                    <td class="py-2 pl-2 text-right font-black text-white text-xs">${pProf.gs60.toFixed(2)}</td>
+                </tr>
+            `;
+
+            // Render normalized Per/60 Radar (50 = League Avg)
+            renderPlayerRadarChart(playerName, pProf, lgAvg);
+
+            // Populate Game-by-Game table
             const headers = Object.keys(playerGames[0]);
             const headerTr = document.getElementById('modalTableHeader');
             headerTr.innerHTML = headers.map(h => `<th class="px-3 py-2">${h}</th>`).join('');
@@ -2272,66 +2426,47 @@
             document.getElementById('playerModal').classList.remove('hidden');
         }
 
-        function renderPlayerRadarChart(playerName) {
+        function renderPlayerRadarChart(playerName, pProf, lgAvg) {
             if (playerRadarInstance) playerRadarInstance.destroy();
 
-            const pAgg = workbookData.playersAggregated.find(p => p['Player'] === playerName);
-            if (!pAgg) return;
+            // Normalize relative to league average so 50 = League Avg, capped at 0..100
+            const toIndex = (pVal, avgVal) => {
+                if (avgVal > 0) {
+                    return Math.max(5, Math.min(100, Number(((pVal / avgVal) * 50).toFixed(1))));
+                }
+                if (pVal > 0) return 75;
+                if (pVal < 0) return 25;
+                return 50;
+            };
 
-            const toiSecs = timeToSecs(pAgg['Time on ice'] || '0:00');
-            const hours = toiSecs > 0 ? (toiSecs / 3600) : 1;
+            const playerIndices = [
+                toIndex(pProf.g60, lgAvg.g60),
+                toIndex(pProf.a60, lgAvg.a60),
+                toIndex(pProf.sog60, lgAvg.sog60),
+                toIndex(pProf.blk60, lgAvg.blk60),
+                toIndex(pProf.netXg60, lgAvg.netXg60 !== 0 ? Math.abs(lgAvg.netXg60) : 0.25),
+                toIndex(pProf.gs60, lgAvg.gs60)
+            ];
 
-            const pGoals = Number(pAgg['Goals'] || 0);
-            const pAssists = Number(pAgg['Assists'] || 0);
-            const pXg = Number(pAgg['xG (Expected goals)'] || pAgg['xG'] || 0);
-            const pShots = Number(pAgg['Shots on goal'] || 0);
-            const pGs = Number(pAgg['Game Score'] || 0);
-            const pCorsi = parseFloat(String(pAgg['CORSI'] || '0').replace('%','')) || 0;
-
-            const pG60 = pGoals / hours;
-            const pA60 = pAssists / hours;
-            const pXg60 = pXg / hours;
-            const pShots60 = pShots / hours;
-            const pGs60 = pGs / hours;
-
-            let totalG60 = 0, totalA60 = 0, totalXg60 = 0, totalShots60 = 0, totalGs60 = 0, totalCorsi = 0;
-            let count = workbookData.playersAggregated.length;
-
-            workbookData.playersAggregated.forEach(p => {
-                const s = timeToSecs(p['Time on ice'] || '0:00');
-                const h = s > 0 ? (s / 3600) : 1;
-                totalG60 += (Number(p['Goals'] || 0) / h);
-                totalA60 += (Number(p['Assists'] || 0) / h);
-                totalXg60 += (Number(p['xG (Expected goals)'] || p['xG'] || 0) / h);
-                totalShots60 += (Number(p['Shots on goal'] || 0) / h);
-                totalGs60 += (Number(p['Game Score'] || 0) / h);
-                totalCorsi += (parseFloat(String(p['CORSI'] || '0').replace('%','')) || 0);
-            });
-
-            const avgG60 = count > 0 ? totalG60 / count : 0;
-            const avgA60 = count > 0 ? totalA60 / count : 0;
-            const avgXg60 = count > 0 ? totalXg60 / count : 0;
-            const avgShots60 = count > 0 ? totalShots60 / count : 0;
-            const avgGs60 = count > 0 ? totalGs60 / count : 0;
-            const avgCorsi = count > 0 ? totalCorsi / count : 0;
+            const leagueIndices = [50, 50, 50, 50, 50, 50];
 
             playerRadarInstance = new Chart(document.getElementById('playerRadarChart').getContext('2d'), {
                 type: 'radar',
                 data: {
-                    labels: ['Goals/60', 'Assists/60', 'xG/60', 'Shots/60', 'Game Score/60', 'Corsi %'],
+                    labels: ['G/60', 'A/60', 'SOG/60', 'Blk/60', 'Net xG/60', 'GS/60'],
                     datasets: [
                         {
-                            label: playerName,
-                            data: [Number(pG60.toFixed(2)), Number(pA60.toFixed(2)), Number(pXg60.toFixed(2)), Number(pShots60.toFixed(2)), Number(pGs60.toFixed(2)), pCorsi],
-                            backgroundColor: 'rgba(239, 68, 68, 0.2)',
+                            label: `${playerName} (per/60)`,
+                            data: playerIndices,
+                            backgroundColor: 'rgba(239, 68, 68, 0.25)',
                             borderColor: '#ef4444',
                             pointBackgroundColor: '#ef4444',
                             borderWidth: 2
                         },
                         {
-                            label: 'League Avg',
-                            data: [Number(avgG60.toFixed(2)), Number(avgA60.toFixed(2)), Number(avgXg60.toFixed(2)), Number(avgShots60.toFixed(2)), Number(avgGs60.toFixed(2)), Number(avgCorsi.toFixed(1))],
-                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            label: 'League Avg (50)',
+                            data: leagueIndices,
+                            backgroundColor: 'rgba(59, 130, 246, 0.08)',
                             borderColor: '#3b82f6',
                             pointBackgroundColor: '#3b82f6',
                             borderWidth: 1.5,
@@ -2340,17 +2475,32 @@
                     ]
                 },
                 options: {
-                    responsive: true, maintainAspectRatio: false,
+                    responsive: true,
+                    maintainAspectRatio: false,
                     plugins: {
-                        legend: { labels: { color: '#cbd5e1', font: { size: 10 } } }
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#cbd5e1', font: { size: 10 }, boxWidth: 16 }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (ctx) => `${ctx.dataset.label}: Index ${ctx.raw}`
+                            }
+                        }
                     },
                     scales: {
                         r: {
                             min: 0,
-                            grid: { color: '#334155' },
-                            angleLines: { color: '#334155' },
-                            pointLabels: { color: '#94a3b8', font: { size: 10, weight: 'bold' } },
-                            ticks: { display: false, backdropColor: 'transparent' }
+                            max: 100,
+                            grid: { color: '#1e293b' },
+                            angleLines: { color: '#1e293b' },
+                            pointLabels: { color: '#cbd5e1', font: { size: 10, weight: 'bold' } },
+                            ticks: {
+                                stepSize: 25,
+                                color: '#64748b',
+                                backdropColor: 'transparent',
+                                font: { size: 8 }
+                            }
                         }
                     }
                 }
@@ -2362,7 +2512,9 @@
             document.getElementById('modalSubtitle').innerText = "Game-by-game scoring chances breakdown (A + B + inv) & team share percentages";
             
             document.getElementById('modalSummaryContainer').style.display = 'block';
-            document.getElementById('modalRadarContainer').style.display = 'none';
+            document.getElementById('modalPlayerSummaryGrid').style.display = 'none';
+            document.getElementById('modalSeasonGsBadge').style.display = 'none';
+            if (playerRadarInstance) { playerRadarInstance.destroy(); playerRadarInstance = null; }
 
             const numToPlayer = {};
             workbookData.playersRaw.filter(p => p['Team'] === 'Lulea').forEach(p => {
@@ -2466,7 +2618,9 @@
             document.getElementById('modalSubtitle').innerText = "Detailed sub-descriptors breakdown (A + B Chances, PP For/Against)";
 
             document.getElementById('modalSummaryContainer').style.display = 'none';
-            document.getElementById('modalRadarContainer').style.display = 'none';
+            document.getElementById('modalPlayerSummaryGrid').style.display = 'none';
+            document.getElementById('modalSeasonGsBadge').style.display = 'none';
+            if (playerRadarInstance) { playerRadarInstance.destroy(); playerRadarInstance = null; }
 
             const matchingRows = workbookData.chancesTeamRaw.filter(row => {
                 return getDescriptorCategory(row['Descriptor']) === categoryName;
@@ -2523,6 +2677,8 @@
 
         function closeModal() {
             document.getElementById('modalPlayerName').innerText = '';
+            document.getElementById('modalPlayerSummaryGrid').style.display = 'none';
+            document.getElementById('modalSeasonGsBadge').style.display = 'none';
             if (playerRadarInstance) { playerRadarInstance.destroy(); playerRadarInstance = null; }
             document.getElementById('playerModal').classList.add('hidden');
         }
