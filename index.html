@@ -417,7 +417,7 @@
                     <div class="bg-slate-900 border border-slate-800 p-3 rounded-lg shadow">
                         <div class="text-[10px] uppercase font-bold text-slate-400">5v5 Net Score Yhteensä</div>
                         <div id="summaryNetScore" class="text-2xl font-black text-amber-400 mt-1">0</div>
-                        <div class="text-[10px] text-slate-400 mt-1">Erotus kaikkien pelien välillä</div>
+                        <div id="summaryNetSub" class="text-[10px] text-slate-400 mt-1">Erotus kaikkien pelien välillä</div>
                     </div>
                 </div>
             </div>
@@ -476,7 +476,7 @@
             const clean = String(name).trim();
             const upper = clean.toUpperCase();
             if (upper.includes('MODO')) return 'Modo';
-            if (upper.includes('LULEA')) return 'Lulea';
+            if (upper.includes('LULEA') || upper.includes('LULEÅ')) return 'Lulea';
             return clean;
         }
 
@@ -603,12 +603,6 @@
             return kGoal ? parseNum(row[kGoal]) : 0;
         }
 
-        function getPpForTotal(row) {
-            const goal = getPpGoalFor(row);
-            const ppAB = getPpChanceForAB(row);
-            return goal + ppAB.total;
-        }
-
         function getPpGoalAgainst(row) {
             const kGoalAg = findKey(row, ['pp goal ag', 'pp goals ag', 'pp goal against', 'pp_goal_ag']);
             return kGoalAg ? parseNum(row[kGoalAg]) : 0;
@@ -619,12 +613,6 @@
             return kChanceAg ? parseNum(row[kChanceAg]) : 0;
         }
 
-        function getPpAgainstTotal(row) {
-            return getPpGoalAgainst(row) + getPpChanceAgainst(row);
-        }
-
-        // Muuntaa rivin arvon kategoria-aggregointiin:
-        // PP-rivillä ylivoima- ja alivoimaluvut tulevat PP-sarakkeista.
         function extractCategoryRowStats(row, cat) {
             if (cat === 'PP') {
                 const ppGoalFor = getPpGoalFor(row);
@@ -694,6 +682,105 @@
             const dzPct = dzTotal > 0 ? Number(((dzWon / dzTotal) * 100).toFixed(1)) : 0;
 
             return { ozWon, ozLost, ozTotal, ozPct, dzWon, dzLost, dzTotal, dzPct };
+        }
+
+        // Hakee ottelun 5v5 maalipaikkayhteenvedon Scoring Chances -datasta (Luleå vs vastustaja)
+        function get5v5ChancesSummaryForGame(gameObj) {
+            const isLuleaGame = gameObj.statsA.team === 'Lulea' || gameObj.statsB.team === 'Lulea';
+            if (!isLuleaGame || !workbookData.chancesTeamRaw || workbookData.chancesTeamRaw.length === 0) {
+                return null;
+            }
+
+            const opponentTeam = gameObj.statsA.team === 'Lulea' ? gameObj.statsB.team : gameObj.statsA.team;
+            const gameDate = String(gameObj.date || '').trim();
+
+            const candidateKeys = new Set();
+            workbookData.chancesTeamRaw.forEach(r => {
+                const rDate = String(r['Date'] || '').trim();
+                const rOpp = normalizeTeamName(r['Opponent'] || '');
+                if (gameDate && gameDate !== '-' && rDate === gameDate && rOpp === opponentTeam) {
+                    candidateKeys.add(r['Game'] ? String(r['Game']).trim() : `${rDate}___${rOpp}`);
+                }
+            });
+
+            let matchedRows = workbookData.chancesTeamRaw.filter(r => {
+                const rDate = String(r['Date'] || '').trim();
+                const rOpp = normalizeTeamName(r['Opponent'] || '');
+                const rGame = r['Game'] ? String(r['Game']).trim() : '';
+                if (gameDate && gameDate !== '-' && rDate === gameDate && rOpp === opponentTeam) return true;
+                if (candidateKeys.size > 0 && rGame && candidateKeys.has(rGame)) return true;
+                return false;
+            });
+
+            if (matchedRows.length === 0 && gameDate && gameDate !== '-') {
+                matchedRows = workbookData.chancesTeamRaw.filter(r => String(r['Date'] || '').trim() === gameDate);
+            }
+
+            if (matchedRows.length === 0) return null;
+
+            const fiveVFiveRows = matchedRows.filter(r => is5v5Descriptor(r['Descriptor']));
+            if (fiveVFiveRows.length === 0) return null;
+
+            let luleaGoals = 0;
+            let luleaChanceA = 0;
+            let luleaChanceB = 0;
+
+            let oppGoals = 0;
+            let oppChanceA = 0;
+            let oppChanceB = 0;
+
+            const catBreakdown = {};
+            const fiveVFiveCats = ['OZ', 'Rush', 'Turnovers', 'Takeaways', 'Others'];
+            fiveVFiveCats.forEach(c => {
+                catBreakdown[c] = { cat: c, luleaFor: 0, oppFor: 0, luleaA: 0, luleaB: 0 };
+            });
+
+            fiveVFiveRows.forEach(r => {
+                const cfAB = getChanceForAB(r);
+                const caAB = getChanceAgainstAB(r);
+                const gf = parseNum(r['Goal For']);
+                const ga = parseNum(r['Goal Against']);
+
+                const rowLuleaFor = gf + cfAB.total;
+                const rowOppFor = ga + caAB.total;
+
+                luleaGoals += gf;
+                luleaChanceA += cfAB.a;
+                luleaChanceB += cfAB.b;
+
+                oppGoals += ga;
+                oppChanceA += caAB.a;
+                oppChanceB += caAB.b;
+
+                const cat = getDescriptorCategory(r['Descriptor']);
+                if (catBreakdown[cat]) {
+                    catBreakdown[cat].luleaFor += rowLuleaFor;
+                    catBreakdown[cat].oppFor += rowOppFor;
+                    catBreakdown[cat].luleaA += cfAB.a;
+                    catBreakdown[cat].luleaB += cfAB.b;
+                }
+            });
+
+            const luleaTotal = luleaGoals + luleaChanceA + luleaChanceB;
+            const oppTotal = oppGoals + oppChanceA + oppChanceB;
+            const combinedTotal = luleaTotal + oppTotal;
+            const luleaScPct = combinedTotal > 0 ? ((luleaTotal / combinedTotal) * 100).toFixed(1) : '0.0';
+            const netChances = luleaTotal - oppTotal;
+
+            return {
+                opponentTeam,
+                luleaTotal,
+                oppTotal,
+                luleaGoals,
+                luleaChanceA,
+                luleaChanceB,
+                oppGoals,
+                oppChanceA,
+                oppChanceB,
+                luleaScPct,
+                netChances,
+                categories: fiveVFiveCats.map(c => catBreakdown[c])
+            };
         }
 
         function buildGamesFromPlayersRaw() {
@@ -842,6 +929,92 @@
                 { label: 'Blocked Shots', valA: a.blocked, valB: b.blocked, fmtA: a.blocked, fmtB: b.blocked }
             ];
 
+            const luleaChances = get5v5ChancesSummaryForGame(activeGame);
+            let luleaChancesHtml = '';
+
+            if (luleaChances) {
+                const netSign = luleaChances.netChances > 0 ? `+${luleaChances.netChances}` : `${luleaChances.netChances}`;
+                const netClass = luleaChances.netChances > 0 ? 'text-emerald-400' : (luleaChances.netChances < 0 ? 'text-rose-400' : 'text-slate-200');
+
+                luleaChancesHtml = `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-4">
+                        <div class="flex flex-wrap justify-between items-center gap-2 border-b border-slate-800/80 pb-3">
+                            <div>
+                                <div class="text-[10px] font-black uppercase tracking-wider text-emerald-400">5v5 Scoring Chances Summary · Luleå</div>
+                                <div class="text-xs text-slate-400 mt-0.5">5v5 play (excl. PP, periods & OT) · Luleå vs ${luleaChances.opponentTeam}</div>
+                            </div>
+                            <div class="flex items-center gap-3 text-xs">
+                                <span class="bg-slate-900 border border-slate-800 px-2.5 py-1 rounded text-slate-300">
+                                    Luleå 5v5 SC%: <strong class="text-emerald-400">${luleaChances.luleaScPct}%</strong>
+                                </span>
+                                <span class="bg-slate-900 border border-slate-800 px-2.5 py-1 rounded text-slate-300">
+                                    Net: <strong class="${netClass}">${netSign}</strong>
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                            <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
+                                <div class="text-[10px] font-bold uppercase text-slate-400">5v5 For (Luleå)</div>
+                                <div class="text-2xl font-black text-blue-400 mt-0.5">${luleaChances.luleaTotal}</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">A: ${luleaChances.luleaChanceA} · B: ${luleaChances.luleaChanceB} · G: ${luleaChances.luleaGoals}</div>
+                            </div>
+                            <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
+                                <div class="text-[10px] font-bold uppercase text-slate-400">5v5 Against (${luleaChances.opponentTeam})</div>
+                                <div class="text-2xl font-black text-rose-400 mt-0.5">${luleaChances.oppTotal}</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">A: ${luleaChances.oppChanceA} · B: ${luleaChances.oppChanceB} · G: ${luleaChances.oppGoals}</div>
+                            </div>
+                            <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
+                                <div class="text-[10px] font-bold uppercase text-slate-400">Luleå A-Chances</div>
+                                <div class="text-2xl font-black text-sky-300 mt-0.5">${luleaChances.luleaChanceA}</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">High-danger / A</div>
+                            </div>
+                            <div class="bg-slate-900/90 border border-slate-800 rounded-lg p-3">
+                                <div class="text-[10px] font-bold uppercase text-slate-400">Luleå B-Chances</div>
+                                <div class="text-2xl font-black text-amber-300 mt-0.5">${luleaChances.luleaChanceB}</div>
+                                <div class="text-[10px] text-slate-400 mt-0.5">Secondary / B</div>
+                            </div>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left border-collapse text-xs">
+                                <thead class="text-[10px] uppercase text-slate-400 border-b border-slate-800">
+                                    <tr>
+                                        <th class="py-1.5 pr-3">5v5 Category</th>
+                                        <th class="py-1.5 px-3 text-blue-400">Luleå For</th>
+                                        <th class="py-1.5 px-3 text-slate-300">A / B</th>
+                                        <th class="py-1.5 px-3 text-rose-400">Against</th>
+                                        <th class="py-1.5 pl-3 text-right">Diff</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-800/60">
+                                    ${luleaChances.categories.map(c => {
+                                        const diff = c.luleaFor - c.oppFor;
+                                        const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+                                        const diffClr = diff > 0 ? 'text-emerald-400 font-bold' : (diff < 0 ? 'text-rose-400 font-bold' : 'text-slate-400');
+                                        return `
+                                            <tr>
+                                                <td class="py-1.5 pr-3 font-bold text-slate-200">${c.cat}</td>
+                                                <td class="py-1.5 px-3 font-bold text-blue-400">${c.luleaFor}</td>
+                                                <td class="py-1.5 px-3 text-slate-400">${c.luleaA} / ${c.luleaB}</td>
+                                                <td class="py-1.5 px-3 font-bold text-rose-400">${c.oppFor}</td>
+                                                <td class="py-1.5 pl-3 text-right ${diffClr}">${diffStr}</td>
+                                            </tr>
+                                        `;
+                                    }).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                `;
+            } else if (selectedTeam === 'Lulea' && (a.team === 'Lulea' || b.team === 'Lulea')) {
+                luleaChancesHtml = `
+                    <div class="bg-slate-950 border border-slate-800 rounded-xl p-4 text-xs text-slate-400">
+                        <span class="font-bold text-slate-300">5v5 Scoring Chances Summary · Luleå:</span> No matching scoring chances data found for this game yet. Upload the scoring chances Excel if not loaded.
+                    </div>
+                `;
+            }
+
             detailEl.innerHTML = `
                 <div class="space-y-6">
                     <div class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-4 gap-2">
@@ -892,6 +1065,8 @@
                             `;
                         }).join('')}
                     </div>
+
+                    ${luleaChancesHtml}
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="bg-slate-950 border border-slate-800 rounded-xl p-4">
@@ -1126,6 +1301,8 @@
                 renderCurrentView();
             } else if (currentTab === 'trends') {
                 renderTrendsView();
+            } else if (currentTab === 'games') {
+                renderGamesTab();
             }
         }
 
@@ -1668,7 +1845,6 @@
             renderLeaderList('ozLeadersList', ozLeaders, 'oz');
         }
 
-        // Trends & Averages: ainoastaan 5v5 (sisältäen Others, ilman PP, erät ja OT)
         function renderTrendsView() {
             if (trendChartInstance) trendChartInstance.destroy();
 
