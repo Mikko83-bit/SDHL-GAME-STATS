@@ -89,19 +89,19 @@
                     <div id="gdRecordText" class="text-[11px] text-slate-400 mt-0.5">0W - 0L</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 Shot %</div>
-                    <div id="gdAvgShotPct" class="text-2xl font-black text-blue-400 mt-1">0.0%</div>
-                    <div id="gdAvgShotsSub" class="text-[11px] text-slate-400 mt-0.5">0.0 vs 0.0 / game</div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 xG vs Opp</div>
+                    <div id="gdAvgXg" class="text-2xl font-black text-emerald-400 mt-1">0.00</div>
+                    <div id="gdAvgXgSub" class="text-[11px] text-slate-400 mt-0.5">vs 0.00 xG / game</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 Faceoff %</div>
-                    <div id="gdAvgFoPct" class="text-2xl font-black text-amber-400 mt-1">0.0%</div>
-                    <div id="gdZoneFoSub" class="text-[11px] text-slate-400 mt-0.5">DZ: 0% · OZ: 0%</div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 Net xG</div>
+                    <div id="gdAvgNetXg" class="text-2xl font-black text-blue-400 mt-1">0.00</div>
+                    <div id="gdAvgQualSub" class="text-[11px] text-slate-400 mt-0.5">LH xG/sh: 0.00 · Opp: 0.00</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <div class="text-[10px] font-bold uppercase text-slate-400">5v5 PDO (SH% + SV%)</div>
-                    <div id="gdAvgPdo" class="text-2xl font-black text-emerald-400 mt-1">0.0%</div>
-                    <div id="gdShSvSub" class="text-[11px] text-slate-400 mt-0.5">SH%: 0.0% · SV%: 0.0%</div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 Shot % & FO%</div>
+                    <div id="gdAvgShotPct" class="text-2xl font-black text-amber-400 mt-1">0.0%</div>
+                    <div id="gdAvgFoSub" class="text-[11px] text-slate-400 mt-0.5">FO%: 0.0% (DZ: 0% · OZ: 0%)</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
                     <div class="text-[10px] font-bold uppercase text-slate-400">Avg Penalty Time</div>
@@ -112,15 +112,15 @@
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">5v5 Shots: Team vs Opponent (Chronological)</h3>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">5v5 Expected Goals (xG): Team vs Opponent (Chronological)</h3>
                     <div class="relative h-72">
-                        <canvas id="gdShotsChart"></canvas>
+                        <canvas id="gdXgChart"></canvas>
                     </div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">5v5 Faceoff % by Zone (Overall, DZ, OZ)</h3>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">5v5 Net xG per Game (Chronological)</h3>
                     <div class="relative h-72">
-                        <canvas id="gdFoChart"></canvas>
+                        <canvas id="gdNetXgChart"></canvas>
                     </div>
                 </div>
             </div>
@@ -572,8 +572,8 @@
         let chanceChart2Instance = null;
         let trendChartInstance = null;
         let playerRadarInstance = null;
-        let gdShotsChartInstance = null;
-        let gdFoChartInstance = null;
+        let gdXgChartInstance = null;
+        let gdNetXgChartInstance = null;
 
         const categoryOrder = ['OZ', 'Rush', 'Turnovers', 'Takeaways', 'Others', 'PP', 'Period 1', 'Period 2', 'Period 3', 'OT'];
 
@@ -693,10 +693,13 @@
             const shotsKey = findKey(first, ['shots']);
             const sogKey = findKey(first, ['shots on goal']);
             const blkKey = findKey(first, ['blocked shots']);
+            const xgKey = findKey(first, ['xg (expected goals)', 'expected goals', 'xg']);
+            const oppXgPerShotKey = findKey(first, ["opponent's xg per shot", 'xg per shot']);
+            const netXgKey = findKey(first, ['net xg']);
 
             const sideColKey = Object.keys(first).find(k => {
                 const kl = k.toLowerCase();
-                return !['date', 'opponent', 'score', 'goals', 'penalties', 'penalties drawn', 'penalty time', 'faceoffs', 'faceoffs won', 'hits', 'shots', 'shots on goal', 'blocked shots'].some(known => kl.includes(known));
+                return !['date', 'opponent', 'score', 'goals', 'penalties', 'penalties drawn', 'penalty time', 'faceoffs', 'faceoffs won', 'hits', 'shots', 'shots on goal', 'blocked shots', 'xg', "opponent's xg", 'net xg'].some(known => kl.includes(known));
             });
 
             const hasPairedSides = sideColKey && cleanRows.some(r => {
@@ -727,6 +730,12 @@
                     const oppSog = sogKey && oppRow ? parseNum(o[sogKey]) : 0;
                     const blk = blkKey ? parseNum(t[blkKey]) : 0;
 
+                    const xg = xgKey ? parseNum(t[xgKey]) : 0;
+                    const oppXg = xgKey && oppRow ? parseNum(o[xgKey]) : 0;
+                    const lhXgPerShot = shots > 0 ? Number((xg / shots).toFixed(2)) : 0;
+                    const oppXgPerShot = oppXgPerShotKey ? parseNum(t[oppXgPerShotKey]) : (oppShots > 0 ? Number((oppXg / oppShots).toFixed(2)) : 0);
+                    const netXg = netXgKey ? parseNum(t[netXgKey]) : Number((xg - oppXg).toFixed(2));
+
                     const fo = foKey ? parseNum(t[foKey]) : 0;
                     const foWon = foWonKey ? parseNum(t[foWonKey]) : 0;
                     const foPct = foPctKey && t[foPctKey] !== '-' && t[foPctKey] !== '' ? parseNum(t[foPctKey]) : (fo > 0 ? Number(((foWon / fo) * 100).toFixed(1)) : 0);
@@ -735,20 +744,12 @@
                     const dzWon = dzWonKey ? parseNum(t[dzWonKey]) : 0;
                     const dzPct = dzPctKey && t[dzPctKey] !== '-' && t[dzPctKey] !== '' ? parseNum(t[dzPctKey]) : (dzFo > 0 ? Number(((dzWon / dzFo) * 100).toFixed(1)) : 0);
 
-                    const nzFo = nzFoKey ? parseNum(t[nzFoKey]) : 0;
-                    const nzWon = nzWonKey ? parseNum(t[nzWonKey]) : 0;
-                    const nzPct = nzPctKey && t[nzPctKey] !== '-' && t[nzPctKey] !== '' ? parseNum(t[nzPctKey]) : (nzFo > 0 ? Number(((nzWon / nzFo) * 100).toFixed(1)) : 0);
-
                     const ozFo = ozFoKey ? parseNum(t[ozFoKey]) : 0;
                     const ozWon = ozWonKey ? parseNum(t[ozWonKey]) : 0;
                     const ozPct = ozPctKey && t[ozPctKey] !== '-' && t[ozPctKey] !== '' ? parseNum(t[ozPctKey]) : (ozFo > 0 ? Number(((ozWon / ozFo) * 100).toFixed(1)) : 0);
 
                     const shotTotal = shots + oppShots;
                     const shotPct = shotTotal > 0 ? Number(((shots / shotTotal) * 100).toFixed(1)) : 0;
-                    const shPct = sog > 0 ? (goals / sog) * 100 : 0;
-                    const svPct = oppSog > 0 ? ((oppSog - oppGoals) / oppSog) * 100 : 100;
-                    const pdo = Number((shPct + svPct).toFixed(1));
-                    const blockShare = (oppShots + blk) > 0 ? Number(((blk / (oppShots + blk)) * 100).toFixed(1)) : 0;
 
                     rowsOut.push({
                         'Date': currentDate || '-',
@@ -756,29 +757,29 @@
                         'Score': currentScore || `${goals}:${oppGoals}`,
                         '5v5 Goals': goals,
                         '5v5 Opp Goals': oppGoals,
+                        '5v5 xG': Number(xg.toFixed(2)),
+                        '5v5 Opp xG': Number(oppXg.toFixed(2)),
+                        '5v5 Net xG': Number(netXg.toFixed(2)),
+                        'LH xG/Shot': lhXgPerShot.toFixed(2),
+                        'Opp xG/Shot': oppXgPerShot.toFixed(2),
                         '5v5 Shots': shots,
                         '5v5 Opp Shots': oppShots,
-                        '5v5 Shot Diff': shots - oppShots,
                         '5v5 Shot %': `${shotPct.toFixed(1)}%`,
-                        '5v5 SOG': sog,
-                        '5v5 Opp SOG': oppSog,
                         '5v5 FO %': `${foPct.toFixed(1)}%`,
                         '5v5 DZ %': `${dzPct.toFixed(1)}%`,
-                        '5v5 NZ %': `${nzPct.toFixed(1)}%`,
                         '5v5 OZ %': `${ozPct.toFixed(1)}%`,
-                        '5v5 Block Share': `${blockShare.toFixed(1)}%`,
-                        '5v5 PDO': `${pdo.toFixed(1)}%`,
                         'Penalties': penKey ? parseNum(t[penKey]) : 0,
                         'Pen Drawn': penDrawnKey ? parseNum(t[penDrawnKey]) : 0,
                         'Penalty Time': currentPenTime,
-                        'Hits': hitsKey ? parseNum(t[hitsKey]) : 0,
+                        '_rawXg': xg,
+                        '_rawOppXg': oppXg,
+                        '_rawNetXg': netXg,
+                        '_rawLhXgPerShot': lhXgPerShot,
+                        '_rawOppXgPerShot': oppXgPerShot,
                         '_rawShotPct': shotPct,
                         '_rawFoPct': foPct,
                         '_rawDzPct': dzPct,
                         '_rawOzPct': ozPct,
-                        '_rawShPct': shPct,
-                        '_rawSvPct': svPct,
-                        '_rawPdo': pdo,
                         '_rawShots': shots,
                         '_rawOppShots': oppShots,
                         '_rawPenSecs': timeToSecs(currentPenTime),
@@ -819,6 +820,9 @@
                     const dVal = dateKey ? formatExcelDate(r[dateKey]) : '-';
                     const oVal = oppKey ? String(r[oppKey] || '-') : '-';
                     const goals = goalsKey ? parseNum(r[goalsKey]) : 0;
+                    const xg = xgKey ? parseNum(r[xgKey]) : 0;
+                    const netXg = netXgKey ? parseNum(r[netXgKey]) : 0;
+                    const oppXgPerShot = oppXgPerShotKey ? parseNum(r[oppXgPerShotKey]) : 0;
                     const shots = shotsKey ? parseNum(r[shotsKey]) : 0;
                     const foPct = foPctKey ? parseNum(r[foPctKey]) : 0;
                     const dzPct = dzPctKey ? parseNum(r[dzPctKey]) : 0;
@@ -830,18 +834,21 @@
                         'Opponent': oVal,
                         'Score': scoreKey ? String(r[scoreKey] || '-') : '-',
                         '5v5 Goals': goals,
+                        '5v5 xG': Number(xg.toFixed(2)),
+                        '5v5 Net xG': Number(netXg.toFixed(2)),
+                        'Opp xG/Shot': oppXgPerShot.toFixed(2),
                         '5v5 Shots': shots,
                         '5v5 FO %': `${foPct.toFixed(1)}%`,
-                        '5v5 DZ %': `${dzPct.toFixed(1)}%`,
-                        '5v5 OZ %': `${ozPct.toFixed(1)}%`,
                         'Penalty Time': ptStr,
+                        '_rawXg': xg,
+                        '_rawOppXg': 0,
+                        '_rawNetXg': netXg,
+                        '_rawLhXgPerShot': shots > 0 ? Number((xg / shots).toFixed(2)) : 0,
+                        '_rawOppXgPerShot': oppXgPerShot,
                         '_rawShotPct': 0,
                         '_rawFoPct': foPct,
                         '_rawDzPct': dzPct,
                         '_rawOzPct': ozPct,
-                        '_rawShPct': 0,
-                        '_rawSvPct': 0,
-                        '_rawPdo': 0,
                         '_rawShots': shots,
                         '_rawOppShots': 0,
                         '_rawPenSecs': timeToSecs(ptStr),
@@ -861,9 +868,9 @@
 
             const n = activeRows.length;
             let wins = 0, losses = 0, ties = 0;
-            let sumShotPct = 0, sumShots = 0, sumOppShots = 0;
-            let sumFoPct = 0, sumDzPct = 0, sumOzPct = 0;
-            let sumPdo = 0, sumShPct = 0, sumSvPct = 0;
+            let sumXg = 0, sumOppXg = 0, sumNetXg = 0;
+            let sumLhXgPerShot = 0, sumOppXgPerShot = 0;
+            let sumShotPct = 0, sumFoPct = 0, sumDzPct = 0, sumOzPct = 0;
             let sumPenSecs = 0, sumPen = 0, sumPenDrawn = 0;
 
             activeRows.forEach(r => {
@@ -873,15 +880,15 @@
                 else if (og > g) losses++;
                 else ties++;
 
+                sumXg += r._rawXg || 0;
+                sumOppXg += r._rawOppXg || 0;
+                sumNetXg += r._rawNetXg || 0;
+                sumLhXgPerShot += r._rawLhXgPerShot || 0;
+                sumOppXgPerShot += r._rawOppXgPerShot || 0;
                 sumShotPct += r._rawShotPct || 0;
-                sumShots += r._rawShots || 0;
-                sumOppShots += r._rawOppShots || 0;
                 sumFoPct += r._rawFoPct || 0;
                 sumDzPct += r._rawDzPct || 0;
                 sumOzPct += r._rawOzPct || 0;
-                sumPdo += r._rawPdo || 0;
-                sumShPct += r._rawShPct || 0;
-                sumSvPct += r._rawSvPct || 0;
                 sumPenSecs += r._rawPenSecs || 0;
                 sumPen += parseNum(r['Penalties']);
                 sumPenDrawn += parseNum(r['Pen Drawn']);
@@ -892,14 +899,17 @@
             document.getElementById('gdGamesCount').innerText = n;
             document.getElementById('gdRecordText').innerText = ties > 0 ? `${wins}W - ${losses}L - ${ties}T` : `${wins}W - ${losses}L`;
 
+            document.getElementById('gdAvgXg').innerText = avg(sumXg).toFixed(2);
+            document.getElementById('gdAvgXgSub').innerText = `vs ${avg(sumOppXg).toFixed(2)} xG / game`;
+
+            const avgNet = avg(sumNetXg);
+            const netEl = document.getElementById('gdAvgNetXg');
+            netEl.innerText = `${avgNet >= 0 ? '+' : ''}${avgNet.toFixed(2)}`;
+            netEl.className = `text-2xl font-black mt-1 ${avgNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('gdAvgQualSub').innerText = `LH xG/sh: ${avg(sumLhXgPerShot).toFixed(2)} · Opp: ${avg(sumOppXgPerShot).toFixed(2)}`;
+
             document.getElementById('gdAvgShotPct').innerText = `${avg(sumShotPct).toFixed(1)}%`;
-            document.getElementById('gdAvgShotsSub').innerText = `${avg(sumShots).toFixed(1)} vs ${avg(sumOppShots).toFixed(1)} / game`;
-
-            document.getElementById('gdAvgFoPct').innerText = `${avg(sumFoPct).toFixed(1)}%`;
-            document.getElementById('gdZoneFoSub').innerText = `DZ: ${avg(sumDzPct).toFixed(0)}% · OZ: ${avg(sumOzPct).toFixed(0)}%`;
-
-            document.getElementById('gdAvgPdo').innerText = `${avg(sumPdo).toFixed(1)}%`;
-            document.getElementById('gdShSvSub').innerText = `SH%: ${avg(sumShPct).toFixed(1)}% · SV%: ${avg(sumSvPct).toFixed(1)}%`;
+            document.getElementById('gdAvgFoSub').innerText = `FO%: ${avg(sumFoPct).toFixed(1)}% (DZ: ${avg(sumDzPct).toFixed(0)}% · OZ: ${avg(sumOzPct).toFixed(0)}%)`;
 
             const avgPenSecs = Math.round(avg(sumPenSecs));
             const pm = Math.floor(avgPenSecs / 60);
@@ -907,19 +917,19 @@
             document.getElementById('gdAvgPenTime').innerText = `${String(pm).padStart(2, '0')}:${String(ps).padStart(2, '0')}`;
             document.getElementById('gdPenDiffSub').innerText = `Drawn ${avg(sumPenDrawn).toFixed(1)} vs Pen ${avg(sumPen).toFixed(1)}`;
 
-            if (gdShotsChartInstance) gdShotsChartInstance.destroy();
-            if (gdFoChartInstance) gdFoChartInstance.destroy();
+            if (gdXgChartInstance) gdXgChartInstance.destroy();
+            if (gdNetXgChartInstance) gdNetXgChartInstance.destroy();
 
             const chronoRows = [...activeRows].reverse();
             const labels = chronoRows.map(r => `${r['Date']} ${r['Opponent']}`);
 
-            gdShotsChartInstance = new Chart(document.getElementById('gdShotsChart').getContext('2d'), {
+            gdXgChartInstance = new Chart(document.getElementById('gdXgChart').getContext('2d'), {
                 type: 'line',
                 data: {
                     labels,
                     datasets: [
-                        { label: '5v5 Shots (LH)', data: chronoRows.map(r => r._rawShots || 0), borderColor: '#3b82f6', backgroundColor: '#3b82f6', borderWidth: 2.2, tension: 0.15 },
-                        { label: '5v5 Opp Shots', data: chronoRows.map(r => r._rawOppShots || 0), borderColor: '#ef4444', backgroundColor: '#ef4444', borderWidth: 2.2, tension: 0.15 }
+                        { label: '5v5 xG (LH)', data: chronoRows.map(r => r._rawXg || 0), borderColor: '#10b981', backgroundColor: '#10b981', borderWidth: 2.2, tension: 0.15 },
+                        { label: '5v5 Opp xG', data: chronoRows.map(r => r._rawOppXg || 0), borderColor: '#ef4444', backgroundColor: '#ef4444', borderWidth: 2.2, tension: 0.15 }
                     ]
                 },
                 options: {
@@ -932,14 +942,17 @@
                 }
             });
 
-            gdFoChartInstance = new Chart(document.getElementById('gdFoChart').getContext('2d'), {
-                type: 'line',
+            const netVals = chronoRows.map(r => r._rawNetXg || 0);
+            gdNetXgChartInstance = new Chart(document.getElementById('gdNetXgChart').getContext('2d'), {
+                type: 'bar',
                 data: {
                     labels,
                     datasets: [
-                        { label: 'Total FO %', data: chronoRows.map(r => r._rawFoPct || 0), borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2.2, tension: 0.15 },
-                        { label: 'OZ FO %', data: chronoRows.map(r => r._rawOzPct || 0), borderColor: '#10b981', backgroundColor: '#10b981', borderWidth: 1.8, tension: 0.15 },
-                        { label: 'DZ FO %', data: chronoRows.map(r => r._rawDzPct || 0), borderColor: '#f43f5e', backgroundColor: '#f43f5e', borderWidth: 1.8, tension: 0.15 }
+                        {
+                            label: '5v5 Net xG',
+                            data: netVals,
+                            backgroundColor: netVals.map(v => v >= 0 ? '#10b981' : '#ef4444')
+                        }
                     ]
                 },
                 options: {
@@ -947,7 +960,7 @@
                     plugins: { legend: { labels: { color: '#cbd5e1', font: { size: 10 } } } },
                     scales: {
                         x: { ticks: { color: '#94a3b8', font: { size: 9 }, maxRotation: 45, minRotation: 45 } },
-                        y: { min: 0, max: 100, ticks: { color: '#94a3b8', font: { size: 10 }, callback: (v) => v + '%' }, grid: { color: '#1e293b' } }
+                        y: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#1e293b' } }
                     }
                 }
             });
@@ -1792,7 +1805,7 @@
 
             const gameDataSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'game data');
             if (gameDataSheetName) {
-                const rawGd = sheetToObjectsSmart(workbook.Sheets[gameDataSheetName], ['Date', 'Opponent', 'Score', 'Goals', 'Faceoffs', 'Shots']);
+                const rawGd = sheetToObjectsSmart(workbook.Sheets[gameDataSheetName], ['Date', 'Opponent', 'Score', 'Goals', 'Faceoffs', 'Shots', 'xG']);
                 workbookData.gameDataRaw = rawGd;
                 workbookData.gameDataProcessed = buildGameDataRows(rawGd);
             }
@@ -1829,7 +1842,7 @@
 
             const gameDataSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'game data');
             if (gameDataSheetName) {
-                const rawGd = sheetToObjectsSmart(workbook.Sheets[gameDataSheetName], ['Date', 'Opponent', 'Score', 'Goals', 'Faceoffs', 'Shots']);
+                const rawGd = sheetToObjectsSmart(workbook.Sheets[gameDataSheetName], ['Date', 'Opponent', 'Score', 'Goals', 'Faceoffs', 'Shots', 'xG']);
                 workbookData.gameDataRaw = rawGd;
                 workbookData.gameDataProcessed = buildGameDataRows(rawGd);
             }
@@ -2862,7 +2875,12 @@
                             if (h === 'Team') stickyClass = isHighlightedTeam ? 'sticky-col-team text-amber-300 font-black' : 'sticky-col-team text-red-400 font-bold';
                         } else if (currentTab === 'gamedata') {
                             if (h === 'Date') stickyClass = 'sticky-col-team font-bold text-white';
-                            else if (h === '5v5 Shot %' || h === '5v5 PDO') stickyClass = 'text-emerald-400 font-bold';
+                            else if (h === '5v5 Net xG') {
+                                const numVal = parseFloat(val);
+                                stickyClass = numVal > 0 ? 'text-emerald-400 font-bold' : (numVal < 0 ? 'text-rose-400 font-bold' : '');
+                            } else if (h === '5v5 xG') {
+                                stickyClass = 'text-blue-400 font-bold';
+                            }
                         }
                         return `<td class="px-3 py-2 text-slate-300 ${stickyClass}">${val}</td>`;
                     }).join('') +
