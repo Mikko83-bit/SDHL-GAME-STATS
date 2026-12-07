@@ -650,6 +650,32 @@
             return Number((shPct + oppSvPct).toFixed(1));
         }
 
+        function parseGameDateTimestamp(dateStr) {
+            if (!dateStr || dateStr === '-') return 0;
+            const clean = String(dateStr).trim().split(' ')[0];
+
+            const isoMatch = clean.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+            if (isoMatch) {
+                return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3])).getTime();
+            }
+
+            const fullDmMatch = clean.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
+            if (fullDmMatch) {
+                return new Date(Number(fullDmMatch[3]), Number(fullDmMatch[2]) - 1, Number(fullDmMatch[1])).getTime();
+            }
+
+            const dmMatch = clean.match(/^(\d{1,2})[./](\d{1,2})$/);
+            if (dmMatch) {
+                const day = Number(dmMatch[1]);
+                const month = Number(dmMatch[2]);
+                const year = month >= 8 ? 2026 : 2027;
+                return new Date(year, month - 1, day).getTime();
+            }
+
+            const fallback = Date.parse(clean);
+            return isNaN(fallback) ? 0 : fallback;
+        }
+
         function normalizeTeamName(name) {
             if (!name) return '-';
             const clean = String(name).trim();
@@ -1055,7 +1081,12 @@
             if (gdXgChartInstance) gdXgChartInstance.destroy();
             if (gdNetXgChartInstance) gdNetXgChartInstance.destroy();
 
-            const chronoRows = [...activeRows].reverse();
+            const chronoRows = [...activeRows].sort((a, b) => {
+                const tA = parseGameDateTimestamp(a['Date']);
+                const tB = parseGameDateTimestamp(b['Date']);
+                if (tA !== tB) return tA - tB;
+                return String(a['Opponent'] || '').localeCompare(String(b['Opponent'] || ''));
+            });
             const labels = chronoRows.map(r => `${r['Date']} ${r['Opponent']}`);
 
             gdXgChartInstance = new Chart(document.getElementById('gdXgChart').getContext('2d'), {
