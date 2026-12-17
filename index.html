@@ -75,6 +75,7 @@
         <!-- Välilehdet (Tabs) -->
         <div class="max-w-7xl mx-auto px-4 flex gap-2 border-t border-red-900/50 pt-2 pb-1 overflow-x-auto">
             <button onclick="switchTab('players')" id="tabPlayers" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-red-900 text-white transition whitespace-nowrap">Player Stats</button>
+            <button onclick="switchTab('goalies')" id="tabGoalies" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Goalies</button>
             <button onclick="switchTab('games')" id="tabGames" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Games</button>
             <button onclick="switchTab('gamedata')" id="tabGamedata" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">5v5 Game Data</button>
             <button onclick="switchTab('compare')" id="tabCompare" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Player Comparison</button>
@@ -88,6 +89,28 @@
 
     <!-- Main Content -->
     <main class="max-w-[98%] mx-auto px-2 py-6">
+
+        <!-- Goalies Charts Container -->
+        <div id="goaliesChartsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8" style="display: none;">
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Goalies: Saves % (Top 10)</h3>
+                <div class="relative h-72">
+                    <canvas id="goalieChart1"></canvas>
+                </div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Goalies: GSAx (xG Conceded - Goals Against)</h3>
+                <div class="relative h-72">
+                    <canvas id="goalieChart2"></canvas>
+                </div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Goalies: GAA (Goals Against / 60 min)</h3>
+                <div class="relative h-72">
+                    <canvas id="goalieChart3"></canvas>
+                </div>
+            </div>
+        </div>
 
         <!-- 5v5 Game Data Summary & Charts Section -->
         <div id="gameDataSection" class="space-y-6 mb-8" style="display: none;">
@@ -574,6 +597,7 @@
         let workbookData = {
             playersRaw: [],
             playersAggregated: [],
+            goaliesRaw: [],
             birthInfoByPlayer: {},
             birthInfoByKey: {},
             faceoffsRaw: [],
@@ -594,6 +618,9 @@
         let chart1Instance = null;
         let chart2Instance = null;
         let chart3Instance = null;
+        let goalieChart1Instance = null;
+        let goalieChart2Instance = null;
+        let goalieChart3Instance = null;
         let teamChart1Instance = null;
         let teamChart2Instance = null;
         let teamChart3Instance = null;
@@ -724,9 +751,17 @@
         }
 
         function timeToSecs(tStr) {
-            if (!tStr || typeof tStr !== 'string' || !tStr.includes(':')) return 0;
-            const parts = tStr.split(':');
-            return (parseInt(parts[0], 10) || 0) * 60 + (parseInt(parts[1], 10) || 0);
+            if (tStr === undefined || tStr === null || tStr === '-') return 0;
+            if (typeof tStr === 'number') {
+                return tStr < 1 ? Math.round(tStr * 86400) : Math.round(tStr);
+            }
+            const str = String(tStr).trim();
+            if (!str.includes(':')) return 0;
+            const parts = str.split(':').map(p => parseInt(p, 10) || 0);
+            if (parts.length === 3) {
+                return parts[0] * 3600 + parts[1] * 60 + parts[2];
+            }
+            return parts[0] * 60 + parts[1];
         }
 
         function secsToTime(secs) {
@@ -750,6 +785,161 @@
             if (val === undefined || val === null || val === '-' || val === '') return 0;
             const n = parseFloat(String(val).replace('%', '').replace(',', '.'));
             return isNaN(n) ? 0 : n;
+        }
+
+        function buildGoaliesRows(rawRows) {
+            if (!rawRows || rawRows.length === 0) return [];
+
+            return rawRows
+                .filter(r => {
+                    const pKey = findKey(r, ['player', 'name', 'goalie']);
+                    const name = pKey ? String(r[pKey] || '').trim() : '';
+                    return name !== '' && name !== '-';
+                })
+                .map(row => {
+                    const copy = { ...row };
+                    const teamKey = findKey(copy, ['team']);
+                    if (teamKey && copy[teamKey] !== '-') {
+                        copy[teamKey] = normalizeTeamName(copy[teamKey]);
+                    }
+
+                    const toiKey = findKey(copy, ['time on ice', 'toi']);
+                    const gaKey = findKey(copy, ['goals against']);
+                    const sogKey = findKey(copy, ['shots on goal', 'sog']);
+                    const savesKey = findKey(copy, ['saves']) && !findKey(copy, ['saves'] ).toLowerCase().includes('shootout')
+                        ? Object.keys(copy).find(k => k.toLowerCase() === 'saves' || k.toLowerCase().startsWith('save'))
+                        : null;
+                    const svPctKey = findKey(copy, ['saves, %', 'saves %', 'save %']);
+                    const xgConcededKey = findKey(copy, ['xg conceded']);
+                    const soSavesKey = findKey(copy, ['shootout saves']);
+                    const soAllowedKey = findKey(copy, ['shootouts allowed']);
+
+                    const toiSecs = toiKey ? timeToSecs(copy[toiKey]) : 0;
+                    const ga = gaKey ? parseNum(copy[gaKey]) : 0;
+                    const sog = sogKey ? parseNum(copy[sogKey]) : 0;
+                    const saves = savesKey ? parseNum(copy[savesKey]) : Math.max(0, sog - ga);
+                    const xgConceded = xgConcededKey ? parseNum(copy[xgConcededKey]) : 0;
+
+                    const gaa = toiSecs > 0 ? Number(((ga * 3600) / toiSecs).toFixed(2)) : 0;
+                    const gsax = xgConcededKey ? Number((xgConceded - ga).toFixed(2)) : 0;
+                    const calcSvPct = sog > 0 ? ((saves / sog) * 100).toFixed(1) + '%' : '0.0%';
+
+                    if (!svPctKey || copy[svPctKey] === '-' || copy[svPctKey] === '') {
+                        copy['Saves, %'] = calcSvPct;
+                    }
+                    copy['GAA'] = gaa.toFixed(2);
+                    copy['GSAx'] = (gsax >= 0 ? '+' : '') + gsax.toFixed(2);
+
+                    const soSaves = soSavesKey ? parseNum(copy[soSavesKey]) : 0;
+                    const soAllowed = soAllowedKey ? parseNum(copy[soAllowedKey]) : 0;
+                    if (soSaves > 0 || soAllowed > 0) {
+                        const denom = Math.max(soSaves, soAllowed);
+                        copy['SO Sv %'] = denom > 0 ? ((soSaves / denom) * 100).toFixed(1) + '%' : '-';
+                    }
+
+                    copy['_rawGsax'] = gsax;
+                    copy['_rawGaa'] = gaa;
+                    copy['_rawSvPct'] = svPctKey && copy[svPctKey] !== '-' ? parseNum(copy[svPctKey]) : (sog > 0 ? Number(((saves / sog) * 100).toFixed(1)) : 0);
+                    copy['_rawToiSecs'] = toiSecs;
+
+                    return copy;
+                });
+        }
+
+        function renderGoalieCharts() {
+            if (goalieChart1Instance) goalieChart1Instance.destroy();
+            if (goalieChart2Instance) goalieChart2Instance.destroy();
+            if (goalieChart3Instance) goalieChart3Instance.destroy();
+
+            const rows = getSearchFilteredRows();
+            if (!rows || rows.length === 0) return;
+
+            const nameKey = findKey(rows[0], ['player', 'name', 'goalie']) || 'Player';
+            const teamKey = findKey(rows[0], ['team']) || 'Team';
+
+            const topSv = [...rows].sort((a, b) => (b._rawSvPct || 0) - (a._rawSvPct || 0)).slice(0, 10);
+            goalieChart1Instance = new Chart(document.getElementById('goalieChart1').getContext('2d'), {
+                type: 'bar',
+                plugins: [ChartDataLabels],
+                data: {
+                    labels: topSv.map(r => `${r[nameKey]} (${r[teamKey]})`),
+                    datasets: [{
+                        label: 'Saves %',
+                        data: topSv.map(r => Number((r._rawSvPct || 0).toFixed(1))),
+                        backgroundColor: '#3b82f6'
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 10 } } },
+                        datalabels: { anchor: 'end', align: 'top', color: '#cbd5e1', font: { size: 9, weight: 'bold' }, formatter: (v) => v + '%' }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 8 }, maxRotation: 45, minRotation: 45 } },
+                        y: { min: 80, max: 100, ticks: { color: '#94a3b8', callback: (v) => v + '%' } }
+                    }
+                }
+            });
+
+            const topGsax = [...rows].sort((a, b) => (b._rawGsax || 0) - (a._rawGsax || 0)).slice(0, 10);
+            const gsaxVals = topGsax.map(r => Number((r._rawGsax || 0).toFixed(2)));
+            goalieChart2Instance = new Chart(document.getElementById('goalieChart2').getContext('2d'), {
+                type: 'bar',
+                plugins: [ChartDataLabels],
+                data: {
+                    labels: topGsax.map(r => `${r[nameKey]} (${r[teamKey]})`),
+                    datasets: [{
+                        label: 'GSAx',
+                        data: gsaxVals,
+                        backgroundColor: gsaxVals.map(v => v >= 0 ? '#10b981' : '#ef4444')
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 10 } } },
+                        datalabels: {
+                            anchor: 'end',
+                            align: (ctx) => ctx.dataset.data[ctx.dataIndex] < 0 ? 'bottom' : 'top',
+                            color: '#cbd5e1',
+                            font: { size: 9, weight: 'bold' }
+                        }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 8 }, maxRotation: 45, minRotation: 45 } },
+                        y: { ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+
+            const topGaa = [...rows]
+                .filter(r => (r._rawToiSecs || 0) > 0)
+                .sort((a, b) => (a._rawGaa || 99) - (b._rawGaa || 99))
+                .slice(0, 10);
+            goalieChart3Instance = new Chart(document.getElementById('goalieChart3').getContext('2d'), {
+                type: 'bar',
+                plugins: [ChartDataLabels],
+                data: {
+                    labels: topGaa.map(r => `${r[nameKey]} (${r[teamKey]})`),
+                    datasets: [{
+                        label: 'GAA',
+                        data: topGaa.map(r => Number((r._rawGaa || 0).toFixed(2))),
+                        backgroundColor: '#f59e0b'
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 10 } } },
+                        datalabels: { anchor: 'end', align: 'top', color: '#cbd5e1', font: { size: 9, weight: 'bold' } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 8 }, maxRotation: 45, minRotation: 45 } },
+                        y: { beginAtZero: true, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
         }
 
         function buildGameDataRows(rawRows) {
@@ -1909,8 +2099,15 @@
 
                     const hasChancesSheets = wb.SheetNames.includes('Player') || wb.SheetNames.includes('Players') || wb.SheetNames.includes('Team');
                     const hasMainSheets = wb.SheetNames.includes('SDHL GAME SCORE') || wb.SheetNames.includes('Faceoffs') || wb.SheetNames.includes('Teams SDHL') || wb.SheetNames.includes('Game data');
+                    const hasGoalieSheets = wb.SheetNames.some(n => ['goalie', 'goalies', 'goaltender', 'goaltenders'].some(g => n.toLowerCase().includes(g)));
 
-                    if (hasChancesSheets && !hasMainSheets) {
+                    if (hasGoalieSheets && !hasMainSheets && !hasChancesSheets) {
+                        const gSheetName = wb.SheetNames.find(n => ['goalie', 'goalies', 'goaltender', 'goaltenders'].some(g => n.toLowerCase().includes(g)));
+                        const gRows = sheetToObjectsSmart(wb.Sheets[gSheetName], ['Player', 'Games played', 'Goals against', 'Saves, %', 'xG conceded']);
+                        workbookData.goaliesRaw = buildGoaliesRows(gRows);
+                        populateTeamFilter();
+                        switchTab('goalies');
+                    } else if (hasChancesSheets && !hasMainSheets) {
                         processChancesExcel(arrayBuffer);
                     } else {
                         processMainExcel(arrayBuffer);
@@ -1944,6 +2141,12 @@
                     row['_birthYear'] = bInfo.yob;
                     return reorderRowKeys(row, false);
                 });
+            }
+
+            const goalieSheetName = workbook.SheetNames.find(n => ['goalie', 'goalies', 'goaltender', 'goaltenders'].some(g => n.trim().toLowerCase().includes(g)));
+            if (goalieSheetName) {
+                const rawGoalies = sheetToObjectsSmart(workbook.Sheets[goalieSheetName], ['Player', 'Games played', 'Goals against', 'Saves, %', 'xG conceded']);
+                workbookData.goaliesRaw = buildGoaliesRows(rawGoalies);
             }
 
             if (workbook.Sheets['Faceoffs']) {
@@ -2022,6 +2225,8 @@
             } else if (currentTab === 'games') {
                 renderGamesTab();
             } else if (currentTab === 'gamedata') {
+                renderCurrentView();
+            } else if (currentTab === 'goalies') {
                 renderCurrentView();
             }
         }
@@ -2335,7 +2540,7 @@
         function switchTab(tabName) {
             currentTab = tabName;
             
-            const tabs = ['players', 'games', 'gamedata', 'compare', 'faceoffs', 'teams', 'lines', 'chances', 'trends'];
+            const tabs = ['players', 'goalies', 'games', 'gamedata', 'compare', 'faceoffs', 'teams', 'lines', 'chances', 'trends'];
             tabs.forEach(t => {
                 const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
                 if (btn) {
@@ -2358,6 +2563,7 @@
             document.getElementById('faceoffsLeadersSection').style.display = (tabName === 'faceoffs') ? 'block' : 'none';
             
             document.getElementById('chartsContainer').style.display = (tabName === 'players') ? 'grid' : 'none';
+            document.getElementById('goaliesChartsContainer').style.display = (tabName === 'goalies') ? 'grid' : 'none';
             document.getElementById('teamChartsContainer').style.display = (tabName === 'teams') ? 'grid' : 'none';
             document.getElementById('chancesChartsContainer').style.display = (tabName === 'chances') ? 'grid' : 'none';
 
@@ -2402,6 +2608,18 @@
 
             if (currentTab === 'players') {
                 filterData();
+            } else if (currentTab === 'goalies') {
+                document.getElementById('tableTitle').innerText = selectedTeams.length > 0
+                    ? `Goalie Statistics (${selectedTeams.join(', ')})`
+                    : "Goalie Statistics";
+                let data = [...workbookData.goaliesRaw];
+                if (selectedTeams.length > 0) {
+                    const tKey = findKey(data[0] || {}, ['team']) || 'Team';
+                    data = data.filter(row => selectedTeams.includes(String(row[tKey])));
+                }
+                currentFilteredData = data;
+                renderTable();
+                renderGoalieCharts();
             } else if (currentTab === 'games') {
                 renderGamesTab();
             } else if (currentTab === 'gamedata') {
@@ -2838,6 +3056,8 @@
                     renderChancesPlayerCharts(selectedPlayers.length > 0);
                 } else if (currentTab === 'gamedata') {
                     renderGameDataView();
+                } else if (currentTab === 'goalies') {
+                    renderGoalieCharts();
                 }
             });
         }
@@ -2851,6 +3071,11 @@
 
             workbookData.playersRaw.forEach(row => {
                 const team = row['Team'];
+                if (team && team !== '-') teamsSet.add(team);
+            });
+            workbookData.goaliesRaw.forEach(row => {
+                const tKey = findKey(row, ['team']);
+                const team = tKey ? row[tKey] : '';
                 if (team && team !== '-') teamsSet.add(team);
             });
             workbookData.teamsRaw.forEach(row => {
@@ -2954,6 +3179,8 @@
 
             if (currentTab === 'players') {
                 renderCharts(document.getElementById('gameFilter').value, getSelectedTeams(), column);
+            } else if (currentTab === 'goalies') {
+                renderGoalieCharts();
             } else if (currentTab === 'teams') {
                 renderTeamCharts(column);
             } else if (currentTab === 'chances' && chancesSub === 'players') {
@@ -2986,7 +3213,7 @@
             const headerTr = document.getElementById('tableHeader');
             headerTr.innerHTML = headers.map((h) => {
                 let stickyClass = '';
-                if (currentTab === 'players' || currentTab === 'faceoffs') {
+                if (currentTab === 'players' || currentTab === 'faceoffs' || currentTab === 'goalies') {
                     if (h === 'Team') stickyClass = 'sticky-col-team';
                     else if (h === 'Shirt number') stickyClass = 'sticky-col-shirt';
                     else if (h === 'Player') stickyClass = 'sticky-col-player';
@@ -3023,6 +3250,16 @@
                                 stickyClass = 'text-amber-300 font-semibold';
                             } else if (h === 'Date of birth') {
                                 stickyClass = 'text-slate-400 font-mono';
+                            }
+                        } else if (currentTab === 'goalies') {
+                            if (h === 'Team') stickyClass = 'sticky-col-team';
+                            else if (h === 'Shirt number') stickyClass = 'sticky-col-shirt';
+                            else if (h === 'Player') stickyClass = 'sticky-col-player text-red-400 font-bold';
+                            else if (h === 'GSAx') {
+                                const gNum = parseFloat(val);
+                                stickyClass = gNum > 0 ? 'text-emerald-400 font-bold' : (gNum < 0 ? 'text-rose-400 font-bold' : '');
+                            } else if (h === 'Saves, %' || h === 'GAA') {
+                                stickyClass = 'text-blue-400 font-bold';
                             }
                         } else if (currentTab === 'chances' && chancesSub === 'players') {
                             if (h === 'Number') stickyClass = 'sticky-col-team';
