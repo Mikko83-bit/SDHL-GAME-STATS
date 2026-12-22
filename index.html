@@ -4024,16 +4024,39 @@
                 data: {
                     labels: chart1Rows.map(d => d['Name']),
                     datasets: [
-                        { label: '5v5 Net Score', data: chart1Rows.map(d => d['5v5 Net Score']), backgroundColor: '#10b981' }
+                        {
+                            label: '5v5 Net Score',
+                            data: chart1Rows.map(d => Number(d['5v5 Net Score']) || 0),
+                            backgroundColor: chart1Rows.map(d => Number(d['5v5 Net Score']) >= 0 ? '#10b981' : '#ef4444'),
+                            borderRadius: 3,
+                            maxBarThickness: 64,
+                            categoryPercentage: 0.55,
+                            barPercentage: 0.75
+                        }
                     ]
                 },
                 options: {
                     responsive: true, maintainAspectRatio: false,
+                    layout: { padding: { top: 18, right: 12, left: 8, bottom: 4 } },
                     plugins: {
                         legend: { labels: { color: '#cbd5e1', font: { size: 10 } } },
-                        datalabels: { anchor: 'end', align: 'top', color: '#cbd5e1', font: { size: 9 } }
+                        datalabels: {
+                            anchor: 'center',
+                            align: 'center',
+                            clamp: true,
+                            clip: false,
+                            color: '#ffffff',
+                            formatter: value => Number(value).toFixed(1),
+                            font: { size: 10, weight: 'bold' }
+                        }
                     },
-                    scales: { x: { ticks: { color: '#94a3b8', font: { size: 9, maxRotation: 45, minRotation: 45 } } }, y: { ticks: { color: '#94a3b8' } } }
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 9, maxRotation: 45, minRotation: 45 } } },
+                        y: {
+                            grace: '15%',
+                            ticks: { color: '#94a3b8' }
+                        }
+                    }
                 }
             });
 
