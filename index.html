@@ -83,8 +83,8 @@
             <button onclick="switchTab('teams')" id="tabTeams" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Team Stats</button>
             <button onclick="switchTab('lines')" id="tabLines" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Forward Lines</button>
             <button onclick="switchTab('chances')" id="tabChances" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Scoring Chances</button>
-            <button onclick="switchTab('powerplay')" id="tabPowerplay" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Power Play</button>
             <button onclick="switchTab('trends')" id="tabTrends" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Trends & Averages</button>
+            <button onclick="switchTab('powerplay')" id="tabPowerplay" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Power Play</button>
         </div>
     </header>
 
@@ -439,21 +439,21 @@
                 <div class="flex flex-wrap justify-between items-end gap-3 mb-5">
                     <div>
                         <h2 class="text-sm font-black uppercase tracking-wider text-red-400">Power Play Overview</h2>
-                        <p class="text-xs text-slate-400 mt-1">Ylivoiman henkilökohtainen hyökkäystuotanto • SDHL powerplay -välilehti</p>
+                        <p class="text-xs text-slate-400 mt-1">Power-play production</p>
                     </div>
                     <div class="flex flex-wrap gap-2 items-end">
                         <div><label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Team</label><select id="ppTeamFilter" class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2"><option value="all">All teams</option></select></div>
                         <div><label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Search player</label><input id="ppSearch" placeholder="Player name..." class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2"></div>
                     </div>
                 </div>
-                <div id="ppKpis" class="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-3 mb-5"></div>
+                <div id="ppKpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-5"></div>
                 <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
                     <div class="bg-slate-950 border border-slate-800 rounded-lg p-4"><h3 class="text-xs font-bold uppercase text-slate-300 mb-3">PP Goals vs Expected Goals</h3><div class="relative h-80"><canvas id="ppChartSuccess"></canvas></div></div>
                     <div class="bg-slate-950 border border-slate-800 rounded-lg p-4"><h3 class="text-xs font-bold uppercase text-slate-300 mb-3">Top PP Point Producers</h3><div class="relative h-80"><canvas id="ppChartPer60"></canvas></div></div>
                 </div>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-lg shadow-xl overflow-hidden">
-                <div class="px-4 py-3 border-b border-slate-800"><h3 class="text-xs font-bold uppercase text-red-400">Player Power Play Overview</h3><p class="text-[10px] text-slate-500 mt-1">Kaikki alla olevat hyökkäystilastot ovat ylivoimalta. Taulukko järjestetään PP-pisteiden mukaan.</p></div>
+                <div class="px-4 py-3 border-b border-slate-800"><h3 class="text-xs font-bold uppercase text-red-400">Player Power Play Overview</h3><p class="text-[10px] text-slate-500 mt-1">Click any column heading to sort. Click again to reverse the order.</p></div>
                 <div class="overflow-x-auto max-h-[650px] custom-scrollbar"><table class="w-full text-left text-xs whitespace-nowrap"><thead id="ppTableHead" class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0"></thead><tbody id="ppTableBody" class="divide-y divide-slate-800/60"></tbody></table></div>
             </div>
             <p class="text-[10px] text-slate-500">Huomio: PP TOI on pelaajien yhteenlaskettua ylivoimapeliaikaa (player-minutes), ei joukkueen kellonaikaa. PP Goals, xG, assists, points ja shots ovat pelaajien henkilökohtaisia ylivoimatilastoja.</p>
@@ -655,7 +655,7 @@
         };
         let currentTab = 'players';
         let chancesSub = 'players';
-        let ppSortKey = 'PP+';
+        let ppSortKey = 'Points';
         let ppSortAsc = false;
         let ppChartSuccessInstance = null;
         let ppChartPer60Instance = null;
@@ -2731,35 +2731,57 @@
             const points = sum(['Points']);
             const shots = sum(['Shots']);
             const shooting = shots > 0 ? goals / shots * 100 : 0;
-            const toiMinutes = toiSeconds / 60;
             host.innerHTML = [
-                ppMetricCard('Players', rows.length, 'Filtered players'),
                 ppMetricCard('PP TOI', ppFormatTime(toiSeconds), 'Combined player-minutes'),
                 ppMetricCard('PP Goals', goals.toLocaleString(), 'Individual player goals'),
                 ppMetricCard('PP xG', xg.toFixed(1), 'Expected goals'),
                 ppMetricCard('PP Assists', assists.toLocaleString(), 'First + second assists'),
                 ppMetricCard('PP Points', points.toLocaleString(), 'Goals + assists'),
-                ppMetricCard('PP Shots', shots.toLocaleString(), `${shooting.toFixed(1)}% shooting`)
+                ppMetricCard('PP Shooting %', `${shooting.toFixed(1)}%`, `${shots.toLocaleString()} shots`)
             ].join('');
 
-            const sorted = [...rows].sort((a,b) => ppGetNumber(b,['Points']) - ppGetNumber(a,['Points']) || ppGetNumber(b,['Goals']) - ppGetNumber(a,['Goals']) || String(a.Player||'').localeCompare(String(b.Player||'')));
             const cols = [
-                ['Shirt number','Shirt number'],['Player','Player'],['Team','Team'],['Games played','Games played'],
-                ['PP TOI','Time on ice'],['PP Goals','Goals'],['PP xG','xG (Expected goals)'],['First assists','First assist'],
-                ['Second assists','Second assist'],['Assists','Assists'],['Points','Points'],['Shots','Shots'],
-                ['Shots on goal','Shots on goal'],['Shooting %','_shooting']
+                ['Shirt number','Shirt number','text'],['Player','Player','text'],['Team','Team','text'],['Games played','Games played','number'],
+                ['PP TOI','Time on ice','time'],['PP Opportunities','PP Opportunities','number'],['PP+','PP+','number'],['PP Success %','PP Success %','number'],
+                ['PP Goals','Goals','number'],['PP xG','xG (Expected goals)','number'],['First assists','First assist','number'],
+                ['Second assists','Second assist','number'],['Assists','Assists','number'],['Points','Points','number'],['Shots','Shots','number'],
+                ['Shots on goal','Shots on goal','number'],['Shooting %','_shooting','number']
             ];
-            document.getElementById('ppTableHead').innerHTML = '<tr>'+cols.map(([label])=>`<th class="px-3 py-2">${label}</th>`).join('')+'</tr>';
+            const sortCol = cols.find(c => c[1] === ppSortKey) || cols.find(c => c[1] === 'Points');
+            const getSortValue = (r, col) => {
+                const [label,key,type] = col;
+                if (key === '_shooting') {
+                    const sh = ppGetNumber(r,['Shots']);
+                    return sh > 0 ? ppGetNumber(r,['Goals']) / sh * 100 : 0;
+                }
+                if (type === 'time') return timeToSecs(r[key]);
+                if (type === 'number') return ppGetNumber(r,[key]);
+                return String(r[key] ?? '').toLowerCase();
+            };
+            const sorted = [...rows].sort((a,b) => {
+                const av = getSortValue(a, sortCol), bv = getSortValue(b, sortCol);
+                let cmp = typeof av === 'string' ? av.localeCompare(bv) : av - bv;
+                if (cmp === 0) cmp = String(a.Player||'').localeCompare(String(b.Player||''));
+                return ppSortAsc ? cmp : -cmp;
+            });
+            document.getElementById('ppTableHead').innerHTML = '<tr>'+cols.map(([label,key])=>{
+                const active = ppSortKey === key;
+                const arrow = active ? (ppSortAsc ? ' ▲' : ' ▼') : '';
+                return `<th class="px-3 py-2 cursor-pointer select-none hover:text-white ${active?'text-red-400':''}" onclick="sortPowerPlayTable('${key.replace(/'/g,"\\'")}')" title="Sort by ${label}">${label}${arrow}</th>`;
+            }).join('')+'</tr>';
             document.getElementById('ppTableBody').innerHTML = sorted.map(r => {
                 const playerShots = ppGetNumber(r,['Shots']);
                 const playerGoals = ppGetNumber(r,['Goals']);
                 return '<tr class="hover:bg-slate-800/60">'+cols.map(([label,key])=>{
-                    let value = key === '_shooting' ? (playerShots > 0 ? (playerGoals/playerShots*100).toFixed(1)+'%' : '—') : (r[key] ?? '—');
+                    let value;
+                    if (key === '_shooting') value = playerShots > 0 ? (playerGoals/playerShots*100).toFixed(1)+'%' : '—';
+                    else if (key === 'PP Success %') value = `${ppGetNumber(r,[key]).toFixed(1)}%`;
+                    else value = r[key] ?? '—';
                     if (key === 'Time on ice' && value !== '—') value = String(value);
                     if (typeof value === 'number' && !Number.isInteger(value)) value = value.toFixed(2);
                     return `<td class="px-3 py-2 ${key==='Player'?'text-red-400 font-bold':''}">${value}</td>`;
                 }).join('')+'</tr>';
-            }).join('') || '<tr><td colspan="14" class="p-6 text-center text-slate-400">No players match the selected filters.</td></tr>';
+            }).join('') || '<tr><td colspan="17" class="p-6 text-center text-slate-400">No players match the selected filters.</td></tr>';
 
             const goalRows = [...rows].sort((a,b)=>ppGetNumber(b,['Goals'])-ppGetNumber(a,['Goals'])).slice(0,12);
             const pointRows = [...rows].sort((a,b)=>ppGetNumber(b,['Points'])-ppGetNumber(a,['Points'])).slice(0,12);
@@ -2782,7 +2804,8 @@
         }
 
         function sortPowerPlayTable(key) {
-            ppSortKey = key;
+            if (ppSortKey === key) ppSortAsc = !ppSortAsc;
+            else { ppSortKey = key; ppSortAsc = false; }
             renderPowerPlayView();
         }
 
