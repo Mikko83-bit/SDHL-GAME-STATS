@@ -84,6 +84,7 @@
             <button onclick="switchTab('lines')" id="tabLines" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Forward Lines</button>
             <button onclick="switchTab('chances')" id="tabChances" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Scoring Chances</button>
             <button onclick="switchTab('trends')" id="tabTrends" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Trends & Averages</button>
+            <button onclick="switchTab('luleatrends')" id="tabLuleatrends" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Luleå Trend Overview</button>
             <button onclick="switchTab('powerplay')" id="tabPowerplay" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Power Play</button>
         </div>
     </header>
@@ -433,6 +434,29 @@
             </div>
         </div>
 
+        <!-- Luleå Trend Overview -->
+        <section id="luleaTrendSection" class="space-y-5 mb-8" style="display:none;">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl">
+                <div class="flex flex-wrap justify-between items-end gap-3 mb-4">
+                    <div><h2 class="text-sm font-black uppercase tracking-wider text-red-400">Luleå Performance · Trend Overview</h2><p class="text-xs text-slate-400 mt-1">Luleå only · team 5v5, scoring chances, player production and power play snapshot</p></div>
+                    <div class="flex flex-wrap items-end gap-2">
+                        <div><label class="block text-[10px] uppercase font-bold text-slate-400 mb-1" for="luleaTrendPeriod">Comparison period</label><select id="luleaTrendPeriod" onchange="renderLuleaTrendOverview()" class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2"><option value="5">Last 5 vs previous 5</option><option value="10">Last 10 vs previous 10</option><option value="15">Last 15 vs previous 15</option><option value="season">Full season</option></select></div>
+                        <div><label class="block text-[10px] uppercase font-bold text-slate-400 mb-1" for="luleaPlayerMetric">Player metric</label><select id="luleaPlayerMetric" onchange="renderLuleaTrendOverview()" class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2"><option value="Points">Points</option><option value="Goals">Goals</option><option value="xG">xG</option><option value="Shots">Shots</option><option value="Game Score">Game Score</option></select></div>
+                    </div>
+                </div>
+                <div id="luleaTrendStatus" class="text-xs text-slate-400 mb-4">Upload the Luleå game score and scoring chances workbooks to populate this overview.</div>
+                <div id="luleaTrendKpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-5"></div>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-4">
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-4"><div class="flex items-center justify-between gap-2 mb-2"><h3 class="text-xs font-bold uppercase text-slate-300">5v5 team performance</h3><span class="text-[10px] text-slate-500">per game</span></div><div class="relative h-80"><canvas id="luleaTrendXgChart"></canvas></div></div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-4"><div class="flex items-center justify-between gap-2 mb-2"><h3 class="text-xs font-bold uppercase text-slate-300">5v5 scoring chances</h3><span class="text-[10px] text-slate-500">For vs Against</span></div><div class="relative h-80"><canvas id="luleaTrendChancesChart"></canvas></div></div>
+                </div>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-4"><div class="flex flex-wrap justify-between items-center gap-2 mb-2"><h3 class="text-xs font-bold uppercase text-slate-300">Player development</h3><span class="text-[10px] text-slate-500">Luleå players · selected metric</span></div><div class="relative h-80"><canvas id="luleaTrendPlayerChart"></canvas></div><p class="text-[10px] text-slate-500 mt-2">Player stats are game-level totals from the player workbook; they are not labelled as 5v5-only.</p></div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-4"><h3 class="text-xs font-bold uppercase text-slate-300 mb-3">Power play · season snapshot</h3><div id="luleaTrendPpKpis" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div><p class="text-[10px] text-slate-500 mt-3">The SDHL powerplay worksheet contains season totals, not game-by-game rows. Therefore PP is shown as a snapshot, not as a match trend.</p><div id="luleaTrendSummary" class="mt-4 space-y-2"></div></div>
+                </div>
+            </div>
+        </section>
+
         <!-- Power Play Overview -->
         <section id="powerplaySection" class="space-y-6 mb-8" style="display:none;">
             <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl">
@@ -684,6 +708,9 @@
         let playerRadarInstance = null;
         let gdXgChartInstance = null;
         let gdNetXgChartInstance = null;
+        let luleaTrendXgInstance = null;
+        let luleaTrendChancesInstance = null;
+        let luleaTrendPlayerInstance = null;
 
         const categoryOrder = ['OZ', 'Rush', 'Turnovers', 'Takeaways', 'Others', 'PP', 'Period 1', 'Period 2', 'Period 3', 'OT'];
 
@@ -2298,6 +2325,8 @@
                 renderCurrentView();
             } else if (currentTab === 'trends') {
                 renderTrendsView();
+            } else if (currentTab === 'luleatrends') {
+                renderLuleaTrendOverview();
             } else if (currentTab === 'games') {
                 renderGamesTab();
             } else if (currentTab === 'gamedata') {
@@ -2616,7 +2645,7 @@
         function switchTab(tabName) {
             currentTab = tabName;
             
-            const tabs = ['players', 'goalies', 'games', 'gamedata', 'compare', 'faceoffs', 'teams', 'lines', 'chances', 'trends', 'powerplay'];
+            const tabs = ['players', 'goalies', 'games', 'gamedata', 'compare', 'faceoffs', 'teams', 'lines', 'chances', 'trends', 'luleatrends', 'powerplay'];
             tabs.forEach(t => {
                 const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
                 if (btn) {
@@ -2627,15 +2656,16 @@
             document.getElementById('gameDataSection').style.display = (tabName === 'gamedata') ? 'block' : 'none';
             document.getElementById('venueFilterContainer').style.display = (tabName === 'gamedata') ? 'block' : 'none';
             document.getElementById('gamesSection').style.display = (tabName === 'games') ? 'block' : 'none';
-            document.getElementById('tableSection').style.display = (tabName === 'games' || tabName === 'compare' || tabName === 'trends' || tabName === 'powerplay') ? 'none' : 'block';
+            document.getElementById('tableSection').style.display = (tabName === 'games' || tabName === 'compare' || tabName === 'trends' || tabName === 'luleatrends' || tabName === 'powerplay') ? 'none' : 'block';
             document.getElementById('comparisonSection').style.display = (tabName === 'compare') ? 'block' : 'none';
             document.getElementById('trendsSection').style.display = (tabName === 'trends') ? 'block' : 'none';
             document.getElementById('powerplaySection').style.display = (tabName === 'powerplay') ? 'block' : 'none';
+            document.getElementById('luleaTrendSection').style.display = (tabName === 'luleatrends') ? 'block' : 'none';
             document.getElementById('chancesFiltersBar').style.display = (tabName === 'chances') ? 'grid' : 'none';
             document.getElementById('chancesABSummaryBar').style.display = (tabName === 'chances' && chancesSub === 'team') ? 'grid' : 'none';
 
             document.getElementById('gameFilterContainer').style.display = (tabName === 'players') ? 'block' : 'none';
-            document.getElementById('teamFilterContainer').style.display = (tabName === 'compare' || tabName === 'chances' || tabName === 'trends' || tabName === 'gamedata' || tabName === 'powerplay') ? 'none' : 'block';
+            document.getElementById('teamFilterContainer').style.display = (tabName === 'compare' || tabName === 'chances' || tabName === 'trends' || tabName === 'gamedata' || tabName === 'powerplay' || tabName === 'luleatrends') ? 'none' : 'block';
             document.getElementById('birthYearFilterContainer').style.display = (tabName === 'players') ? 'block' : 'none';
             document.getElementById('faceoffsLeadersSection').style.display = (tabName === 'faceoffs') ? 'block' : 'none';
             
@@ -2895,6 +2925,8 @@
                 renderTable();
             } else if (currentTab === 'powerplay') {
                 renderPowerPlayView();
+            } else if (currentTab === 'luleatrends') {
+                renderLuleaTrendOverview();
             } else if (currentTab === 'chances') {
                 buildChancesData();
                 if (chancesSub === 'players') {
@@ -3052,6 +3084,99 @@
 
             renderLeaderList('dzLeadersList', dzLeaders, 'dz');
             renderLeaderList('ozLeadersList', ozLeaders, 'oz');
+        }
+
+        function ltoCard(label, value, note, direction='neutral') {
+            const color = direction === 'up' ? 'text-emerald-400' : direction === 'down' ? 'text-rose-400' : 'text-slate-300';
+            return `<div class="bg-slate-950 border border-slate-800 rounded-lg p-3"><div class="text-[10px] uppercase font-bold text-slate-500">${label}</div><div class="text-2xl font-black text-white mt-1">${value}</div><div class="text-[10px] ${color} mt-1">${note || ''}</div></div>`;
+        }
+        function ltoDateValue(v) {
+            if (!v) return 0;
+            const d = new Date(String(v));
+            return isNaN(d.getTime()) ? 0 : d.getTime();
+        }
+        function ltoAverage(arr, key) {
+            const vals = arr.map(r => Number(r[key])).filter(Number.isFinite);
+            return vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
+        }
+        function ltoDestroyCharts() {
+            [luleaTrendXgInstance,luleaTrendChancesInstance,luleaTrendPlayerInstance].forEach(c=>{ if(c) c.destroy(); });
+            luleaTrendXgInstance=luleaTrendChancesInstance=luleaTrendPlayerInstance=null;
+        }
+        function renderLuleaTrendOverview() {
+            const status = document.getElementById('luleaTrendStatus');
+            const period = document.getElementById('luleaTrendPeriod')?.value || '5';
+            const metric = document.getElementById('luleaPlayerMetric')?.value || 'Points';
+            const gameRows = [...(workbookData.gameDataProcessed || [])].filter(r => r && r.Date && r.Date !== '-').sort((a,b)=>ltoDateValue(a.Date)-ltoDateValue(b.Date));
+            const chanceRows = workbookData.chancesTeamRaw || [];
+            const luleaPlayers = (workbookData.playersRaw || []).filter(r => normalizeTeamName(String(r.Team||'')) === 'Lulea' && r.Player && r.Player !== '-');
+            const ppRows = (workbookData.powerplayRaw || []).filter(r => normalizeTeamName(String(r.Team||'')) === 'Lulea');
+            const lastN = period === 'season' ? gameRows.length : Number(period);
+            const currentGames = period === 'season' ? gameRows : gameRows.slice(-lastN);
+            const previousGames = period === 'season' ? [] : gameRows.slice(-lastN*2,-lastN);
+            const fmt = n => Number(n||0).toFixed(2);
+            const xgNow=ltoAverage(currentGames,'_rawXg'), oppXgNow=ltoAverage(currentGames,'_rawOppXg'), netNow=ltoAverage(currentGames,'_rawNetXg');
+            const xgPrev=ltoAverage(previousGames,'_rawXg'), oppXgPrev=ltoAverage(previousGames,'_rawOppXg'), netPrev=ltoAverage(previousGames,'_rawNetXg');
+            const deltaText=(now,prev,lowerBetter=false)=>{
+                if(!previousGames.length) return 'Season average';
+                const d=now-prev; const better=lowerBetter?d<0:d>0;
+                return `${d>0?'+':''}${d.toFixed(2)} vs previous ${lastN} (${better?'positive':d<0?'negative':'no change'})`;
+            };
+            const chanceByGame = new Map();
+            currentGames.forEach(g=>{
+                const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();
+                const date=String(g.Date||'').trim();
+                const matched=chanceRows.filter(r=>String(r.Date||'').trim()===date && normalizeTeamName(parseOpponentVenue(r.Opponent||'').opponentClean)===normalizeTeamName(opp) && is5v5Descriptor(r.Descriptor));
+                let cf=0,ca=0;
+                matched.forEach(r=>{cf+=getChanceForAB(r).total; ca+=getChanceAgainstAB(r).total;});
+                chanceByGame.set(`${date}|${opp}`,{cf,ca,has:matched.length>0});
+            });
+            const chanceGames=currentGames.map(g=>{const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();const c=chanceByGame.get(`${g.Date}|${opp}`)||{cf:0,ca:0,has:false};return {...g,_cf:c.cf,_ca:c.ca,_hasChance:c.has};});
+            const availableChance=chanceGames.filter(g=>g._hasChance);
+            const cfNow=ltoAverage(availableChance,'_cf'), caNow=ltoAverage(availableChance,'_ca');
+            const prevChanceGames=previousGames.map(g=>{const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();const c=chanceRows.filter(r=>String(r.Date||'').trim()===String(g.Date||'').trim() && normalizeTeamName(parseOpponentVenue(r.Opponent||'').opponentClean)===normalizeTeamName(opp) && is5v5Descriptor(r.Descriptor));let cf=0,ca=0;c.forEach(r=>{cf+=getChanceForAB(r).total;ca+=getChanceAgainstAB(r).total;});return {_cf:cf,_ca:ca,_has:c.length>0};}).filter(g=>g._has);
+            const cfPrev=ltoAverage(prevChanceGames,'_cf'), caPrev=ltoAverage(prevChanceGames,'_ca');
+            const kpis=[];
+            if(gameRows.length){
+                kpis.push(ltoCard('5v5 xGF / game',fmt(xgNow),deltaText(xgNow,xgPrev)));
+                kpis.push(ltoCard('5v5 xGA / game',fmt(oppXgNow),deltaText(oppXgNow,oppXgPrev,true)));
+                kpis.push(ltoCard('5v5 Net xG / game',`${netNow>=0?'+':''}${fmt(netNow)}`,deltaText(netNow,netPrev)));
+                kpis.push(ltoCard('Net scoring chances / game',`${(cfNow-caNow)>=0?'+':''}${fmt(cfNow-caNow)}`,previousGames.length?`${(cfNow-caNow-(cfPrev-caPrev))>=0?'+':''}${fmt((cfNow-caNow)-(cfPrev-caPrev))} vs previous period`:`${availableChance.length} games with chance data`));
+            }
+            document.getElementById('luleaTrendKpis').innerHTML=kpis.join('') || ltoCard('5v5 data','Not loaded','Upload Game Data workbook');
+            status.textContent = `${gameRows.length} Luleå game rows loaded · ${availableChance.length} games matched with 5v5 scoring-chance data · ${luleaPlayers.length} player game rows loaded.`;
+            // Team xG chart
+            const chartOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,minRotation:45},grid:{color:'rgba(148,163,184,.08)'}},y:{ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.12)'}}}};
+            ltoDestroyCharts();
+            if(currentGames.length){
+                const labels=currentGames.map(g=>`${g.Date} · ${g._opponentClean||g.Opponent||'Opponent'}`);
+                luleaTrendXgInstance=new Chart(document.getElementById('luleaTrendXgChart'),{type:'line',data:{labels,datasets:[
+                    {label:'Luleå xGF',data:currentGames.map(g=>g._rawXg),borderColor:'#38bdf8',backgroundColor:'#38bdf8',tension:.25,borderWidth:2},
+                    {label:'Opponent xGA / xG',data:currentGames.map(g=>g._rawOppXg),borderColor:'#fb7185',backgroundColor:'#fb7185',tension:.25,borderWidth:2},
+                    {label:'Net xG',data:currentGames.map(g=>g._rawNetXg),borderColor:'#fbbf24',backgroundColor:'#fbbf24',tension:.25,borderWidth:2}
+                ]},options:chartOpts});
+            }
+            const chanceLabels=chanceGames.map(g=>`${g.Date} · ${g._opponentClean||g.Opponent||'Opponent'}`);
+            luleaTrendChancesInstance=new Chart(document.getElementById('luleaTrendChancesChart'),{type:'bar',data:{labels:chanceLabels,datasets:[
+                {label:'Chance For',data:chanceGames.map(g=>g._hasChance?g._cf:null),backgroundColor:'#38bdf8'},
+                {label:'Chance Against',data:chanceGames.map(g=>g._hasChance?g._ca:null),backgroundColor:'#fb7185'}
+            ]},options:{...chartOpts,scales:{...chartOpts.scales,y:{...chartOpts.scales.y,beginAtZero:true}}}});
+            // Player development: compare last N game rows to the preceding N game rows, by player's appearances.
+            const uniqueDates=[...new Set(luleaPlayers.map(r=>String(r.Date||'')).filter(Boolean))].sort((a,b)=>ltoDateValue(a)-ltoDateValue(b));
+            const selectedDates=new Set(period==='season'?uniqueDates:uniqueDates.slice(-lastN));
+            const previousDates=new Set(period==='season'?[]:uniqueDates.slice(-lastN*2,-lastN));
+            const playerTotals=new Map();
+            luleaPlayers.forEach(r=>{const name=String(r.Player);if(!playerTotals.has(name))playerTotals.set(name,{now:0,prev:0,nowGames:0,prevGames:0});const o=playerTotals.get(name);const v=metric==='xG'?ppGetNumber(r,['xG (Expected goals)','xG','Expected goals']):ppGetNumber(r,[metric]);if(selectedDates.has(String(r.Date||''))){o.now+=v;o.nowGames++;}else if(previousDates.has(String(r.Date||''))){o.prev+=v;o.prevGames++;}});
+            const topPlayers=[...playerTotals.entries()].map(([name,o])=>({name,value:period==='season'?o.now:(o.nowGames?o.now/o.nowGames:0),prev:o.prevGames?o.prev/o.prevGames:0})).filter(x=>x.value>0).sort((a,b)=>b.value-a.value).slice(0,10);
+            luleaTrendPlayerInstance=new Chart(document.getElementById('luleaTrendPlayerChart'),{type:'bar',data:{labels:topPlayers.map(x=>x.name),datasets:[{label:period==='season'?`${metric} · season total`:`${metric} / game · current period`,data:topPlayers.map(x=>Number(x.value.toFixed(2))),backgroundColor:'#dc2626',borderRadius:3}]},options:{...chartOpts,indexAxis:'y',scales:{x:{beginAtZero:true,ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.12)'}},y:{ticks:{color:'#cbd5e1',font:{size:9}},grid:{display:false}}}}});
+            // PP is a season-level worksheet, not game-by-game. Show a clearly labelled snapshot.
+            const ppGoals=ppRows.reduce((a,r)=>a+ppGetNumber(r,['Goals']),0), ppXg=ppRows.reduce((a,r)=>a+ppGetNumber(r,['xG (Expected goals)','xG','Expected goals']),0), ppShots=ppRows.reduce((a,r)=>a+ppGetNumber(r,['Shots']),0);
+            const ppPct=ppShots?ppGoals/ppShots*100:0;
+            document.getElementById('luleaTrendPpKpis').innerHTML=[ltoCard('PP Goals',ppGoals,'Season total'),ltoCard('PP xG',ppXg.toFixed(1),'Season total'),ltoCard('PP Shooting %',`${ppPct.toFixed(1)}%`,`${ppShots} shots`)].join('') || '<div class="text-xs text-slate-500">Power-play worksheet not loaded.</div>';
+            const trendText=gameRows.length>=2?`5v5 Net xG is ${netNow>netPrev?'higher':netNow<netPrev?'lower':'unchanged'} than the previous comparison period (${fmt(netPrev)} → ${fmt(netNow)} per game).`:'More game data is needed to calculate a period-over-period trend.';
+            const chanceText=availableChance.length?`Scoring chances: For ${fmt(cfNow)} / Against ${fmt(caNow)} per game in the selected period.`:'No matching 5v5 scoring-chance rows found. Check that the scoring-chances workbook is uploaded.';
+            const ppText=ppRows.length?`Power play season snapshot: ${ppGoals} goals from ${ppShots} shots (${ppPct.toFixed(1)}%). This sheet does not contain game dates, so no PP trend line is inferred.`:'Power-play data is not loaded.';
+            document.getElementById('luleaTrendSummary').innerHTML=`<div class="text-xs text-slate-300">${trendText}</div><div class="text-xs text-slate-300">${chanceText}</div><div class="text-xs text-slate-300">${ppText}</div>`;
         }
 
         function renderTrendsView() {
