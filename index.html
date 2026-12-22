@@ -4076,20 +4076,75 @@
 
             const isPct = String(activeCol).includes('%');
 
+            // League average is calculated from every team in the uploaded workbook,
+            // not just the teams highlighted in the multi-team selector.
+            const leagueMetricValues = teamsData
+                .map(d => {
+                    const raw = d[activeCol];
+                    if (raw === null || raw === undefined || String(raw).trim() === '' || String(raw).trim() === '-') return null;
+                    let numericText = String(raw).trim().replace(/%/g, '').replace(/\s/g, '');
+                    if (numericText.includes(',') && numericText.includes('.')) {
+                        numericText = numericText.replace(/,/g, '');
+                    } else if (numericText.includes(',')) {
+                        numericText = numericText.replace(',', '.');
+                    }
+                    const parsed = Number(numericText);
+                    return Number.isFinite(parsed) ? parsed : null;
+                })
+                .filter(v => v !== null);
+            const leagueAverage = leagueMetricValues.length
+                ? leagueMetricValues.reduce((sum, value) => sum + value, 0) / leagueMetricValues.length
+                : null;
+            const averageLabelValue = leagueAverage === null ? 'N/A' : `${leagueAverage.toFixed(isPct ? 1 : 2)}${isPct ? '%' : ''}`;
+
             teamChart3Instance = new Chart(document.getElementById('teamChart3').getContext('2d'), {
                 type: 'bar',
                 plugins: [ChartDataLabels],
                 data: {
                     labels: colLabels,
                     datasets: [
-                        { label: activeCol, data: colValues, backgroundColor: colColors }
+                        {
+                            type: 'bar',
+                            label: activeCol,
+                            data: colValues,
+                            backgroundColor: colColors,
+                            order: 2
+                        },
+                        {
+                            type: 'line',
+                            label: `League average (${averageLabelValue})`,
+                            data: colLabels.map(() => leagueAverage),
+                            borderColor: '#e5e7eb',
+                            backgroundColor: '#e5e7eb',
+                            borderWidth: 2,
+                            borderDash: [7, 5],
+                            pointRadius: 0,
+                            pointHoverRadius: 4,
+                            fill: false,
+                            tension: 0,
+                            order: 1,
+                            datalabels: { display: false }
+                        }
                     ]
                 },
                 options: {
                     responsive: true, maintainAspectRatio: false,
+                    interaction: { mode: 'index', intersect: false },
                     plugins: {
                         legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
-                        datalabels: { anchor: 'end', align: 'top', color: '#cbd5e1', font: { size: 10, weight: 'bold' }, formatter: (v) => isPct ? v + '%' : v }
+                        datalabels: {
+                            anchor: 'end', align: 'top', color: '#cbd5e1',
+                            font: { size: 10, weight: 'bold' },
+                            formatter: (v, context) => context.dataset.type === 'line' ? null : (isPct ? v + '%' : v)
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: (context) => {
+                                    const value = context.parsed.y;
+                                    return `${context.dataset.label}: ${value === null ? 'N/A' : (isPct ? value.toFixed(1) + '%' : value.toFixed(2))}`;
+                                }
+                            }
+                        }
                     },
                     scales: {
                         x: { ticks: { color: '#94a3b8', font: { size: 10 } } },
