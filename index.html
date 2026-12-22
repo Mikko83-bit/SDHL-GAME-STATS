@@ -597,6 +597,7 @@
         let workbookData = {
             playersRaw: [],
             playersAggregated: [],
+            gamesTotalByPlayer: {},
             goaliesRaw: [],
             birthInfoByPlayer: {},
             birthInfoByKey: {},
@@ -2157,11 +2158,51 @@
             }
         });
 
+        // Normalize player/team names so the Games Total sheet can be matched
+        // even when capitalization, extra spaces or diacritics differ.
+        function normalizeLookupName(value) {
+            return String(value ?? '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, ' ')
+                .trim()
+                .replace(/\s+/g, ' ');
+        }
+
         function processMainExcel(arrayBuffer) {
             const data = new Uint8Array(arrayBuffer);
             const workbook = XLSX.read(data, { type: 'array' });
 
             parseBirthSheets(workbook);
+
+            // Read the authoritative season game totals, when the optional sheet exists.
+            // Expected columns: Name, Team, Games played.
+            workbookData.gamesTotalByPlayer = {};
+            const gamesTotalSheetName = workbook.SheetNames.find(
+                name => name.trim().toLowerCase() === 'sdhl games total'
+            );
+            if (gamesTotalSheetName) {
+                const gamesTotalRows = XLSX.utils.sheet_to_json(
+                    workbook.Sheets[gamesTotalSheetName], { defval: '' }
+                );
+                gamesTotalRows.forEach(row => {
+                    const playerKey = normalizeLookupName(row['Name']);
+                    const teamKey = normalizeLookupName(row['Team']);
+                    const gamesText = String(row['Games played'] ?? '').trim();
+                    if (!playerKey || !gamesText || gamesText === '-') return;
+                    const gamesValue = Number(gamesText.replace(',', '.'));
+                    if (!Number.isFinite(gamesValue)) return;
+
+                    workbookData.gamesTotalByPlayer[playerKey] = gamesValue;
+                    if (teamKey) {
+                        workbookData.gamesTotalByPlayer[teamKey + '|' + playerKey] = gamesValue;
+                    }
+                });
+                console.info(`Loaded ${gamesTotalRows.length} rows from '${gamesTotalSheetName}'.`);
+            } else {
+                console.warn("Optional sheet 'SDHL Games total' was not found. Games will be counted from player-game rows.");
+            }
             
             if (workbook.Sheets['SDHL GAME SCORE']) {
                 let tempRaw = XLSX.utils.sheet_to_json(workbook.Sheets['SDHL GAME SCORE'], { defval: "-" });
@@ -2337,7 +2378,13 @@
                 const totalSecs = toiSeconds[player] || 0;
                 const gsSum = totalGs[player] || 0;
 
-                aggregated[player]['Games'] = c;
+                const playerKey = normalizeLookupName(player);
+                const teamKey = normalizeLookupName(aggregated[player]['Team']);
+                const authoritativeGames = workbookData.gamesTotalByPlayer[teamKey + '|' + playerKey]
+                    ?? workbookData.gamesTotalByPlayer[playerKey];
+                aggregated[player]['Games'] = Number.isFinite(authoritativeGames)
+                    ? authoritativeGames
+                    : c;
                 aggregated[player]['Avg TOI'] = c > 0 ? secsToTime(totalSecs / c) : '0:00';
 
                 Object.keys(aggregated[player]).forEach(key => {
