@@ -1458,7 +1458,7 @@
             const dobVal = row['Date of birth'] !== undefined ? row['Date of birth'] : '-';
 
             const baseOrder = isAggregated
-                ? ['Team', 'Shirt number', 'Player', 'Position', 'Games', 'Avg TOI', 'Time on ice', 'All shifts', 'Game Score', 'Game Score / 60']
+                ? ['Team', 'Shirt number', 'Player', 'Position', 'Games Played', 'Games', 'Avg TOI', 'Time on ice', 'All shifts', 'Game Score', 'Game Score / 60']
                 : ['Team', 'Shirt number', 'Player', 'Position', 'Games', 'Time on ice', 'All shifts', 'Game Score', 'Game Score / 60'];
 
             baseOrder.forEach(k => {
@@ -2315,6 +2315,7 @@
         function buildAggregatedPlayers() {
             const aggregated = {};
             const counts = {};
+            const gamesWithToi = {};
             const toiSeconds = {};
             const totalGs = {};
 
@@ -2331,6 +2332,7 @@
 
                     counts[player] = 1;
                     toiSeconds[player] = timeToSecs(row['Time on ice']);
+                    gamesWithToi[player] = toiSeconds[player] > 0 ? 1 : 0;
                     totalGs[player] = row['Game Score'] || 0;
 
                     Object.keys(row).forEach(key => {
@@ -2349,7 +2351,9 @@
                     });
                 } else {
                     counts[player]++;
-                    toiSeconds[player] += timeToSecs(row['Time on ice']);
+                    const rowToiSeconds = timeToSecs(row['Time on ice']);
+                    toiSeconds[player] += rowToiSeconds;
+                    if (rowToiSeconds > 0) gamesWithToi[player]++;
                     totalGs[player] += row['Game Score'] || 0;
 
                     Object.keys(row).forEach(key => {
@@ -2382,9 +2386,12 @@
                 const teamKey = normalizeLookupName(aggregated[player]['Team']);
                 const authoritativeGames = workbookData.gamesTotalByPlayer[teamKey + '|' + playerKey]
                     ?? workbookData.gamesTotalByPlayer[playerKey];
-                aggregated[player]['Games'] = Number.isFinite(authoritativeGames)
+                // Games Played = official roster appearances from the SDHL Games total sheet.
+                // Games = games with recorded time on ice in the player-game data.
+                aggregated[player]['Games Played'] = Number.isFinite(authoritativeGames)
                     ? authoritativeGames
                     : c;
+                aggregated[player]['Games'] = gamesWithToi[player] || 0;
                 aggregated[player]['Avg TOI'] = c > 0 ? secsToTime(totalSecs / c) : '0:00';
 
                 Object.keys(aggregated[player]).forEach(key => {
