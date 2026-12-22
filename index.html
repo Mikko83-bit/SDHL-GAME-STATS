@@ -1279,13 +1279,53 @@
             });
             const labels = chronoRows.map(r => `${r['Date']} ${r['Opponent']}`);
 
+            // Averages are calculated from the currently active (filtered) games.
+            const avgLhXg = avg(sumXg);
+            const avgOppXg = avg(sumOppXg);
+
             gdXgChartInstance = new Chart(document.getElementById('gdXgChart').getContext('2d'), {
                 type: 'line',
                 data: {
                     labels,
                     datasets: [
-                        { label: '5v5 xG (LH)', data: chronoRows.map(r => r._rawXg || 0), borderColor: '#10b981', backgroundColor: '#10b981', borderWidth: 2.2, tension: 0.15 },
-                        { label: '5v5 Opp xG', data: chronoRows.map(r => r._rawOppXg || 0), borderColor: '#ef4444', backgroundColor: '#ef4444', borderWidth: 2.2, tension: 0.15 }
+                        {
+                            label: '5v5 xG (LH)',
+                            data: chronoRows.map(r => r._rawXg || 0),
+                            borderColor: '#10b981',
+                            backgroundColor: '#10b981',
+                            borderWidth: 2.2,
+                            tension: 0.15
+                        },
+                        {
+                            label: '5v5 Opp xG',
+                            data: chronoRows.map(r => r._rawOppXg || 0),
+                            borderColor: '#ef4444',
+                            backgroundColor: '#ef4444',
+                            borderWidth: 2.2,
+                            tension: 0.15
+                        },
+                        {
+                            label: `Avg LH xG (${avgLhXg.toFixed(2)})`,
+                            data: chronoRows.map(() => avgLhXg),
+                            borderColor: '#34d399',
+                            backgroundColor: '#34d399',
+                            borderWidth: 1.8,
+                            borderDash: [7, 5],
+                            pointRadius: 0,
+                            pointHoverRadius: 0,
+                            tension: 0
+                        },
+                        {
+                            label: `Avg Opp xG (${avgOppXg.toFixed(2)})`,
+                            data: chronoRows.map(() => avgOppXg),
+                            borderColor: '#f87171',
+                            backgroundColor: '#f87171',
+                            borderWidth: 1.8,
+                            borderDash: [7, 5],
+                            pointRadius: 0,
+                            pointHoverRadius: 0,
+                            tension: 0
+                        }
                     ]
                 },
                 options: {
