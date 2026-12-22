@@ -394,34 +394,23 @@
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-3"><div class="text-[10px] font-bold uppercase text-slate-400">xGA / Game</div><div id="teamKpiXga" class="text-2xl font-black text-rose-400 mt-1">—</div></div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-3"><div class="text-[10px] font-bold uppercase text-slate-400">Net xG / Game</div><div id="teamKpiNet" class="text-2xl font-black text-white mt-1">—</div></div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-3"><div class="text-[10px] font-bold uppercase text-slate-400">SOG Differential</div><div id="teamKpiSogDiff" class="text-2xl font-black text-amber-400 mt-1">—</div></div>
-                <div class="bg-slate-900 border border-slate-800 rounded-lg p-3"><div class="text-[10px] font-bold uppercase text-slate-400">xG / Shot</div><div id="teamKpiXgShot" class="text-2xl font-black text-sky-400 mt-1">—</div></div>
             </div>
 
             <div class="grid grid-cols-1 xl:grid-cols-2 gap-5">
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-1">Game Profile: Luleå xGF vs Opponent xGA</h3>
-                    <p class="text-[11px] text-slate-400 mb-3">One dot per game. Dashed lines show Luleå's season averages.</p>
-                    <div class="relative h-80"><canvas id="teamProfileChart"></canvas></div>
-                </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-1">5-Game Rolling Performance</h3>
-                    <p class="text-[11px] text-slate-400 mb-3">Game-by-game xGF/xGA and rolling five-game averages.</p>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-1">5-Game Rolling xG Performance</h3>
+                    <p class="text-[11px] text-slate-400 mb-3">Luleå xGF and opponent xGA per game, with five-game rolling averages.</p>
                     <div class="relative h-80"><canvas id="teamTrendChart"></canvas></div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
                     <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-1">5v5 Net xG by Game</h3>
-                    <p class="text-[11px] text-slate-400 mb-3">Positive values mean Luleå created more xG than the opponent.</p>
+                    <p class="text-[11px] text-slate-400 mb-3">Each game includes the final score. Green = positive Net xG; red = negative Net xG.</p>
                     <div class="relative h-80"><canvas id="teamNetChart"></canvas></div>
                 </div>
-                <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-1">Shot Quality: xG per Shot</h3>
-                    <p class="text-[11px] text-slate-400 mb-3">Luleå and opponent shot quality in each 5v5 game.</p>
-                    <div class="relative h-80"><canvas id="teamShotQualityChart"></canvas></div>
-                </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg xl:col-span-2">
-                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-1">Shots on Goal: Luleå vs Opponent</h3>
-                    <p class="text-[11px] text-slate-400 mb-3">Game-by-game 5v5 shots on goal.</p>
-                    <div class="relative h-72"><canvas id="teamSogChart"></canvas></div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-1">5-Game Rolling Shots on Goal</h3>
+                    <p class="text-[11px] text-slate-400 mb-3">Luleå and opponent 5v5 shots on goal per game, with five-game rolling averages.</p>
+                    <div class="relative h-80"><canvas id="teamSogChart"></canvas></div>
                 </div>
             </div>
         </div>
@@ -4012,7 +4001,7 @@
         }
 
         function renderTeamCharts(sortCol = null) {
-            [teamProfileChartInstance, teamTrendChartInstance, teamNetChartInstance, teamShotQualityChartInstance, teamSogChartInstance]
+            [teamTrendChartInstance, teamNetChartInstance, teamSogChartInstance]
                 .forEach(chart => { if (chart) chart.destroy(); });
             teamProfileChartInstance = null;
             teamTrendChartInstance = null;
@@ -4036,12 +4025,13 @@
             const net = rows.map(r => Number(r._rawNetXg) || ((Number(r._rawXg) || 0) - (Number(r._rawOppXg) || 0)));
             const sogFor = rows.map(r => Number(r._rawSog) || 0);
             const sogAgainst = rows.map(r => Number(r._rawOppSog) || 0);
-            const xgShotFor = rows.map(r => Number(r._rawLhXgPerShot) || 0);
-            const xgShotAgainst = rows.map(r => Number(r._rawOppXgPerShot) || 0);
             const labels = rows.map(r => `${r['Date'] || ''} ${r['Opponent'] || ''}`.trim());
+            const netLabels = rows.map(r => [
+                `${r['Date'] || ''} ${r['Opponent'] || ''}`.trim(),
+                `Score: ${r['Score'] || 'N/A'}`
+            ]);
             const meanXgf = avg(xgf), meanXga = avg(xga), meanNet = avg(net);
             const meanSogDiff = avg(sogFor.map((v, i) => v - sogAgainst[i]));
-            const meanXgShot = avg(xgShotFor);
 
             const setText = (id, value) => {
                 const el = document.getElementById(id);
@@ -4052,7 +4042,6 @@
             setText('teamKpiXga', meanXga.toFixed(2));
             setText('teamKpiNet', `${meanNet >= 0 ? '+' : ''}${meanNet.toFixed(2)}`);
             setText('teamKpiSogDiff', `${meanSogDiff >= 0 ? '+' : ''}${meanSogDiff.toFixed(1)}`);
-            setText('teamKpiXgShot', meanXgShot.toFixed(3));
 
             const baseOptions = {
                 responsive: true,
@@ -4078,27 +4067,6 @@
                 return gf > ga ? '#10b981' : (gf < ga ? '#ef4444' : '#f59e0b');
             });
 
-            // 1) Match profile scatter: xGF on X, xGA on Y; dashed lines are Luleå's own season averages.
-            teamProfileChartInstance = makeChart('teamProfileChart', {
-                type: 'scatter',
-                data: { datasets: [
-                    { label: 'Game (win / loss / tie)', data: rows.map((r, i) => ({ x: xgf[i], y: xga[i], opponent: r['Opponent'], date: r['Date'], score: r['Score'] })), backgroundColor: pointColors, pointRadius: 6, pointHoverRadius: 8 },
-                    { type: 'line', label: `Luleå avg xGF (${meanXgf.toFixed(2)})`, data: [{ x: meanXgf, y: 0 }, { x: meanXgf, y: Math.max(1, ...xga, meanXga) * 1.08 }], borderColor: '#34d399', borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0 },
-                    { type: 'line', label: `Luleå avg xGA (${meanXga.toFixed(2)})`, data: [{ x: 0, y: meanXga }, { x: Math.max(1, ...xgf, meanXgf) * 1.08, y: meanXga }], borderColor: '#fb7185', borderDash: [6, 5], borderWidth: 1.5, pointRadius: 0 }
-                ]},
-                options: {
-                    ...baseOptions,
-                    scales: {
-                        x: { type: 'linear', title: { display: true, text: 'Luleå 5v5 xGF', color: '#cbd5e1' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' }, min: 0 },
-                        y: { title: { display: true, text: 'Opponent 5v5 xGA', color: '#cbd5e1' }, ticks: { color: '#94a3b8' }, grid: { color: '#1e293b' }, min: 0 }
-                    },
-                    plugins: { ...baseOptions.plugins, tooltip: { callbacks: { label: ctx => {
-                        const p = ctx.raw;
-                        return p.opponent ? `${p.date} ${p.opponent} (${p.score || 'score n/a'}): xGF ${p.x.toFixed(2)} · xGA ${p.y.toFixed(2)}` : `${ctx.dataset.label}`;
-                    } } } }
-                }
-            });
-
             // 2) Actual game values plus five-game rolling averages.
             teamTrendChartInstance = makeChart('teamTrendChart', {
                 type: 'line',
@@ -4113,30 +4081,34 @@
             // 3) Net xG per game, with Luleå season average as a reference line.
             teamNetChartInstance = makeChart('teamNetChart', {
                 type: 'bar',
-                data: { labels, datasets: [
+                data: { labels: netLabels, datasets: [
                     { type: 'bar', label: '5v5 Net xG', data: net, backgroundColor: net.map(v => v >= 0 ? '#10b981' : '#ef4444'), order: 2 },
                     { type: 'line', label: `Season avg (${meanNet >= 0 ? '+' : ''}${meanNet.toFixed(2)})`, data: rows.map(() => meanNet), borderColor: '#e2e8f0', borderDash: [7, 5], borderWidth: 2, pointRadius: 0, order: 1 }
-                ]}, options: baseOptions
+                ]},
+                options: {
+                    ...baseOptions,
+                    plugins: { ...baseOptions.plugins, tooltip: { callbacks: {
+                        title: items => {
+                            const r = rows[items[0].dataIndex];
+                            return `${r['Date'] || ''} · ${r['Opponent'] || 'Opponent'} · Final score: ${r['Score'] || 'N/A'}`;
+                        },
+                        label: ctx => ctx.dataset.type === 'line' ? ctx.dataset.label : `Net xG: ${Number(ctx.raw).toFixed(2)}`
+                    } } }
+                }
             });
 
-            // 4) Shot quality: xG per shot for Luleå and the opponent.
-            teamShotQualityChartInstance = makeChart('teamShotQualityChart', {
-                type: 'line', data: { labels, datasets: [
-                    { label: 'Luleå xG / shot', data: xgShotFor, borderColor: '#38bdf8', backgroundColor: '#38bdf8', borderWidth: 2, tension: .15 },
-                    { label: 'Opponent xG / shot', data: xgShotAgainst, borderColor: '#f97316', backgroundColor: '#f97316', borderWidth: 2, tension: .15 }
-                ]}, options: { ...baseOptions, scales: { ...baseOptions.scales, y: { ...baseOptions.scales.y, beginAtZero: true, title: { display: true, text: 'Expected goals per shot', color: '#cbd5e1' } } } }
-            });
-
-            // 5) Shots on goal for and against.
+            // 4) Shots on goal: game values plus five-game rolling averages.
             teamSogChartInstance = makeChart('teamSogChart', {
                 type: 'line', data: { labels, datasets: [
-                    { label: 'Luleå 5v5 SOG', data: sogFor, borderColor: '#f59e0b', backgroundColor: '#f59e0b', borderWidth: 2, tension: .15 },
-                    { label: 'Opponent 5v5 SOG', data: sogAgainst, borderColor: '#a78bfa', backgroundColor: '#a78bfa', borderWidth: 2, tension: .15 }
-                ]}, options: baseOptions
+                    { label: 'Luleå 5v5 SOG / game', data: sogFor, borderColor: 'rgba(245,158,11,.42)', backgroundColor: 'rgba(245,158,11,.10)', borderWidth: 1.2, pointRadius: 2, tension: .15 },
+                    { label: 'Opponent 5v5 SOG / game', data: sogAgainst, borderColor: 'rgba(167,139,250,.42)', backgroundColor: 'rgba(167,139,250,.10)', borderWidth: 1.2, pointRadius: 2, tension: .15 },
+                    { label: 'Luleå SOG · 5-game avg', data: rolling(sogFor), borderColor: '#f59e0b', borderWidth: 2.8, pointRadius: 0, spanGaps: false, tension: .2 },
+                    { label: 'Opponent SOG · 5-game avg', data: rolling(sogAgainst), borderColor: '#a78bfa', borderWidth: 2.8, pointRadius: 0, spanGaps: false, tension: .2 }
+                ]}, options: { ...baseOptions, scales: { ...baseOptions.scales, y: { ...baseOptions.scales.y, beginAtZero: true, title: { display: true, text: '5v5 shots on goal', color: '#cbd5e1' } } } }
             });
 
             if (!n) {
-                ['teamKpiGames','teamKpiXgf','teamKpiXga','teamKpiNet','teamKpiSogDiff','teamKpiXgShot'].forEach(id => setText(id, '—'));
+                ['teamKpiGames','teamKpiXgf','teamKpiXga','teamKpiNet','teamKpiSogDiff'].forEach(id => setText(id, '—'));
             }
         }
 
