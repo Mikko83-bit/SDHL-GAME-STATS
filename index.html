@@ -442,21 +442,25 @@
                         <p class="text-xs text-slate-400 mt-1">Power-play production</p>
                     </div>
                     <div class="flex flex-wrap gap-2 items-end">
-                        <div><label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Team</label><select id="ppTeamFilter" class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2"><option value="all">All teams</option></select></div>
+                        <div><label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Team</label><select id="ppTeamFilter" multiple size="3" title="Valitse yksi tai useampi joukkue (Ctrl/Cmd + klikkaus)" class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2 min-w-[150px]"><option value="all">All teams</option></select><span class="block text-[9px] text-slate-500 mt-1">Ctrl/Cmd + click: multiple teams</span></div>
                         <div><label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Search player</label><input id="ppSearch" placeholder="Player name..." class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2"></div>
                     </div>
                 </div>
-                <div id="ppKpis" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-3 mb-5"></div>
-                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                <div id="ppKpis" class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-5"></div>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4 mb-4">
                     <div class="bg-slate-950 border border-slate-800 rounded-lg p-4"><h3 class="text-xs font-bold uppercase text-slate-300 mb-3">PP Goals vs Expected Goals</h3><div class="relative h-80"><canvas id="ppChartSuccess"></canvas></div></div>
                     <div class="bg-slate-950 border border-slate-800 rounded-lg p-4"><h3 class="text-xs font-bold uppercase text-slate-300 mb-3">Top PP Point Producers</h3><div class="relative h-80"><canvas id="ppChartPer60"></canvas></div></div>
+                </div>
+                <div class="bg-slate-950 border border-slate-800 rounded-lg p-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-3"><div><h3 class="text-xs font-bold uppercase text-slate-300">Team comparison</h3><p class="text-[10px] text-slate-500 mt-1">Vertaa valittuja joukkueita valitulla ylivoimatilastolla.</p></div><div><label for="ppCompareMetric" class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Statistic</label><select id="ppCompareMetric" class="bg-slate-900 border border-slate-700 text-xs text-white rounded px-3 py-2"><option value="Goals">PP Goals</option><option value="xG">PP xG</option><option value="shooting">PP Shooting %</option><option value="Assists">PP Assists</option><option value="Points">PP Points</option><option value="Shots">PP Shots</option><option value="toi">PP TOI</option></select></div></div>
+                    <div class="relative h-80"><canvas id="ppChartTeamCompare"></canvas></div>
                 </div>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-lg shadow-xl overflow-hidden">
                 <div class="px-4 py-3 border-b border-slate-800"><h3 class="text-xs font-bold uppercase text-red-400">Player Power Play Overview</h3><p class="text-[10px] text-slate-500 mt-1">Click any column heading to sort. Click again to reverse the order.</p></div>
                 <div class="overflow-x-auto max-h-[650px] custom-scrollbar"><table class="w-full text-left text-xs whitespace-nowrap"><thead id="ppTableHead" class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0"></thead><tbody id="ppTableBody" class="divide-y divide-slate-800/60"></tbody></table></div>
             </div>
-            <p class="text-[10px] text-slate-500">Huomio: PP TOI on pelaajien yhteenlaskettua ylivoimapeliaikaa (player-minutes), ei joukkueen kellonaikaa. PP Goals, xG, assists, points ja shots ovat pelaajien henkilökohtaisia ylivoimatilastoja.</p>
+            <p class="text-[10px] text-slate-500">Huomio: PP Goals, xG ja shooting % perustuvat SDHL powerplay -välilehden ylivoimatilastoihin. Team comparison kokoaa valittujen joukkueiden pelaajarivit yhteen.</p>
         </section>
 
         <!-- Standard Table Container -->
@@ -659,6 +663,7 @@
         let ppSortAsc = false;
         let ppChartSuccessInstance = null;
         let ppChartPer60Instance = null;
+        let ppChartTeamCompareInstance = null;
         let currentFilteredData = [];
         let currentSortColumn = null;
         let isAscending = false;
@@ -2111,7 +2116,7 @@
         window.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('minFaceoffsFilter').addEventListener('change', renderCurrentView);
             document.getElementById('venueFilter').addEventListener('change', renderCurrentView);
-            ['ppTeamFilter','ppSearch'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener(id === 'ppSearch' ? 'input' : 'change', renderPowerPlayView); });
+            ['ppTeamFilter','ppSearch','ppCompareMetric'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener(id === 'ppSearch' ? 'input' : 'change', renderPowerPlayView); });
 
             try {
                 const response = await fetch(encodeURI('Sdhl Game score 2026-2027.xlsx'));
@@ -2678,17 +2683,18 @@
         function populatePowerPlayTeamFilter() {
             const el = document.getElementById('ppTeamFilter');
             if (!el) return;
-            const current = el.value || 'all';
+            const current = [...el.selectedOptions].map(o => o.value);
             const teams = [...new Set((workbookData.powerplayRaw || []).map(r => r.Team).filter(Boolean))].sort();
-            el.innerHTML = '<option value="all">All teams</option>' + teams.map(t => `<option value="${String(t).replace(/"/g, '&quot;')}">${t}</option>`).join('');
-            el.value = teams.includes(current) ? current : 'all';
+            el.innerHTML = teams.map(t => `<option value="${String(t).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">${t}</option>`).join('');
+            if (current.length) [...el.options].forEach(o => o.selected = current.includes(o.value));
+            if (![...el.selectedOptions].length) [...el.options].forEach(o => o.selected = true);
         }
 
         function getPowerPlayFilteredRows() {
-            const team = document.getElementById('ppTeamFilter')?.value || 'all';
+            const selected = [...(document.getElementById('ppTeamFilter')?.selectedOptions || [])].map(o => o.value);
             const search = String(document.getElementById('ppSearch')?.value || '').trim().toLowerCase();
             return (workbookData.powerplayRaw || []).filter(r => {
-                if (team !== 'all' && String(r.Team) !== team) return false;
+                if (selected.length && !selected.includes(String(r.Team))) return false;
                 if (search && !String(r.Player || '').toLowerCase().includes(search)) return false;
                 return true;
             });
@@ -2719,6 +2725,7 @@
                 document.getElementById('ppTableBody').innerHTML = '<tr><td class="p-6 text-center text-slate-400">No SDHL powerplay data found. Check that the workbook includes the worksheet named “SDHL powerplay”.</td></tr>';
                 if (ppChartSuccessInstance) { ppChartSuccessInstance.destroy(); ppChartSuccessInstance = null; }
                 if (ppChartPer60Instance) { ppChartPer60Instance.destroy(); ppChartPer60Instance = null; }
+                if (ppChartTeamCompareInstance) { ppChartTeamCompareInstance.destroy(); ppChartTeamCompareInstance = null; }
                 return;
             }
             populatePowerPlayTeamFilter();
@@ -2732,11 +2739,8 @@
             const shots = sum(['Shots']);
             const shooting = shots > 0 ? goals / shots * 100 : 0;
             host.innerHTML = [
-                ppMetricCard('PP TOI', ppFormatTime(toiSeconds), 'Combined player-minutes'),
-                ppMetricCard('PP Goals', goals.toLocaleString(), 'Individual player goals'),
-                ppMetricCard('PP xG', xg.toFixed(1), 'Expected goals'),
-                ppMetricCard('PP Assists', assists.toLocaleString(), 'First + second assists'),
-                ppMetricCard('PP Points', points.toLocaleString(), 'Goals + assists'),
+                ppMetricCard('PP Goals', goals.toLocaleString(), 'Individual power-play goals'),
+                ppMetricCard('PP xG', xg.toFixed(1), 'Expected goals from power-play shots'),
                 ppMetricCard('PP Shooting %', `${shooting.toFixed(1)}%`, `${shots.toLocaleString()} shots`)
             ].join('');
 
@@ -2800,6 +2804,28 @@
                 type:'bar',
                 data:{labels:pointRows.map(r=>r.Player),datasets:[{label:'PP Points',data:pointRows.map(r=>ppGetNumber(r,['Points'])),backgroundColor:'#38bdf8',borderRadius:3}]},
                 options:{...commonOptions,plugins:{legend:{display:false}}}
+            });
+            const metric = document.getElementById('ppCompareMetric')?.value || 'Goals';
+            const metricLabels = {Goals:'PP Goals',xG:'PP xG',shooting:'PP Shooting %',Assists:'PP Assists',Points:'PP Points',Shots:'PP Shots',toi:'PP TOI (player-minutes)'};
+            const metricValue = r => {
+                if (metric === 'shooting') { const sh=ppGetNumber(r,['Shots']); return sh>0 ? ppGetNumber(r,['Goals'])/sh*100 : 0; }
+                if (metric === 'toi') return timeToSecs(r['Time on ice'])/60;
+                return ppGetNumber(r, metric === 'xG' ? ['xG (Expected goals)','xG','Expected goals'] : [metric]);
+            };
+            const selectedTeamValues = [...(document.getElementById('ppTeamFilter')?.selectedOptions || [])].map(o => o.value);
+            const teamComparisonRows = (workbookData.powerplayRaw || []).filter(r => !selectedTeamValues.length || selectedTeamValues.includes(String(r.Team)));
+            const teamMap = new Map();
+            teamComparisonRows.forEach(r => { const team=String(r.Team||'Unknown'); if(!teamMap.has(team)) teamMap.set(team,[]); teamMap.get(team).push(r); });
+            const teamEntries = [...teamMap.entries()].map(([team,rs]) => {
+                let value;
+                if(metric==='shooting') { const sh=rs.reduce((a,r)=>a+ppGetNumber(r,['Shots']),0); value=sh>0?rs.reduce((a,r)=>a+ppGetNumber(r,['Goals']),0)/sh*100:0; }
+                else value=rs.reduce((a,r)=>a+metricValue(r),0);
+                return {team,value};
+            }).sort((a,b)=>b.value-a.value);
+            if (ppChartTeamCompareInstance) ppChartTeamCompareInstance.destroy();
+            ppChartTeamCompareInstance = new Chart(document.getElementById('ppChartTeamCompare'), {
+                type:'bar', data:{labels:teamEntries.map(x=>x.team),datasets:[{label:metricLabels[metric],data:teamEntries.map(x=>Number(x.value.toFixed(2))),backgroundColor:'#a78bfa',borderRadius:3}]},
+                options:{...commonOptions,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>`${metricLabels[metric]}: ${metric==='shooting'?ctx.raw.toFixed(1)+'%':ctx.raw.toFixed(2)}`}}}}
             });
         }
 
