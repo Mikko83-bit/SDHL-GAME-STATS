@@ -83,6 +83,7 @@
             <button onclick="switchTab('teams')" id="tabTeams" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Team Stats</button>
             <button onclick="switchTab('lines')" id="tabLines" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Forward Lines</button>
             <button onclick="switchTab('chances')" id="tabChances" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Scoring Chances</button>
+            <button onclick="switchTab('powerplay')" id="tabPowerplay" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Power Play</button>
             <button onclick="switchTab('trends')" id="tabTrends" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Trends & Averages</button>
         </div>
     </header>
@@ -432,6 +433,33 @@
             </div>
         </div>
 
+        <!-- Power Play Analytics -->
+        <section id="powerplaySection" class="space-y-6 mb-8" style="display:none;">
+            <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 shadow-xl">
+                <div class="flex flex-wrap justify-between items-end gap-3 mb-4">
+                    <div>
+                        <h2 class="text-sm font-black uppercase tracking-wider text-red-400">Power Play Analytics</h2>
+                        <p class="text-xs text-slate-400 mt-1">Player-level power-play data from the SDHL powerplay worksheet.</p>
+                    </div>
+                    <div class="flex flex-wrap gap-2 items-end">
+                        <div><label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Team</label><select id="ppTeamFilter" class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2"><option value="all">All teams</option></select></div>
+                        <div><label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Minimum PP opportunities</label><select id="ppMinOppFilter" class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2"><option value="0">All</option><option value="10">10+</option><option value="25">25+</option><option value="50">50+</option></select></div>
+                        <div><label class="block text-[10px] uppercase font-bold text-slate-400 mb-1">Search player</label><input id="ppSearch" placeholder="Player name..." class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2"></div>
+                    </div>
+                </div>
+                <div id="ppKpis" class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-5"></div>
+                <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-4"><h3 class="text-xs font-bold uppercase text-slate-300 mb-3">Successful Power Plays (PP+)</h3><div class="relative h-80"><canvas id="ppChartSuccess"></canvas></div></div>
+                    <div class="bg-slate-950 border border-slate-800 rounded-lg p-4"><h3 class="text-xs font-bold uppercase text-slate-300 mb-3">PP+ per 60 minutes</h3><div class="relative h-80"><canvas id="ppChartPer60"></canvas></div></div>
+                </div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 rounded-lg shadow-xl overflow-hidden">
+                <div class="px-4 py-3 border-b border-slate-800"><h3 class="text-xs font-bold uppercase text-red-400">Player Power Play Ranking</h3><p class="text-[10px] text-slate-500 mt-1">Click a column heading to sort. PP Success % = Successful Power Play / Power Play opportunities.</p></div>
+                <div class="overflow-x-auto max-h-[650px] custom-scrollbar"><table class="w-full text-left text-xs whitespace-nowrap"><thead id="ppTableHead" class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0"></thead><tbody id="ppTableBody" class="divide-y divide-slate-800/60"></tbody></table></div>
+            </div>
+            <p class="text-[10px] text-slate-500">Interpretation: PP+ counts the occasions when the player was on the ice for a power-play goal. The same team goal can count for several players. Therefore PP Success % is an on-ice association rate, not an individual shooting or scoring percentage.</p>
+        </section>
+
         <!-- Standard Table Container -->
         <div id="tableSection" class="bg-slate-900 border border-slate-800 rounded-lg shadow-xl overflow-hidden mb-8">
             <div class="bg-slate-900 px-4 py-3 border-b border-slate-800 flex justify-between items-center">
@@ -623,10 +651,15 @@
             gameDataProcessed: [],
             chancesPlayersRaw: [],
             chancesPlayersAggregated: [],
-            chancesTeamRaw: []
+            chancesTeamRaw: [],
+            powerplayRaw: []
         };
         let currentTab = 'players';
         let chancesSub = 'players';
+        let ppSortKey = 'PP+';
+        let ppSortAsc = false;
+        let ppChartSuccessInstance = null;
+        let ppChartPer60Instance = null;
         let currentFilteredData = [];
         let currentSortColumn = null;
         let isAscending = false;
@@ -2079,6 +2112,7 @@
         window.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('minFaceoffsFilter').addEventListener('change', renderCurrentView);
             document.getElementById('venueFilter').addEventListener('change', renderCurrentView);
+            ['ppTeamFilter','ppMinOppFilter','ppSearch'].forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener(id === 'ppSearch' ? 'input' : 'change', renderPowerPlayView); });
 
             try {
                 const response = await fetch(encodeURI('Sdhl Game score 2026-2027.xlsx'));
@@ -2196,6 +2230,28 @@
                 workbookData.gameDataProcessed = buildGameDataRows(rawGd);
             }
             
+            const ppSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'sdhl powerplay');
+            if (ppSheetName) {
+                const ppRows = XLSX.utils.sheet_to_json(workbook.Sheets[ppSheetName], { defval: '-' });
+                workbookData.powerplayRaw = ppRows.map(row => {
+                    const r = { ...row };
+                    if (r['Team']) r['Team'] = normalizeTeamName(r['Team']);
+                    const ppOpp = parseNum(r['Power play']);
+                    const ppSuccess = parseNum(r['Successful power play']);
+                    const ppToiSeconds = timeToSecs(r['Time on ice']);
+                    r['PP Opportunities'] = ppOpp;
+                    r['PP+'] = ppSuccess;
+                    r['PP Success %'] = ppOpp > 0 ? Number((ppSuccess / ppOpp * 100).toFixed(1)) : 0;
+                    r['PP TOI (min)'] = Number((ppToiSeconds / 60).toFixed(2));
+                    r['PP+ / 60'] = ppToiSeconds > 0 ? Number((ppSuccess / (ppToiSeconds / 3600)).toFixed(2)) : 0;
+                    r['PP TOI / Opportunity (min)'] = ppOpp > 0 ? Number((ppToiSeconds / 60 / ppOpp).toFixed(2)) : 0;
+                    return r;
+                }).filter(r => r['Player'] && r['Player'] !== '-');
+            } else {
+                workbookData.powerplayRaw = [];
+            }
+
+            populatePowerPlayTeamFilter();
             populateGameFilter();
             populateTeamFilter();
             buildAggregatedPlayers();
@@ -2556,7 +2612,7 @@
         function switchTab(tabName) {
             currentTab = tabName;
             
-            const tabs = ['players', 'goalies', 'games', 'gamedata', 'compare', 'faceoffs', 'teams', 'lines', 'chances', 'trends'];
+            const tabs = ['players', 'goalies', 'games', 'gamedata', 'compare', 'faceoffs', 'teams', 'lines', 'chances', 'trends', 'powerplay'];
             tabs.forEach(t => {
                 const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
                 if (btn) {
@@ -2567,14 +2623,15 @@
             document.getElementById('gameDataSection').style.display = (tabName === 'gamedata') ? 'block' : 'none';
             document.getElementById('venueFilterContainer').style.display = (tabName === 'gamedata') ? 'block' : 'none';
             document.getElementById('gamesSection').style.display = (tabName === 'games') ? 'block' : 'none';
-            document.getElementById('tableSection').style.display = (tabName === 'games' || tabName === 'compare' || tabName === 'trends') ? 'none' : 'block';
+            document.getElementById('tableSection').style.display = (tabName === 'games' || tabName === 'compare' || tabName === 'trends' || tabName === 'powerplay') ? 'none' : 'block';
             document.getElementById('comparisonSection').style.display = (tabName === 'compare') ? 'block' : 'none';
             document.getElementById('trendsSection').style.display = (tabName === 'trends') ? 'block' : 'none';
+            document.getElementById('powerplaySection').style.display = (tabName === 'powerplay') ? 'block' : 'none';
             document.getElementById('chancesFiltersBar').style.display = (tabName === 'chances') ? 'grid' : 'none';
             document.getElementById('chancesABSummaryBar').style.display = (tabName === 'chances' && chancesSub === 'team') ? 'grid' : 'none';
 
             document.getElementById('gameFilterContainer').style.display = (tabName === 'players') ? 'block' : 'none';
-            document.getElementById('teamFilterContainer').style.display = (tabName === 'compare' || tabName === 'chances' || tabName === 'trends' || tabName === 'gamedata') ? 'none' : 'block';
+            document.getElementById('teamFilterContainer').style.display = (tabName === 'compare' || tabName === 'chances' || tabName === 'trends' || tabName === 'gamedata' || tabName === 'powerplay') ? 'none' : 'block';
             document.getElementById('birthYearFilterContainer').style.display = (tabName === 'players') ? 'block' : 'none';
             document.getElementById('faceoffsLeadersSection').style.display = (tabName === 'faceoffs') ? 'block' : 'none';
             
@@ -2617,6 +2674,80 @@
             document.getElementById('sumChanceAgainstA').innerText = agA;
             document.getElementById('sumChanceAgainstB').innerText = agB;
             document.getElementById('abAgainstTotalBadge').innerText = `Total: ${agA + agB}`;
+        }
+
+        function populatePowerPlayTeamFilter() {
+            const el = document.getElementById('ppTeamFilter');
+            if (!el) return;
+            const current = el.value || 'all';
+            const teams = [...new Set((workbookData.powerplayRaw || []).map(r => r.Team).filter(Boolean))].sort();
+            el.innerHTML = '<option value="all">All teams</option>' + teams.map(t => `<option value="${String(t).replace(/"/g, '&quot;')}">${t}</option>`).join('');
+            el.value = teams.includes(current) ? current : 'all';
+        }
+
+        function getPowerPlayFilteredRows() {
+            const team = document.getElementById('ppTeamFilter')?.value || 'all';
+            const minOpp = Number(document.getElementById('ppMinOppFilter')?.value || 0);
+            const search = String(document.getElementById('ppSearch')?.value || '').trim().toLowerCase();
+            return (workbookData.powerplayRaw || []).filter(r => {
+                if (team !== 'all' && String(r.Team) !== team) return false;
+                if (parseNum(r['PP Opportunities']) < minOpp) return false;
+                if (search && !String(r.Player || '').toLowerCase().includes(search)) return false;
+                return true;
+            });
+        }
+
+        function ppMetricCard(label, value, note='') {
+            return `<div class="bg-slate-950 border border-slate-800 rounded-lg p-3"><div class="text-[10px] uppercase font-bold text-slate-500">${label}</div><div class="text-2xl font-black text-white mt-1">${value}</div><div class="text-[10px] text-slate-500 mt-1">${note}</div></div>`;
+        }
+
+        function renderPowerPlayView() {
+            if (!workbookData.powerplayRaw || workbookData.powerplayRaw.length === 0) {
+                document.getElementById('ppKpis').innerHTML = ppMetricCard('Power Play worksheet','Not loaded','Upload the main workbook containing SDHL powerplay.');
+                document.getElementById('ppTableHead').innerHTML = '';
+                document.getElementById('ppTableBody').innerHTML = '<tr><td class="p-6 text-center text-slate-400">No SDHL powerplay data found. Check that the workbook includes the worksheet named “SDHL powerplay”.</td></tr>';
+                return;
+            }
+            populatePowerPlayTeamFilter();
+            const rows = getPowerPlayFilteredRows();
+            const sum = key => rows.reduce((a,r) => a + parseNum(r[key]), 0);
+            const toiSecs = rows.reduce((a,r) => a + timeToSecs(r['Time on ice']), 0);
+            const totalOpp = sum('PP Opportunities');
+            const totalSuccess = sum('PP+');
+            const weightedRate = totalOpp > 0 ? totalSuccess / totalOpp * 100 : 0;
+            document.getElementById('ppKpis').innerHTML = [
+                ppMetricCard('Players', rows.length, 'Filtered player rows'),
+                ppMetricCard('PP Opportunities', totalOpp.toLocaleString(), 'Player opportunity counts'),
+                ppMetricCard('PP+ on-ice events', totalSuccess.toLocaleString(), 'Player counts; overlapping goals'),
+                ppMetricCard('PP Success %', weightedRate.toFixed(1)+'%', 'PP+ / opportunities')
+            ].join('');
+
+            const sorted = [...rows].sort((a,b) => {
+                const av = ['Player','Team','Position'].includes(ppSortKey) ? String(a[ppSortKey]||'') : parseNum(a[ppSortKey]);
+                const bv = ['Player','Team','Position'].includes(ppSortKey) ? String(b[ppSortKey]||'') : parseNum(b[ppSortKey]);
+                return (av > bv ? 1 : av < bv ? -1 : 0) * (ppSortAsc ? 1 : -1);
+            });
+            const cols = ['Shirt number','Player','Team','Position','Games played','Time on ice','PP Opportunities','PP+','PP Success %','PP+ / 60','PP TOI / Opportunity (min)','Goals','xG (Expected goals)','First assist','Second assist','Assists','Points','Shots','Shots on goal','Blocked shots','Missed shots'];
+            document.getElementById('ppTableHead').innerHTML = '<tr>'+cols.map(c=>`<th class="px-3 py-2 cursor-pointer hover:text-white" onclick="sortPowerPlayTable('${c.replace(/'/g,"\'")}')">${c} ${ppSortKey===c?(ppSortAsc?'▲':'▼'):''}</th>`).join('')+'</tr>';
+            document.getElementById('ppTableBody').innerHTML = sorted.map(r=>'<tr class="hover:bg-slate-800/60">'+cols.map(c=>{
+                let v = r[c] ?? '-';
+                if (typeof v === 'number' && !Number.isInteger(v)) v = v.toFixed(2);
+                if (c === 'PP Success %') v = `${parseNum(v).toFixed(1)}%`;
+                return `<td class="px-3 py-2 ${c==='Player'?'text-red-400 font-bold':''}">${v}</td>`;
+            }).join('')+'</tr>').join('') || '<tr><td colspan="21" class="p-6 text-center text-slate-400">No players match the selected filters.</td></tr>';
+
+            const chartRows = [...rows].sort((a,b)=>parseNum(b['PP+'])-parseNum(a['PP+'])).slice(0,12);
+            const per60Rows = [...rows].sort((a,b)=>parseNum(b['PP+ / 60'])-parseNum(a['PP+ / 60'])).slice(0,12);
+            const chartOpts = { responsive:true, maintainAspectRatio:false, indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{beginAtZero:true,grid:{color:'rgba(148,163,184,.12)'},ticks:{color:'#cbd5e1'}},y:{grid:{display:false},ticks:{color:'#cbd5e1',font:{size:10}}}}};
+            if (ppChartSuccessInstance) ppChartSuccessInstance.destroy();
+            if (ppChartPer60Instance) ppChartPer60Instance.destroy();
+            ppChartSuccessInstance = new Chart(document.getElementById('ppChartSuccess'), {type:'bar',data:{labels:chartRows.map(r=>r.Player),datasets:[{data:chartRows.map(r=>parseNum(r['PP+'])),backgroundColor:'#dc2626',borderRadius:3}]},options:chartOpts});
+            ppChartPer60Instance = new Chart(document.getElementById('ppChartPer60'), {type:'bar',data:{labels:per60Rows.map(r=>r.Player),datasets:[{data:per60Rows.map(r=>parseNum(r['PP+ / 60'])),backgroundColor:'#38bdf8',borderRadius:3}]},options:{...chartOpts,scales:{...chartOpts.scales,x:{...chartOpts.scales.x,title:{display:true,text:'PP+ per 60 PP minutes',color:'#94a3b8'}}}}});
+        }
+
+        function sortPowerPlayTable(key) {
+            if (ppSortKey === key) ppSortAsc = !ppSortAsc; else { ppSortKey = key; ppSortAsc = key === 'Player' || key === 'Team'; }
+            renderPowerPlayView();
         }
 
         function renderCurrentView() {
@@ -2677,6 +2808,8 @@
                 }
                 currentFilteredData = data;
                 renderTable();
+            } else if (currentTab === 'powerplay') {
+                renderPowerPlayView();
             } else if (currentTab === 'chances') {
                 buildChancesData();
                 if (chancesSub === 'players') {
