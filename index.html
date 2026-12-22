@@ -409,7 +409,23 @@
                 </div>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                <h3 id="chanceChart2Title" class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Filtered Metric Result</h3>
+                <div class="flex flex-wrap items-start justify-between gap-3 mb-3">
+                    <h3 id="chanceChart2Title" class="text-xs font-bold uppercase tracking-wider text-red-400">5v5 Net Score by Game</h3>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <label for="chanceNetScoreRange" class="text-[10px] text-slate-400 uppercase font-bold">Period</label>
+                        <select id="chanceNetScoreRange" class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-2 py-1" onchange="renderChancesPlayerChartsFromControls()">
+                            <option value="season">Full Season</option>
+                            <option value="last10">Last 10 Games</option>
+                            <option value="last5">Last 5 Games</option>
+                            <option value="selected">Selected Games</option>
+                        </select>
+                    </div>
+                </div>
+                <div id="chanceNetScoreGamePickerWrap" class="mb-3" style="display:none;">
+                    <label for="chanceNetScoreGames" class="block text-[10px] text-slate-400 uppercase font-bold mb-1">Select games (Ctrl/Cmd for multiple)</label>
+                    <select id="chanceNetScoreGames" multiple size="3" class="w-full bg-slate-950 border border-slate-700 text-xs text-white rounded p-1.5" onchange="renderChancesPlayerChartsFromControls()"></select>
+                </div>
+                <div id="chanceNetScoreAverage" class="text-[11px] text-slate-300 mb-2"></div>
                 <div class="relative h-80">
                     <canvas id="chanceChart2"></canvas>
                 </div>
@@ -4005,57 +4021,56 @@
             });
         }
 
+        function renderChancesPlayerChartsFromControls() {
+            const rangeEl = document.getElementById('chanceNetScoreRange');
+            const pickerWrap = document.getElementById('chanceNetScoreGamePickerWrap');
+            const isCustom = rangeEl && rangeEl.value === 'selected';
+            if (pickerWrap) pickerWrap.style.display = isCustom ? 'block' : 'none';
+            const selectedPlayers = Array.from(document.getElementById('filterPlayersMulti').selectedOptions).map(opt => opt.value);
+            renderChancesPlayerCharts(selectedPlayers.length > 0);
+        }
+
         function renderChancesPlayerCharts(hasExplicitPlayerSelection = false) {
             if (chanceChart1Instance) chanceChart1Instance.destroy();
             if (chanceChart2Instance) chanceChart2Instance.destroy();
 
             const visibleRows = getSearchFilteredRows();
-
             document.getElementById('chanceChart1Title').innerText = "Luleå Players: 5v5 Net Score (Chances A+B & Chance inv)";
 
             let chart1Rows = [...visibleRows].sort((a, b) => b['5v5 Net Score'] - a['5v5 Net Score']);
-            if (!hasExplicitPlayerSelection) {
-                chart1Rows = chart1Rows.slice(0, 10);
-            }
+            if (!hasExplicitPlayerSelection) chart1Rows = chart1Rows.slice(0, 10);
 
             chanceChart1Instance = new Chart(document.getElementById('chanceChart1').getContext('2d'), {
                 type: 'bar',
                 plugins: [ChartDataLabels],
                 data: {
                     labels: chart1Rows.map(d => d['Name']),
-                    datasets: [
-                        {
-                            label: '5v5 Net Score',
-                            data: chart1Rows.map(d => Number(d['5v5 Net Score']) || 0),
-                            backgroundColor: chart1Rows.map(d => Number(d['5v5 Net Score']) >= 0 ? '#10b981' : '#ef4444'),
-                            borderRadius: 3,
-                            maxBarThickness: 64,
-                            categoryPercentage: 0.55,
-                            barPercentage: 0.75
-                        }
-                    ]
+                    datasets: [{
+                        label: '5v5 Net Score',
+                        data: chart1Rows.map(d => Number(d['5v5 Net Score']) || 0),
+                        backgroundColor: chart1Rows.map(d => Number(d['5v5 Net Score']) >= 0 ? '#10b981' : '#ef4444'),
+                        borderRadius: 3,
+                        maxBarThickness: 64,
+                        categoryPercentage: 0.55,
+                        barPercentage: 0.75
+                    }]
                 },
                 options: {
                     responsive: true, maintainAspectRatio: false,
-                    layout: { padding: { top: 18, right: 12, left: 8, bottom: 4 } },
+                    layout: { padding: { top: 28, right: 16, left: 10, bottom: 12 } },
                     plugins: {
                         legend: { labels: { color: '#cbd5e1', font: { size: 10 } } },
                         datalabels: {
-                            anchor: 'center',
-                            align: 'center',
-                            clamp: true,
-                            clip: false,
-                            color: '#ffffff',
+                            anchor: 'end',
+                            align: (context) => Number(context.dataset.data[context.dataIndex]) >= 0 ? 'top' : 'bottom',
+                            offset: 4, clamp: false, clip: false, color: '#ffffff',
                             formatter: value => Number(value).toFixed(1),
                             font: { size: 10, weight: 'bold' }
                         }
                     },
                     scales: {
                         x: { ticks: { color: '#94a3b8', font: { size: 9, maxRotation: 45, minRotation: 45 } } },
-                        y: {
-                            grace: '15%',
-                            ticks: { color: '#94a3b8' }
-                        }
+                        y: { beginAtZero: true, grace: '18%', ticks: { color: '#94a3b8' } }
                     }
                 }
             });
@@ -4066,31 +4081,20 @@
             });
 
             const playerSelect = document.getElementById('filterPlayersMulti');
-            let selectedNames = playerSelect
-                ? Array.from(playerSelect.selectedOptions).map(opt => opt.value)
-                : [];
-
-            // If no player is selected, follow the leading player in the left-hand chart.
-            if (selectedNames.length === 0 && chart1Rows.length > 0) {
-                selectedNames = [chart1Rows[0]['Name']];
-            }
+            let selectedNames = playerSelect ? Array.from(playerSelect.selectedOptions).map(opt => opt.value) : [];
+            if (selectedNames.length === 0 && chart1Rows.length > 0) selectedNames = [chart1Rows[0]['Name']];
 
             const parseGameDate = (value) => {
                 const s = String(value || '').trim();
                 if (!s) return 0;
-
-                // ISO date: YYYY-MM-DD
                 let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
                 if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
-
-                // European date: DD/MM/YYYY or DD.MM.YYYY
                 m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/);
                 if (m) {
                     let year = Number(m[3]);
                     if (year < 100) year += 2000;
                     return new Date(year, Number(m[2]) - 1, Number(m[1])).getTime();
                 }
-
                 const parsed = Date.parse(s);
                 return Number.isNaN(parsed) ? 0 : parsed;
             };
@@ -4099,11 +4103,7 @@
                 const playerNumbers = Object.entries(numToPlayer)
                     .filter(([, name]) => name === playerName)
                     .map(([number]) => number);
-
-                const rows = workbookData.chancesPlayersRaw.filter(row =>
-                    playerNumbers.includes(String(row['Number']).trim())
-                );
-
+                const rows = workbookData.chancesPlayersRaw.filter(row => playerNumbers.includes(String(row['Number']).trim()));
                 const byGame = new Map();
                 rows.forEach(row => {
                     const date = String(row['Date'] || '').trim();
@@ -4111,59 +4111,91 @@
                     const gameKey = row['Game']
                         ? `game:${String(row['Game'])}|${date}|${opponent}`
                         : `${date}|${opponent}`;
-
                     const cfAB = getChanceForAB(row);
                     const caAB = getChanceAgainstAB(row);
                     const netScore = cfAB.total + parseNum(row['Chance For inv']) - caAB.total;
-
-                    if (!byGame.has(gameKey)) {
-                        byGame.set(gameKey, {
-                            key: gameKey,
-                            date,
-                            opponent,
-                            gameNum: parseNum(row['Game']),
-                            netScore: 0
-                        });
-                    }
+                    if (!byGame.has(gameKey)) byGame.set(gameKey, { key: gameKey, date, opponent, gameNum: parseNum(row['Game']), netScore: 0 });
                     byGame.get(gameKey).netScore += netScore;
                 });
-
                 const games = Array.from(byGame.values()).sort((a, b) => {
                     const dateDiff = parseGameDate(a.date) - parseGameDate(b.date);
                     if (dateDiff !== 0) return dateDiff;
                     if (a.gameNum && b.gameNum && a.gameNum !== b.gameNum) return a.gameNum - b.gameNum;
                     return a.key.localeCompare(b.key);
                 });
+                return { playerName, games };
+            }).filter(series => series.games.length > 0);
 
-                return {
-                    playerName,
-                    games: games.slice(-5)
-                };
+            const rangeEl = document.getElementById('chanceNetScoreRange');
+            const range = rangeEl ? rangeEl.value : 'season';
+            const gamePicker = document.getElementById('chanceNetScoreGames');
+            const pickerWrap = document.getElementById('chanceNetScoreGamePickerWrap');
+            if (pickerWrap) pickerWrap.style.display = range === 'selected' ? 'block' : 'none';
+
+            // Populate the custom game picker from the games available for the selected player(s),
+            // while preserving the user's current selection.
+            if (gamePicker) {
+                const previousSelection = new Set(Array.from(gamePicker.selectedOptions).map(opt => opt.value));
+                const allGameMap = new Map();
+                playerGameSeries.forEach(series => series.games.forEach(game => {
+                    const label = game.date ? `${game.date}${game.opponent ? ` · ${game.opponent}` : ''}` : (game.opponent || `Game ${game.gameNum || ''}`);
+                    allGameMap.set(game.key, { key: game.key, label, date: game.date, gameNum: game.gameNum });
+                }));
+                const allGames = Array.from(allGameMap.values()).sort((a, b) => {
+                    const dateDiff = parseGameDate(a.date) - parseGameDate(b.date);
+                    if (dateDiff !== 0) return dateDiff;
+                    if (a.gameNum && b.gameNum && a.gameNum !== b.gameNum) return a.gameNum - b.gameNum;
+                    return a.key.localeCompare(b.key);
+                });
+                const currentOptionsKey = Array.from(gamePicker.options).map(o => o.value).join('|');
+                const nextOptionsKey = allGames.map(g => g.key).join('|');
+                if (currentOptionsKey !== nextOptionsKey) {
+                    gamePicker.innerHTML = '';
+                    allGames.forEach(game => {
+                        const option = document.createElement('option');
+                        option.value = game.key;
+                        option.textContent = game.label;
+                        option.selected = previousSelection.has(game.key);
+                        gamePicker.appendChild(option);
+                    });
+                }
+            }
+
+            const selectedGameKeys = gamePicker ? Array.from(gamePicker.selectedOptions).map(opt => opt.value) : [];
+            const filteredSeries = playerGameSeries.map(series => {
+                let games = [...series.games];
+                if (range === 'last5') games = games.slice(-5);
+                else if (range === 'last10') games = games.slice(-10);
+                else if (range === 'selected') games = selectedGameKeys.length
+                    ? games.filter(game => selectedGameKeys.includes(game.key))
+                    : [];
+                return { playerName: series.playerName, games };
             }).filter(series => series.games.length > 0);
 
             const labelMap = new Map();
-            playerGameSeries.forEach(series => {
-                series.games.forEach(game => {
-                    const label = game.date
-                        ? `${game.date}${game.opponent ? ` · ${game.opponent}` : ''}`
-                        : (game.opponent || `Game ${game.gameNum || ''}`);
-                    labelMap.set(game.key, { key: game.key, label, date: game.date, gameNum: game.gameNum });
-                });
-            });
-
+            filteredSeries.forEach(series => series.games.forEach(game => {
+                const label = game.date ? `${game.date}${game.opponent ? ` · ${game.opponent}` : ''}` : (game.opponent || `Game ${game.gameNum || ''}`);
+                labelMap.set(game.key, { key: game.key, label, date: game.date, gameNum: game.gameNum });
+            }));
             const orderedGames = Array.from(labelMap.values()).sort((a, b) => {
                 const dateDiff = parseGameDate(a.date) - parseGameDate(b.date);
                 if (dateDiff !== 0) return dateDiff;
                 if (a.gameNum && b.gameNum && a.gameNum !== b.gameNum) return a.gameNum - b.gameNum;
                 return a.key.localeCompare(b.key);
             });
-
             const labels = orderedGames.map(game => game.label);
-            const datasets = playerGameSeries.map((series, index) => {
+            const palette = ['#3b82f6', '#38bdf8', '#a78bfa', '#f59e0b', '#10b981', '#f472b6'];
+            const datasets = [];
+            const averageSummaries = [];
+
+            filteredSeries.forEach((series, index) => {
                 const valuesByKey = new Map(series.games.map(game => [game.key, game.netScore]));
-                const palette = ['#3b82f6', '#38bdf8', '#a78bfa', '#f59e0b', '#10b981', '#f472b6'];
+                const values = series.games.map(game => game.netScore);
+                const average = values.reduce((sum, value) => sum + value, 0) / values.length;
                 const color = palette[index % palette.length];
-                return {
+                averageSummaries.push(`${series.playerName}: ${average > 0 ? '+' : ''}${average.toFixed(2)}`);
+                datasets.push({
+                    type: 'bar',
                     label: series.playerName,
                     data: orderedGames.map(game => valuesByKey.has(game.key) ? valuesByKey.get(game.key) : null),
                     backgroundColor: (context) => {
@@ -4173,14 +4205,35 @@
                     borderColor: color,
                     borderWidth: 1,
                     borderRadius: 3,
-                    maxBarThickness: 42
-                };
+                    maxBarThickness: 42,
+                    order: 2
+                });
+                datasets.push({
+                    type: 'line',
+                    label: `${series.playerName} average`,
+                    data: orderedGames.map(() => average),
+                    borderColor: color,
+                    backgroundColor: color,
+                    borderWidth: 2,
+                    borderDash: [7, 5],
+                    pointRadius: 0,
+                    pointHoverRadius: 3,
+                    fill: false,
+                    tension: 0,
+                    order: 1,
+                    datalabels: { display: false }
+                });
             });
 
-            const chart2Title = playerGameSeries.length === 1
-                ? `Last 5 Games: 5v5 Net Score — ${playerGameSeries[0].playerName}`
-                : 'Last 5 Games: 5v5 Net Score';
+            const rangeLabel = range === 'last5' ? 'Last 5 Games' : range === 'last10' ? 'Last 10 Games' : range === 'selected' ? 'Selected Games' : 'Full Season';
+            const chart2Title = filteredSeries.length === 1
+                ? `${rangeLabel}: 5v5 Net Score — ${filteredSeries[0].playerName}`
+                : `${rangeLabel}: 5v5 Net Score`;
             document.getElementById('chanceChart2Title').innerText = chart2Title;
+            const avgEl = document.getElementById('chanceNetScoreAverage');
+            avgEl.innerText = averageSummaries.length
+                ? `Period average: ${averageSummaries.join('  |  ')}  ·  Dashed line = average`
+                : (range === 'selected' ? 'Select one or more games to display the chart.' : 'No game data available for this selection.');
 
             chanceChart2Instance = new Chart(document.getElementById('chanceChart2').getContext('2d'), {
                 type: 'bar',
@@ -4190,38 +4243,31 @@
                     responsive: true,
                     maintainAspectRatio: false,
                     interaction: { mode: 'index', intersect: false },
+                    layout: { padding: { top: 24, right: 14, left: 8, bottom: 14 } },
                     plugins: {
-                        legend: {
-                            display: playerGameSeries.length > 1,
-                            labels: { color: '#cbd5e1', font: { size: 10 } }
-                        },
+                        legend: { display: filteredSeries.length > 1, labels: { color: '#cbd5e1', font: { size: 10 } } },
                         tooltip: {
                             callbacks: {
-                                label: (context) => `${context.dataset.label}: ${context.raw > 0 ? '+' : ''}${context.raw}`
+                                label: (context) => `${context.dataset.label}: ${context.raw > 0 ? '+' : ''}${Number(context.raw).toFixed(2)}`
                             }
                         },
                         datalabels: {
+                            display: (context) => context.dataset.type !== 'line',
                             color: '#e2e8f0',
                             anchor: 'end',
-                            align: 'top',
+                            align: (context) => Number(context.dataset.data[context.dataIndex]) >= 0 ? 'top' : 'bottom',
+                            offset: 3,
+                            clamp: true,
+                            clip: false,
                             font: { size: 9, weight: 'bold' },
-                            formatter: (value) => value === null || value === undefined
-                                ? ''
-                                : `${value > 0 ? '+' : ''}${value}`
+                            formatter: (value) => value === null || value === undefined ? '' : `${value > 0 ? '+' : ''}${value}`
                         }
                     },
                     scales: {
-                        x: {
-                            ticks: {
-                                color: '#94a3b8',
-                                font: { size: 9 },
-                                maxRotation: 35,
-                                minRotation: 0
-                            },
-                            grid: { display: false }
-                        },
+                        x: { ticks: { color: '#94a3b8', font: { size: 9 }, maxRotation: 35, minRotation: 0 }, grid: { display: false } },
                         y: {
-                            beginAtZero: false,
+                            beginAtZero: true,
+                            grace: '18%',
                             ticks: { color: '#94a3b8' },
                             grid: { color: 'rgba(148,163,184,0.12)' }
                         }
