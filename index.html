@@ -573,7 +573,7 @@
 
     <!-- Player / Category Game History Modal -->
     <div id="playerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-6xl w-full max-h-[92vh] flex flex-col shadow-2xl overflow-hidden p-5 space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-[1600px] w-full max-h-[96vh] flex flex-col shadow-2xl overflow-hidden p-5 space-y-4">
             
             <!-- Modal Header Card -->
             <div class="bg-slate-950 border border-slate-800/90 rounded-xl px-5 py-4 flex flex-wrap justify-between items-center gap-3">
@@ -587,6 +587,20 @@
                     </div>
                     <button onclick="closeModal()" class="text-slate-400 hover:text-white text-xl font-bold px-2 py-1">&times;</button>
                 </div>
+            </div>
+
+            <!-- Season overview + recent performance -->
+            <div id="modalSeasonOverview" class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2" style="display:none;">
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Game Score / 60</div><div id="profileGs60" class="text-2xl font-black text-emerald-400 mt-1">—</div><div id="profileGs60Avg" class="text-[10px] text-slate-400">League avg —</div></div>
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Goals – Assists – Points</div><div id="profileGap" class="text-2xl font-black text-white mt-1">—</div><div class="text-[10px] text-slate-400">Season total</div></div>
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Games Played</div><div id="profileGamesPlayed" class="text-2xl font-black text-white mt-1">—</div><div id="profileGamesLogged" class="text-[10px] text-slate-400">Games with recorded TOI —</div></div>
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Total TOI</div><div id="profileToi" class="text-2xl font-black text-white mt-1">—</div><div id="profileAvgToi" class="text-[10px] text-slate-400">Avg / roster game —</div></div>
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Individual xG</div><div id="profileXg" class="text-2xl font-black text-white mt-1">—</div><div class="text-[10px] text-slate-400">Season total</div></div>
+                <div class="bg-slate-950 border border-slate-800 rounded-xl p-3"><div class="text-[10px] uppercase font-bold text-slate-400">Net xG / 60</div><div id="profileNetXg60" class="text-2xl font-black text-rose-400 mt-1">—</div><div class="text-[10px] text-slate-400">5v5 data where available</div></div>
+            </div>
+            <div id="modalRecentPerformance" class="bg-slate-950 border border-slate-800/90 rounded-xl p-4" style="display:none;">
+                <div class="flex flex-wrap justify-between items-center gap-2 mb-2"><div><div class="text-xs font-black uppercase tracking-wider text-red-400">Recent Performance</div><div class="text-[11px] text-slate-400">Game Score / 60 per game · season average reference</div></div><div class="flex gap-1"><button type="button" class="recent-range-btn bg-red-800 text-white text-[11px] px-3 py-1 rounded" data-range="5">Last 5</button><button type="button" class="recent-range-btn bg-slate-800 text-slate-300 text-[11px] px-3 py-1 rounded" data-range="10">Last 10</button><button type="button" class="recent-range-btn bg-slate-800 text-slate-300 text-[11px] px-3 py-1 rounded" data-range="all">Season</button></div></div>
+                <div class="grid grid-cols-1 xl:grid-cols-4 gap-3 items-center"><div class="xl:col-span-3 h-44"><canvas id="playerRecentChart"></canvas></div><div class="grid grid-cols-2 xl:grid-cols-1 gap-2"><div class="bg-slate-900 rounded-lg p-3"><div class="text-[10px] text-slate-400 uppercase">Selected period avg</div><div id="recentGsAverage" class="text-2xl font-black text-white">—</div></div><div class="bg-slate-900 rounded-lg p-3"><div class="text-[10px] text-slate-400 uppercase">Season avg</div><div id="recentSeasonAverage" class="text-2xl font-black text-white">—</div></div></div></div>
             </div>
 
             <!-- Player Per/60 Summary Grid (Radar + Game Score Components) -->
@@ -708,6 +722,9 @@
         let chanceChart2Instance = null;
         let trendChartInstance = null;
         let playerRadarInstance = null;
+        let playerRecentInstance = null;
+        let activeRecentGames = [];
+        let activeSeasonGs60 = 0;
         let gdXgChartInstance = null;
         let gdNetXgChartInstance = null;
         let luleaTrendXgInstance = null;
@@ -802,6 +819,7 @@
                 .replace(/[\u0300-\u036f]/g, '')
                 .toLocaleLowerCase()
                 .replace(/[’'`]/g, '')
+                .replace(/ø/g, 'o').replace(/æ/g, 'ae').replace(/ß/g, 'ss')
                 .replace(/[^a-z0-9]+/g, ' ')
                 .trim()
                 .replace(/\s+/g, ' ');
@@ -2219,33 +2237,69 @@
 
             parseBirthSheets(workbook);
 
-            // Read the official season game counts from the dedicated SDHL Games total sheet.
-            // That sheet stores each player name and game count on one row, followed by the team on the next row.
+            // Read official roster appearances. Sheet name and row layout are detected flexibly,
+            // because the source workbook may place the team on the following row.
             workbookData.gamesTotalRaw = [];
             workbookData.gamesPlayedByPlayer = {};
-            const gamesTotalSheet = workbook.Sheets['SDHL Games total'];
+            const gamesSheetName = workbook.SheetNames.find(n => normalizeNameKey(n).replace(/ /g, '') === 'sdhlgamestotal');
+            const gamesTotalSheet = gamesSheetName ? workbook.Sheets[gamesSheetName] : null;
             if (gamesTotalSheet) {
                 const gtRows = XLSX.utils.sheet_to_json(gamesTotalSheet, { header: 1, defval: null });
-                let pendingPlayer = null;
-                gtRows.slice(1).forEach(row => {
-                    const name = row[0] != null ? String(row[0]).trim() : '';
-                    const team = row[1] != null ? normalizeTeamName(String(row[1]).trim()) : '';
-                    const games = parseNum(row[2]);
-                    if (name) {
-                        pendingPlayer = { Player: name, Team: '', 'Games played': Number.isFinite(games) ? games : 0 };
-                        workbookData.gamesTotalRaw.push(pendingPlayer);
-                    } else if (team && pendingPlayer) {
-                        pendingPlayer.Team = team;
-                        const normalizedName = normalizeNameKey(pendingPlayer.Player);
-                        const normalizedTeam = normalizeNameKey(team);
-                        workbookData.gamesPlayedByPlayer[playerTeamLookupKey(pendingPlayer.Player, team)] = pendingPlayer['Games played'];
-                        // Name-only fallback supports sheets where team is not populated consistently.
-                        if (!workbookData.gamesPlayedByPlayer[normalizedName]) {
-                            workbookData.gamesPlayedByPlayer[normalizedName] = pendingPlayer['Games played'];
-                        }
-                        pendingPlayer = null;
+                const putGames = (name, team, games) => {
+                    const cleanName = String(name || '').trim();
+                    const cleanTeam = normalizeTeamName(String(team || '').trim());
+                    const count = parseNum(games);
+                    if (!cleanName || !Number.isFinite(count)) return;
+                    const item = { Player: cleanName, Team: cleanTeam || '', 'Games played': count };
+                    workbookData.gamesTotalRaw.push(item);
+                    workbookData.gamesPlayedByPlayer[playerTeamLookupKey(cleanName, cleanTeam)] = count;
+                    const nk = normalizeNameKey(cleanName);
+                    // Keep all name-only matches; do not overwrite a duplicate name from another team.
+                    if (workbookData.gamesPlayedByPlayer[nk] === undefined) workbookData.gamesPlayedByPlayer[nk] = count;
+                    else if (workbookData.gamesPlayedByPlayer[nk] !== count) delete workbookData.gamesPlayedByPlayer[nk];
+                };
+                const headerIndex = gtRows.findIndex(row => row.some(c => /player|name/i.test(String(c || ''))) && row.some(c => /games|played|appearances/i.test(String(c || ''))));
+                if (headerIndex >= 0) {
+                    const hdr = gtRows[headerIndex].map(x => normalizeNameKey(x));
+                    const nameCol = hdr.findIndex(x => x === 'player' || x === 'name' || x.includes('player name'));
+                    const teamCol = hdr.findIndex(x => x === 'team' || x.includes('club'));
+                    const gamesCol = hdr.findIndex(x => x.includes('games') || x.includes('played') || x.includes('appearances'));
+                    for (let i = headerIndex + 1; i < gtRows.length; i++) {
+                        const row = gtRows[i];
+                        const name = nameCol >= 0 ? row[nameCol] : row[0];
+                        const games = gamesCol >= 0 ? row[gamesCol] : null;
+                        let team = teamCol >= 0 ? row[teamCol] : '';
+                        if (!team && gtRows[i + 1]) team = gtRows[i + 1].find(v => typeof v === 'string' && v.trim() && normalizeNameKey(v) !== normalizeNameKey(name)) || '';
+                        putGames(name, team, games);
                     }
-                });
+                } else {
+                    let pending = null;
+                    for (const row of gtRows) {
+                        const cells = row.map(v => v == null ? '' : v);
+                        const strings = cells.filter(v => typeof v === 'string' && v.trim());
+                        const numbers = cells.map(parseNum).filter(v => Number.isFinite(v) && v >= 0);
+                        const firstText = strings[0] || '';
+                        const isLikelyTeam = /^(lule|fr[oö]lunda|modo|djurg|bryn|hv71|link[oö]ping|skellefte|f[aä]rjestad|sde|leksand)/i.test(firstText.trim());
+                        if (pending && isLikelyTeam && !numbers.length) {
+                            pending.team = firstText;
+                            putGames(pending.name, pending.team, pending.games);
+                            pending = null;
+                            continue;
+                        }
+                        if (firstText && !/player|name|team|games/i.test(firstText.trim())) {
+                            const gameVal = numbers.length ? numbers[numbers.length - 1] : NaN;
+                            if (Number.isFinite(gameVal)) {
+                                pending = { name: firstText, games: gameVal, team: '' };
+                                // If team is on the same row, use the other text cell.
+                                const other = strings.find(v => v !== firstText);
+                                if (other) { pending.team = other; putGames(pending.name, pending.team, pending.games); pending = null; }
+                                else { putGames(pending.name, '', pending.games); }
+                            }
+                        }
+                    }
+                }
+            } else {
+                console.warn('SDHL Games total sheet not found. Games Played will be unavailable.');
             }
             
             if (workbook.Sheets['SDHL GAME SCORE']) {
@@ -2454,7 +2508,7 @@
                 const officialGames = workbookData.gamesPlayedByPlayer[playerTeamKey] ?? workbookData.gamesPlayedByPlayer[normalizedPlayerKey];
                 aggregated[player]['Games Played'] = Number.isFinite(officialGames) ? officialGames : 0;
                 aggregated[player]['Games'] = c;
-                aggregated[player]['Avg TOI'] = c > 0 ? secsToTime(totalSecs / c) : '0:00';
+                aggregated[player]['Avg TOI'] = officialGames > 0 ? secsToTime(totalSecs / officialGames) : '—';
 
                 Object.keys(aggregated[player]).forEach(key => {
                     if (key === 'Time on ice') {
@@ -3756,6 +3810,35 @@
             };
         }
 
+        function findStatValue(obj, candidates) {
+            const keys = Object.keys(obj || {});
+            for (const candidate of candidates) {
+                const found = keys.find(k => normalizeNameKey(k) === normalizeNameKey(candidate));
+                if (found !== undefined) return parseNum(obj[found]);
+            }
+            return 0;
+        }
+
+        function renderRecentPlayerChart(range) {
+            const selected = range === 'all' ? activeRecentGames : activeRecentGames.slice(-Number(range));
+            const labels = selected.map(r => String(r['Date'] || r['Opponent'] || 'Game'));
+            const values = selected.map(r => Number(r['Game Score / 60']) || 0);
+            if (playerRecentInstance) playerRecentInstance.destroy();
+            const ctx = document.getElementById('playerRecentChart');
+            if (!ctx || !window.Chart) return;
+            playerRecentInstance = new Chart(ctx, { type: 'bar', data: { labels, datasets: [
+                { label: 'GS / 60', data: values, backgroundColor: 'rgba(239,68,68,0.78)', borderColor: '#ef4444', borderWidth: 1, borderRadius: 4 },
+                { type: 'line', label: 'Season avg', data: labels.map(() => activeSeasonGs60), borderColor: '#e2e8f0', borderDash: [6,4], pointRadius: 0, borderWidth: 1.5 }
+            ]}, options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#cbd5e1', boxWidth: 18, font: { size: 10 } } } }, scales: { x: { ticks: { color: '#94a3b8', maxRotation: 0, autoSkip: true }, grid: { display: false } }, y: { beginAtZero: true, ticks: { color: '#94a3b8' }, grid: { color: 'rgba(148,163,184,.12)' } } } } });
+            const avg = values.length ? values.reduce((a,b)=>a+b,0)/values.length : 0;
+            document.getElementById('recentGsAverage').innerText = avg.toFixed(2);
+            document.getElementById('recentSeasonAverage').innerText = activeSeasonGs60.toFixed(2);
+            document.querySelectorAll('.recent-range-btn').forEach(b => {
+                const active = b.dataset.range === String(range);
+                b.className = `recent-range-btn ${active ? 'bg-red-800 text-white' : 'bg-slate-800 text-slate-300'} text-[11px] px-3 py-1 rounded`;
+            });
+        }
+
         function openPlayerModal(playerName) {
             const pAgg = workbookData.playersAggregated.find(p => p['Player'] === playerName);
             const playerGames = workbookData.playersRaw.filter(row => row['Player'] === playerName);
@@ -3767,6 +3850,8 @@
 
             document.getElementById('modalPlayerName').innerText = `Player: ${playerName} • ${team} (${pos})${dob}`;
             document.getElementById('modalSubtitle').innerText = "Game Score per/60 components vs. League Avg + Game-by-game statistics";
+            document.getElementById('modalSeasonOverview').style.display = 'grid';
+            document.getElementById('modalRecentPerformance').style.display = 'block';
 
             document.getElementById('modalSummaryContainer').style.display = 'none';
             document.getElementById('modalPlayerSummaryGrid').style.display = 'grid';
@@ -3803,6 +3888,25 @@
             const toiStr = pAgg['Time on ice'] || secsToTime(pProf.toiSecs);
             const avgToiStr = pAgg['Avg TOI'] || secsToTime(pProf.toiSecs / Math.max(1, playerGames.length));
             const lowSample = pProf.toiSecs < MIN_TOI_SECS;
+            const gamesPlayed = Number(pAgg['Games Played']) || 0;
+            const gamesLogged = Number(pAgg['Games']) || playerGames.length;
+            const goals = findStatValue(pAgg, ['Goals','G']);
+            const assists = findStatValue(pAgg, ['Assists','A']);
+            const points = findStatValue(pAgg, ['Points','PTS','P']) || goals + assists;
+            const xg = findStatValue(pAgg, ['xG','Expected Goals']);
+            document.getElementById('profileGs60').innerText = pProf.gs60.toFixed(2);
+            document.getElementById('profileGs60Avg').innerText = `League avg ${lgAvg.gs60.toFixed(2)}`;
+            document.getElementById('profileGap').innerText = `${goals} – ${assists} – ${points}`;
+            document.getElementById('profileGamesPlayed').innerText = gamesPlayed || '—';
+            document.getElementById('profileGamesLogged').innerText = `Games with recorded stats ${gamesLogged}`;
+            document.getElementById('profileToi').innerText = toiStr;
+            document.getElementById('profileAvgToi').innerText = `Avg / roster game ${avgToiStr}`;
+            document.getElementById('profileXg').innerText = xg.toFixed(2);
+            document.getElementById('profileNetXg60').innerText = `${pProf.netXg60 >= 0 ? '+' : ''}${pProf.netXg60.toFixed(2)}`;
+            activeRecentGames = [...playerGames].sort((a,b) => String(a['Date']||'').localeCompare(String(b['Date']||'')));
+            activeSeasonGs60 = pProf.gs60;
+            renderRecentPlayerChart(5);
+
             document.getElementById('modalPlayerToiBadge').innerText =
                 `TOI: ${toiStr} (Avg: ${avgToiStr})${lowSample ? ' · Low TOI' : ''}`;
             document.getElementById('radarSampleNote').innerText =
@@ -3946,6 +4050,8 @@
             
             document.getElementById('modalSummaryContainer').style.display = 'block';
             document.getElementById('modalPlayerSummaryGrid').style.display = 'none';
+            document.getElementById('modalSeasonOverview').style.display = 'none';
+            document.getElementById('modalRecentPerformance').style.display = 'none';
             document.getElementById('modalSeasonGsBadge').style.display = 'none';
             if (playerRadarInstance) { playerRadarInstance.destroy(); playerRadarInstance = null; }
 
@@ -4052,6 +4158,8 @@
 
             document.getElementById('modalSummaryContainer').style.display = 'none';
             document.getElementById('modalPlayerSummaryGrid').style.display = 'none';
+            document.getElementById('modalSeasonOverview').style.display = 'none';
+            document.getElementById('modalRecentPerformance').style.display = 'none';
             document.getElementById('modalSeasonGsBadge').style.display = 'none';
             if (playerRadarInstance) { playerRadarInstance.destroy(); playerRadarInstance = null; }
 
@@ -4108,12 +4216,17 @@
             document.getElementById('playerModal').classList.remove('hidden');
         }
 
+        document.querySelectorAll('.recent-range-btn').forEach(btn => btn.addEventListener('click', () => renderRecentPlayerChart(btn.dataset.range)));
+
         function closeModal() {
             document.getElementById('modalPlayerName').innerText = '';
             document.getElementById('modalPlayerSummaryGrid').style.display = 'none';
+            document.getElementById('modalSeasonOverview').style.display = 'none';
+            document.getElementById('modalRecentPerformance').style.display = 'none';
             document.getElementById('modalSeasonGsBadge').style.display = 'none';
             if (playerRadarInstance) { playerRadarInstance.destroy(); playerRadarInstance = null; }
             document.getElementById('playerModal').classList.add('hidden');
+            if (playerRecentInstance) { playerRecentInstance.destroy(); playerRecentInstance = null; }
         }
 
         function renderCharts(selectedGame, selectedTeams = [], sortCol = null) {
