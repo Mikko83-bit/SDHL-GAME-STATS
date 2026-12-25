@@ -795,7 +795,20 @@
         }
 
         function normalizeNameKey(name) {
-            return String(name || '').trim().toLowerCase().replace(/\s+/g, ' ');
+            // Match player names even when one workbook omits Swedish/Finnish accents.
+            // NFD separates diacritics (å/ä/ö etc.); remove marks, normalize punctuation and spaces.
+            return String(name || '')
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .toLocaleLowerCase()
+                .replace(/[’'`]/g, '')
+                .replace(/[^a-z0-9]+/g, ' ')
+                .trim()
+                .replace(/\s+/g, ' ');
+        }
+
+        function playerTeamLookupKey(playerName, teamName) {
+            return `${normalizeNameKey(playerName)}|${normalizeNameKey(normalizeTeamName(teamName || ''))}`;
         }
 
         function formatBirthDateValue(val) {
@@ -2221,9 +2234,15 @@
                     if (name) {
                         pendingPlayer = { Player: name, Team: '', 'Games played': Number.isFinite(games) ? games : 0 };
                         workbookData.gamesTotalRaw.push(pendingPlayer);
-                        workbookData.gamesPlayedByPlayer[name.toLocaleLowerCase().trim()] = pendingPlayer['Games played'];
                     } else if (team && pendingPlayer) {
                         pendingPlayer.Team = team;
+                        const normalizedName = normalizeNameKey(pendingPlayer.Player);
+                        const normalizedTeam = normalizeNameKey(team);
+                        workbookData.gamesPlayedByPlayer[playerTeamLookupKey(pendingPlayer.Player, team)] = pendingPlayer['Games played'];
+                        // Name-only fallback supports sheets where team is not populated consistently.
+                        if (!workbookData.gamesPlayedByPlayer[normalizedName]) {
+                            workbookData.gamesPlayedByPlayer[normalizedName] = pendingPlayer['Games played'];
+                        }
                         pendingPlayer = null;
                     }
                 });
@@ -2430,7 +2449,9 @@
                 // Keep roster appearances and actual game-log appearances as separate columns.
                 // Games Played = official SDHL Games total roster count.
                 // Games = number of player game-log rows (player recorded ice time/statistics).
-                const officialGames = workbookData.gamesPlayedByPlayer[player.toLocaleLowerCase().trim()];
+                const playerTeamKey = playerTeamLookupKey(player, aggregated[player]['Team']);
+                const normalizedPlayerKey = normalizeNameKey(player);
+                const officialGames = workbookData.gamesPlayedByPlayer[playerTeamKey] ?? workbookData.gamesPlayedByPlayer[normalizedPlayerKey];
                 aggregated[player]['Games Played'] = Number.isFinite(officialGames) ? officialGames : 0;
                 aggregated[player]['Games'] = c;
                 aggregated[player]['Avg TOI'] = c > 0 ? secsToTime(totalSecs / c) : '0:00';
