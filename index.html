@@ -573,7 +573,7 @@
 
     <!-- Player / Category Game History Modal -->
     <div id="playerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-[1600px] w-full max-h-[96vh] flex flex-col shadow-2xl overflow-hidden p-5 space-y-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-[1600px] w-full max-h-[94vh] flex flex-col shadow-2xl overflow-y-auto custom-scrollbar p-4 md:p-5 space-y-4">
             
             <!-- Modal Header Card -->
             <div class="bg-slate-950 border border-slate-800/90 rounded-xl px-5 py-4 flex flex-wrap justify-between items-center gap-3">
@@ -2273,29 +2273,26 @@
                         putGames(name, team, games);
                     }
                 } else {
-                    let pending = null;
-                    for (const row of gtRows) {
-                        const cells = row.map(v => v == null ? '' : v);
-                        const strings = cells.filter(v => typeof v === 'string' && v.trim());
-                        const numbers = cells.map(parseNum).filter(v => Number.isFinite(v) && v >= 0);
-                        const firstText = strings[0] || '';
-                        const isLikelyTeam = /^(lule|fr[oö]lunda|modo|djurg|bryn|hv71|link[oö]ping|skellefte|f[aä]rjestad|sde|leksand)/i.test(firstText.trim());
-                        if (pending && isLikelyTeam && !numbers.length) {
-                            pending.team = firstText;
-                            putGames(pending.name, pending.team, pending.games);
-                            pending = null;
-                            continue;
-                        }
-                        if (firstText && !/player|name|team|games/i.test(firstText.trim())) {
-                            const gameVal = numbers.length ? numbers[numbers.length - 1] : NaN;
-                            if (Number.isFinite(gameVal)) {
-                                pending = { name: firstText, games: gameVal, team: '' };
-                                // If team is on the same row, use the other text cell.
-                                const other = strings.find(v => v !== firstText);
-                                if (other) { pending.team = other; putGames(pending.name, pending.team, pending.games); pending = null; }
-                                else { putGames(pending.name, '', pending.games); }
-                            }
-                        }
+                    // Actual SDHL Games total layout: player name + games count on one row,
+                    // team name in column B on the following row.
+                    const isNumericCell = value => {
+                        if (typeof value === 'number') return Number.isFinite(value);
+                        if (value === null || value === undefined || String(value).trim() === '') return false;
+                        const cleaned = String(value).trim().replace(',', '.');
+                        return /^\\d+(?:\\.\\d+)?$/.test(cleaned);
+                    };
+                    for (let i = 0; i < gtRows.length; i++) {
+                        const row = gtRows[i] || [];
+                        const name = row[0];
+                        const games = row[2];
+                        if (typeof name !== 'string' || !name.trim() || !isNumericCell(games)) continue;
+
+                        const nextRow = gtRows[i + 1] || [];
+                        let team = nextRow[1] || nextRow[0] || '';
+                        if (typeof team !== 'string') team = '';
+                        team = team.trim();
+
+                        putGames(name, team, Number(String(games).replace(',', '.')));
                     }
                 }
             } else {
@@ -2506,9 +2503,12 @@
                 const playerTeamKey = playerTeamLookupKey(player, aggregated[player]['Team']);
                 const normalizedPlayerKey = normalizeNameKey(player);
                 const officialGames = workbookData.gamesPlayedByPlayer[playerTeamKey] ?? workbookData.gamesPlayedByPlayer[normalizedPlayerKey];
-                aggregated[player]['Games Played'] = Number.isFinite(officialGames) ? officialGames : 0;
+                // Missing roster matches are unknown, not zero appearances.
+                aggregated[player]['Games Played'] = Number.isFinite(officialGames) ? officialGames : '—';
                 aggregated[player]['Games'] = c;
-                aggregated[player]['Avg TOI'] = officialGames > 0 ? secsToTime(totalSecs / officialGames) : '—';
+                aggregated[player]['Avg TOI'] = Number.isFinite(officialGames) && officialGames > 0
+                    ? secsToTime(totalSecs / officialGames)
+                    : '—';
 
                 Object.keys(aggregated[player]).forEach(key => {
                     if (key === 'Time on ice') {
@@ -3602,11 +3602,10 @@
         }
 
         function getMetricValueForSort(row, col) {
-            if (col === 'POINTS' || col === 'Points') {
-                return getPointsVal(row);
-            }
-            const foundKey = col in row ? col : findKey(row, [col.toLowerCase()]);
-            return foundKey ? row[foundKey] : undefined;
+            if (col === 'POINTS' || col === 'Points') return getPointsVal(row);
+            if (row && Object.prototype.hasOwnProperty.call(row, col)) return row[col];
+            const found = findKey(row, [col]);
+            return found ? row[found] : undefined;
         }
 
         function sortTable(column) {
@@ -3617,26 +3616,29 @@
                 isAscending = false;
             }
 
+            const parseSortableNumber = (value) => {
+                if (value === undefined || value === null) return null;
+                if (typeof value === 'number') return Number.isFinite(value) ? value : null;
+                let text = String(value).trim();
+                if (!text || text === '-' || text === '—') return null;
+                if (text.includes(':')) return timeToSecs(text);
+                text = text.replace(/%/g, '').replace(/,/g, '.').replace(/\s/g, '');
+                const number = Number(text);
+                return Number.isFinite(number) ? number : null;
+            };
+
             currentFilteredData.sort((a, b) => {
-                let valA = getMetricValueForSort(a, column);
-                let valB = getMetricValueForSort(b, column);
+                const rawA = getMetricValueForSort(a, column);
+                const rawB = getMetricValueForSort(b, column);
+                const numA = parseSortableNumber(rawA);
+                const numB = parseSortableNumber(rawB);
 
-                if (valA === undefined || valA === '-' || valA === '') valA = -999999;
-                if (valB === undefined || valB === '-' || valB === '') valB = -999999;
+                // Missing values always remain at the bottom, regardless of sort direction.
+                if (numA === null && numB === null) return 0;
+                if (numA === null) return 1;
+                if (numB === null) return -1;
 
-                if (typeof valA === 'string' && valA.endsWith('%')) valA = parseFloat(valA);
-                if (typeof valB === 'string' && valB.endsWith('%')) valB = parseFloat(valB);
-                if (typeof valA === 'string' && valA.includes(':')) valA = timeToSecs(valA);
-                if (typeof valB === 'string' && valB.includes(':')) valB = timeToSecs(valB);
-
-                let numA = parseFloat(valA);
-                let numB = parseFloat(valB);
-
-                if (!isNaN(numA) && !isNaN(numB)) {
-                    return isAscending ? numA - numB : numB - numA;
-                } else {
-                    return isAscending ? String(valA).localeCompare(String(valB)) : String(valB).localeCompare(String(valA));
-                }
+                return isAscending ? numA - numB : numB - numA;
             });
 
             renderTable();
@@ -3686,7 +3688,8 @@
                 } else if (currentTab === 'gamedata') {
                     if (h === 'Date') stickyClass = 'sticky-col-team';
                 }
-                return `<th class="px-3 py-2 cursor-pointer hover:text-white underline ${stickyClass}" onclick="sortTable('${h}')">${h} ${currentSortColumn === h ? (isAscending ? '▲' : '▼') : ''}</th>`;
+                const safeSortKey = String(h).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+                return `<th class="px-3 py-2 cursor-pointer hover:text-white underline ${stickyClass}" onclick="sortTable('${safeSortKey}')">${h} ${currentSortColumn === h ? (isAscending ? '▲' : '▼') : ''}</th>`;
             }).join('');
 
             const tbody = document.getElementById('tableBody');
@@ -3893,7 +3896,12 @@
             const goals = findStatValue(pAgg, ['Goals','G']);
             const assists = findStatValue(pAgg, ['Assists','A']);
             const points = findStatValue(pAgg, ['Points','PTS','P']) || goals + assists;
-            const xg = findStatValue(pAgg, ['xG','Expected Goals']);
+            // Individual xG is the sum of the player's own shot xG values.
+            // Use the explicit SDHL GAME SCORE column; never use xG per shot or on-ice xG.
+            const xg = playerGames.reduce((sum, row) => {
+                const shotXg = row['xG (Expected goals)'];
+                return sum + (shotXg === '-' || shotXg === '' || shotXg == null ? 0 : parseNum(shotXg));
+            }, 0);
             document.getElementById('profileGs60').innerText = pProf.gs60.toFixed(2);
             document.getElementById('profileGs60Avg').innerText = `League avg ${lgAvg.gs60.toFixed(2)}`;
             document.getElementById('profileGap').innerText = `${goals} – ${assists} – ${points}`;
