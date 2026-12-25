@@ -3098,9 +3098,21 @@
         }
         function fillFiveVFiveSelect(select, rows, selected) {
             if (!select) return;
-            const old=selected || select.value;
-            select.innerHTML=rows.map(r=>`<option value="${escapeHtml(String(r._playerKey))}">${escapeHtml(String(r.Player))} · ${escapeHtml(String(r.Team))}</option>`).join('');
-            if (rows.some(r=>r._playerKey===old)) select.value=old;
+            const old = selected || select.value || '';
+            const validRows = Array.isArray(rows) ? rows.filter(r => r && r._playerKey && r.Player) : [];
+            if (!validRows.length) {
+                select.innerHTML = '<option value="">No players available — upload the workbook or change filters</option>';
+                select.value = '';
+                select.disabled = true;
+                return;
+            }
+            select.disabled = false;
+            select.innerHTML = validRows.map(r => `<option value="${escapeHtml(String(r._playerKey))}">${escapeHtml(String(r.Player))} · ${escapeHtml(String(r.Team || ''))}</option>`).join('');
+            if (validRows.some(r => String(r._playerKey) === String(old))) {
+                select.value = old;
+            } else {
+                select.selectedIndex = 0;
+            }
         }
         function renderFiveVFiveView() {
             const rows=workbookData.fiveVFiveRaw||[];
@@ -3117,7 +3129,7 @@
             const minToi=Number(document.getElementById('fiveVFiveMinToi')?.value || 0);
             const group=rows.filter(r=>(!pos || pos==='all' || r._positionGroup===pos) && r._toiSeconds/60>=minToi);
             const displayGroup=group.length?group:rows.filter(r=>!pos || pos==='all' || r._positionGroup===pos);
-            const sortKey=document.getElementById('fiveVFiveSort').value;
+            const sortKey=document.getElementById('fiveVFiveSort')?.value || 'Points / 60';
             const sortMetric=fiveVFiveMetricGroups.flatMap(g=>g.metrics).find(m=>m.label===sortKey) || fiveVFiveMetricGroups[0].metrics[1];
             const sortVals=displayGroup.map(r=>fiveMetricValue(r,sortMetric));
             const ranked=[...filtered].sort((a,b)=>(fiveMetricValue(b,sortMetric)??-Infinity)-(fiveMetricValue(a,sortMetric)??-Infinity));
@@ -3137,15 +3149,15 @@
             renderFiveVFivePlayerProfile(); renderFiveVFiveComparison();
             const head=['Player','Team','Pos','GP','5v5 TOI','Points / 60','Individual xG / 60','Scoring Chances / 60','Entries / 60','Accurate Passes %','Battle Win %','Puck Losses / 60'];
             document.getElementById('fiveVFiveTableHead').innerHTML='<tr>'+head.map(h=>`<th class="px-3 py-3">${h}</th>`).join('')+'</tr>';
-            document.getElementById('fiveVFiveTableBody').innerHTML=ranked.map(r=>{
+            document.getElementById('fiveVFiveTableBody').innerHTML=ranked.length ? ranked.map(r=>{
                 const vals=[fiveMetricValue(r,{source:'Points',per60:true}),fiveMetricValue(r,{source:'xG (Expected goals)',per60:true}),fiveMetricValue(r,{source:'Scoring chances - total',per60:true}),fiveMetricValue(r,{source:'Entries',per60:true}),fiveMetricValue(r,{source:'Accurate passes %',percent:true,derived:'pass'}),fiveMetricValue(r,{source:'Puck battles won, %',percent:true,derived:'battle'}),fiveMetricValue(r,{source:'Puck losses',per60:true})];
                 const fmt=(v,i)=>v===null?'—':(i===4||i===5?v.toFixed(1)+'%':v.toFixed(2));
                 return `<tr data-five-player="${escapeHtml(String(r._playerKey))}" onclick="selectFiveVFivePlayerFromTable('${escapeHtml(String(r._playerKey))}')" class="hover:bg-slate-800/70 cursor-pointer"><td class="px-3 py-2 font-bold text-white">${escapeHtml(String(r.Player))}</td><td class="px-3 py-2 text-slate-300">${escapeHtml(String(r.Team))}</td><td class="px-3 py-2">${r._positionGroup||'—'}</td><td class="px-3 py-2">${escapeHtml(String(r['Games played']??'—'))}</td><td class="px-3 py-2">${r._toiSeconds?secsToTime(r._toiSeconds):'—'}</td>${vals.map((v,i)=>`<td class="px-3 py-2">${fmt(v,i)}</td>`).join('')}</tr>`;
-            }).join('');
+            }).join('') : '<tr><td colspan="12" class="p-6 text-center text-slate-400">No players match the selected filters. Upload the updated Excel or loosen the filters.</td></tr>';
         }
         function selectFiveVFivePlayerFromTable(key) {
             const sel=document.getElementById('fiveVFivePlayer');
-            if (!sel) return;
+            if (!sel || !key || sel.disabled) return;
             sel.value=key;
             renderFiveVFivePlayerProfile();
             document.querySelectorAll('#fiveVFiveTableBody tr').forEach(tr=>tr.classList.toggle('bg-red-950/40',tr.dataset.fivePlayer===key));
@@ -3153,10 +3165,17 @@
             if (card) card.scrollIntoView({behavior:'smooth',block:'nearest'});
         }
         function renderFiveVFivePlayerProfile() {
-            const key=document.getElementById('fiveVFivePlayer').value;
-            const row=(workbookData.fiveVFiveRaw||[]).find(r=>r._playerKey===key);
-            const target=document.getElementById('fiveVFiveProfile');
-            if (!row) { target.innerHTML='<div class="text-xs text-slate-500">Select a player.</div>'; return; }
+            const playerSelect = document.getElementById('fiveVFivePlayer');
+            const key = playerSelect ? playerSelect.value : '';
+            const row = (workbookData.fiveVFiveRaw || []).find(r => String(r._playerKey) === String(key));
+            const target = document.getElementById('fiveVFiveProfile');
+            if (!target) return;
+            if (!row) {
+                target.innerHTML = '<div class="text-xs text-slate-500">Upload the Excel workbook containing the <b>SDHL player metrics</b> sheet, then select a player. If the list is empty, check the team, position and minimum ice-time filters.</div>';
+                const meta = document.getElementById('fiveVFivePlayerMeta');
+                if (meta) meta.textContent = '';
+                return;
+            }
             document.getElementById('fiveVFivePlayerMeta').innerHTML=`<b class="text-white">${escapeHtml(String(row.Player))}</b><br>${escapeHtml(String(row.Team))} · ${row._positionGroup==='D'?'Defender':'Forward'} · ${row['Games played']||'—'} GP`;
             const minToi=Number(document.getElementById('fiveVFiveMinToi')?.value || 0);
             const cohort=(workbookData.fiveVFiveRaw||[]).filter(r=>r._positionGroup===row._positionGroup && r._toiSeconds/60>=minToi);
@@ -3172,19 +3191,19 @@
             document.getElementById('fiveVFiveCompareBody').innerHTML=metrics.map(m=>{const x=a?fiveMetricValue(a,m):null,y=b?fiveMetricValue(b,m):null;const f=v=>v===null?'—':v.toFixed(2)+(m.derived?'%':'');return `<tr><td class="py-2 pr-3 text-slate-400">${m.label}</td><td class="py-2 px-2 text-white font-bold">${f(x)}</td><td class="py-2 px-2 text-white font-bold">${f(y)}</td></tr>`;}).join('');
         }
         function resetFiveVFiveFilters() {
-            document.getElementById('fiveVFivePosition').value='all'; document.getElementById('fiveVFiveTeam').value='all'; document.getElementById('fiveVFiveMinToi').value='0'; document.getElementById('fiveVFiveSearch').value=''; document.getElementById('fiveVFiveSort').value='Points / 60'; renderFiveVFiveView();
+            document.getElementById('fiveVFivePosition').value='all'; document.getElementById('fiveVFiveTeam').value='all'; document.getElementById('fiveVFiveMinToi').value='0'; document.getElementById('fiveVFiveSearch').value=''; const sortEl=document.getElementById('fiveVFiveSort'); if(sortEl) sortEl.value='Points / 60'; renderFiveVFiveView();
         }
         ['fiveVFivePosition','fiveVFiveTeam','fiveVFiveMinToi'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('change',renderFiveVFiveView);});
         ['fiveVFiveSearch'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('input',renderFiveVFiveView);});
         ['fiveVFivePlayer'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('change',renderFiveVFivePlayerProfile);});
-        document.getElementById('fiveVFiveCompareA').addEventListener('change', () => {
+        document.getElementById('fiveVFiveCompareA')?.addEventListener('change', () => {
             const a=(workbookData.fiveVFiveRaw||[]).find(r=>r._playerKey===document.getElementById('fiveVFiveCompareA').value);
             const bSel=document.getElementById('fiveVFiveCompareB');
             const available=getFiveVFiveFilteredRows().filter(r=>!a || r._positionGroup===a._positionGroup);
             fillFiveVFiveSelect(bSel,available,bSel.value);
             renderFiveVFiveComparison();
         });
-        document.getElementById('fiveVFiveCompareB').addEventListener('change',renderFiveVFiveComparison);
+        document.getElementById('fiveVFiveCompareB')?.addEventListener('change',renderFiveVFiveComparison);
 
         function renderCurrentView() {
             const selectedTeams = getSelectedTeams();
