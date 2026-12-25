@@ -679,7 +679,9 @@
             chancesPlayersRaw: [],
             chancesPlayersAggregated: [],
             chancesTeamRaw: [],
-            powerplayRaw: []
+            powerplayRaw: [],
+            gamesTotalRaw: [],
+            gamesPlayedByPlayer: {}
         };
         let currentTab = 'players';
         let chancesSub = 'players';
@@ -1497,8 +1499,8 @@
             const dobVal = row['Date of birth'] !== undefined ? row['Date of birth'] : '-';
 
             const baseOrder = isAggregated
-                ? ['Team', 'Shirt number', 'Player', 'Position', 'Games', 'Avg TOI', 'Time on ice', 'All shifts', 'Game Score', 'Game Score / 60']
-                : ['Team', 'Shirt number', 'Player', 'Position', 'Games', 'Time on ice', 'All shifts', 'Game Score', 'Game Score / 60'];
+                ? ['Team', 'Shirt number', 'Player', 'Position', 'Games Played', 'Games', 'Avg TOI', 'Time on ice', 'All shifts', 'Game Score', 'Game Score / 60']
+                : ['Team', 'Shirt number', 'Player', 'Position', 'Games Played', 'Games', 'Time on ice', 'All shifts', 'Game Score', 'Game Score / 60'];
 
             baseOrder.forEach(k => {
                 if (row[k] !== undefined) ordered[k] = row[k];
@@ -2203,6 +2205,29 @@
             const workbook = XLSX.read(data, { type: 'array' });
 
             parseBirthSheets(workbook);
+
+            // Read the official season game counts from the dedicated SDHL Games total sheet.
+            // That sheet stores each player name and game count on one row, followed by the team on the next row.
+            workbookData.gamesTotalRaw = [];
+            workbookData.gamesPlayedByPlayer = {};
+            const gamesTotalSheet = workbook.Sheets['SDHL Games total'];
+            if (gamesTotalSheet) {
+                const gtRows = XLSX.utils.sheet_to_json(gamesTotalSheet, { header: 1, defval: null });
+                let pendingPlayer = null;
+                gtRows.slice(1).forEach(row => {
+                    const name = row[0] != null ? String(row[0]).trim() : '';
+                    const team = row[1] != null ? normalizeTeamName(String(row[1]).trim()) : '';
+                    const games = parseNum(row[2]);
+                    if (name) {
+                        pendingPlayer = { Player: name, Team: '', 'Games played': Number.isFinite(games) ? games : 0 };
+                        workbookData.gamesTotalRaw.push(pendingPlayer);
+                        workbookData.gamesPlayedByPlayer[name.toLocaleLowerCase().trim()] = pendingPlayer['Games played'];
+                    } else if (team && pendingPlayer) {
+                        pendingPlayer.Team = team;
+                        pendingPlayer = null;
+                    }
+                });
+            }
             
             if (workbook.Sheets['SDHL GAME SCORE']) {
                 let tempRaw = XLSX.utils.sheet_to_json(workbook.Sheets['SDHL GAME SCORE'], { defval: "-" });
@@ -2402,6 +2427,11 @@
                 const totalSecs = toiSeconds[player] || 0;
                 const gsSum = totalGs[player] || 0;
 
+                // Keep roster appearances and actual game-log appearances as separate columns.
+                // Games Played = official SDHL Games total roster count.
+                // Games = number of player game-log rows (player recorded ice time/statistics).
+                const officialGames = workbookData.gamesPlayedByPlayer[player.toLocaleLowerCase().trim()];
+                aggregated[player]['Games Played'] = Number.isFinite(officialGames) ? officialGames : 0;
                 aggregated[player]['Games'] = c;
                 aggregated[player]['Avg TOI'] = c > 0 ? secsToTime(totalSecs / c) : '0:00';
 
