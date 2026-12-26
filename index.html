@@ -512,24 +512,27 @@
                     </div>
                     <div class="text-[10px] text-slate-500">P = position-specific percentile · all statistics are 5v5</div>
                 </div>
-                <div id="fiveVFivePlayersMode" class="grid grid-cols-1 2xl:grid-cols-12 gap-4 items-start">
-                    <div class="2xl:col-span-5 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+                <div id="fiveVFivePlayersMode" class="block">
+                    <div class="w-full bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
                         <div class="px-4 py-3 border-b border-slate-800"><h3 class="text-sm font-black uppercase text-red-400">Player list</h3><p class="text-[10px] text-slate-400 mt-1">Select a player to open their 5v5 profile.</p></div>
                         <div class="overflow-auto max-h-[850px] custom-scrollbar"><table class="w-full text-left text-xs whitespace-nowrap"><thead id="fiveVFiveTableHead" class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0 z-10"></thead><tbody id="fiveVFiveTableBody" class="divide-y divide-slate-800/60"></tbody></table></div>
                         <div id="fiveVFiveListCount" class="px-4 py-3 border-t border-slate-800 text-[10px] text-slate-500"></div>
                     </div>
-                    <div class="2xl:col-span-7 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden" id="fiveVFiveProfileCard">
-                        <div class="px-4 pt-4 pb-3 bg-slate-950/60 border-b border-slate-800">
+                    <div id="fiveVFiveProfileCard" class="hidden fixed inset-0 z-[100] bg-black/80 p-3 md:p-8 overflow-y-auto items-start justify-center"><div class="w-full max-w-[1500px] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden my-auto">
+                        <div class="px-4 pt-4 pb-3 bg-slate-950/60 border-b border-slate-800 flex flex-wrap items-end justify-between gap-3">
+                            <div class="flex-1 min-w-[240px]">
                             <label for="fiveVFivePlayer" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Select player profile</label>
                             <select id="fiveVFivePlayer" class="w-full md:max-w-md bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white">
                                 <option value="">Upload player metrics to select a player</option>
                             </select>
+                            </div>
+                            <button type="button" onclick="closeFiveVFiveProfile()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700">Close ✕</button>
                         </div>
                         <div id="fiveVFivePlayerHeader" class="p-5 md:p-6 bg-gradient-to-r from-red-950/80 via-slate-900 to-slate-900 border-b border-slate-800"></div>
                         <div id="fiveVFivePlayerKpis" class="grid grid-cols-2 lg:grid-cols-5 gap-2 p-4 border-b border-slate-800"></div>
                         <div id="fiveVFiveProfile" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 p-4"></div>
                         <div class="px-4 pb-4"><div class="rounded-lg bg-slate-950/70 border border-slate-800 p-3"><div class="text-[10px] font-bold uppercase text-slate-300 mb-2">Percentile guide</div><div class="flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-400"><span><i class="inline-block w-3 h-3 rounded-sm bg-sky-500 mr-1 align-middle"></i>P80–100 Elite</span><span><i class="inline-block w-3 h-3 rounded-sm bg-sky-300 mr-1 align-middle"></i>P60–79 Above average</span><span><i class="inline-block w-3 h-3 rounded-sm bg-pink-300 mr-1 align-middle"></i>P40–59 Average</span><span><i class="inline-block w-3 h-3 rounded-sm bg-rose-400 mr-1 align-middle"></i>P20–39 Below average</span><span><i class="inline-block w-3 h-3 rounded-sm bg-rose-700 mr-1 align-middle"></i>P0–19 Low</span></div><p class="text-[10px] text-slate-500 mt-2">P58 means the player’s result is as good as or better than approximately 58% of the same-position comparison group. Lower-is-better metrics are reversed.</p></div></div>
-                    </div>
+                    </div></div>
                 </div>
                 <div id="fiveVFiveCompareMode" class="bg-slate-900 border border-slate-800 rounded-xl p-4 md:p-5" style="display:none;">
                     <h3 class="text-lg font-black uppercase text-red-400 mb-1">Player comparison</h3><p class="text-xs text-slate-400 mb-4">Choose two players from the same position group. Percentiles are calculated against their own position group.</p>
@@ -3167,6 +3170,45 @@
             if (p >= 20) return '#fb7185';
             return '#be123c';
         }
+        let fiveVFiveSortState = { key: 'Points / 60', direction: 'desc' };
+        document.addEventListener('keydown',e=>{if(e.key==='Escape') closeFiveVFiveProfile();});
+        function closeFiveVFiveProfile() {
+            const modal=document.getElementById('fiveVFiveProfileCard');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        }
+        function openFiveVFiveProfile() {
+            const modal=document.getElementById('fiveVFiveProfileCard');
+            if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+        }
+        function fiveVFiveSortValue(row, key) {
+            const map={
+                'Player': r=>String(r.Player||'').toLowerCase(),
+                'Team': r=>String(r.Team||'').toLowerCase(),
+                'Pos': r=>String(r._positionGroup||''),
+                'GP': r=>Number(r['Games played'])||0,
+                '5v5 TOI': r=>Number(r._toiSeconds)||0,
+                'Points / 60': r=>fiveMetricValue(r,{source:'Points',per60:true}),
+                'Individual xG / 60': r=>fiveMetricValue(r,{source:'xG (Expected goals)',per60:true}),
+                'Scoring Chances / 60': r=>fiveMetricValue(r,{source:'Scoring chances - total',per60:true}),
+                'Entries / 60': r=>fiveMetricValue(r,{source:'Entries',per60:true}),
+                'Accurate Passes %': r=>fiveMetricValue(r,{source:'Accurate passes %',derived:'pass',percent:true}),
+                'Battle Win %': r=>fiveMetricValue(r,{source:'Puck battles won, %',derived:'battle',percent:true}),
+                'Puck Losses / 60': r=>fiveMetricValue(r,{source:'Puck losses',per60:true}),
+                'Takeaways / 60': r=>fiveMetricValue(r,{source:'Takeaways',per60:true}),
+                'Blocked Shots / 60': r=>fiveMetricValue(r,{source:'Blocked shots',per60:true})
+            };
+            return map[key] ? map[key](row) : null;
+        }
+        function sortFiveVFiveTable(key) {
+            if (fiveVFiveSortState.key===key) fiveVFiveSortState.direction=fiveVFiveSortState.direction==='asc'?'desc':'asc';
+            else { fiveVFiveSortState.key=key; fiveVFiveSortState.direction='desc'; }
+            renderFiveVFiveView();
+        }
+        function fiveVFiveCompareCellClass(x,y,lowerBetter=false) {
+            if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x-y)<1e-9) return 'bg-slate-800/30';
+            const aBetter=lowerBetter ? x<y : x>y;
+            return aBetter ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300';
+        }
         function renderFiveVFiveView() {
             const rows=workbookData.fiveVFiveRaw||[];
             const empty=document.getElementById('fiveVFiveEmpty'), content=document.getElementById('fiveVFiveContent');
@@ -3180,7 +3222,13 @@
             teamSel.innerHTML='<option value="all">All teams</option>'+teams.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
             if (teams.includes(oldTeam)) teamSel.value=oldTeam;
             const filtered=getFiveVFiveFilteredRows();
-            const ranked=[...filtered].sort((a,b)=>(fiveMetricValue(b,{source:'Points',per60:true})??-Infinity)-(fiveMetricValue(a,{source:'Points',per60:true})??-Infinity));
+            const sortKey=fiveVFiveSortState.key;
+            const direction=fiveVFiveSortState.direction==='asc'?1:-1;
+            const ranked=[...filtered].sort((a,b)=>{
+                const av=fiveVFiveSortValue(a,sortKey), bv=fiveVFiveSortValue(b,sortKey);
+                if (typeof av==='string' || typeof bv==='string') return direction*String(av??'').localeCompare(String(bv??''));
+                return direction*((Number.isFinite(av)?av:-Infinity)-(Number.isFinite(bv)?bv:-Infinity));
+            });
             const playerSel=document.getElementById('fiveVFivePlayer');
             if (playerSel) fillFiveVFiveSelect(playerSel,ranked,playerSel.value);
             const aSel=document.getElementById('fiveVFiveCompareA'), bSel=document.getElementById('fiveVFiveCompareB');
@@ -3189,13 +3237,31 @@
             const samePositionRows=selectedA ? ranked.filter(r=>r._positionGroup===selectedA._positionGroup) : ranked;
             fillFiveVFiveSelect(bSel,samePositionRows,bSel.value);
             if (samePositionRows.length>1 && aSel.value===bSel.value) bSel.selectedIndex=1;
-            const head=['Player','Team','Pos','GP','5v5 TOI','PTS/60','ixG/60','SC/60'];
-            document.getElementById('fiveVFiveTableHead').innerHTML='<tr>'+head.map(h=>`<th class="px-3 py-3">${h}</th>`).join('')+'</tr>';
+            const columns=['Player','Team','Pos','GP','5v5 TOI','Points / 60','Individual xG / 60','Scoring Chances / 60','Entries / 60','Accurate Passes %','Battle Win %','Puck Losses / 60','Takeaways / 60','Blocked Shots / 60'];
+            document.getElementById('fiveVFiveTableHead').innerHTML='<tr>'+columns.map(h=>`<th class="px-3 py-3 cursor-pointer hover:text-white select-none" onclick="sortFiveVFiveTable('${h.replace(/'/g,"\\\\'")}')">${h} <span class="text-red-400">${sortKey===h?(direction===1?'↑':'↓'):'↕'}</span></th>`).join('')+'</tr>';
             document.getElementById('fiveVFiveTableBody').innerHTML=ranked.length ? ranked.map(r=>{
-                const vals=[fiveMetricValue(r,{source:'Points',per60:true}),fiveMetricValue(r,{source:'xG (Expected goals)',per60:true}),fiveMetricValue(r,{source:'Scoring chances - total',per60:true})];
-                return `<tr data-five-player="${escapeHtml(String(r._playerKey))}" onclick="selectFiveVFivePlayerFromTable('${escapeHtml(String(r._playerKey))}')" class="hover:bg-slate-800/70 cursor-pointer border-l-2 border-transparent"><td class="px-3 py-3 font-bold text-white">${escapeHtml(String(r.Player))}</td><td class="px-3 py-3 text-slate-300"><span class="inline-flex items-center gap-2">${teamLogoHtml(r.Team,'h-6 w-6')}<span>${escapeHtml(String(r.Team))}</span></span></td><td class="px-3 py-3">${r._positionGroup||'—'}</td><td class="px-3 py-3">${escapeHtml(String(r['Games played']??'—'))}</td><td class="px-3 py-3">${r._toiSeconds?secsToTime(r._toiSeconds):'—'}</td>${vals.map(v=>`<td class="px-3 py-3">${v===null?'—':v.toFixed(2)}</td>`).join('')}</tr>`;
-            }).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400">No players match the selected filters. Adjust the filters or lower the minimum ice time.</td></tr>';
-            document.getElementById('fiveVFiveListCount').textContent=`Showing ${ranked.length} players · sorted by Points / 60`;
+                const vals=[
+                    fiveMetricValue(r,{source:'Points',per60:true}),
+                    fiveMetricValue(r,{source:'xG (Expected goals)',per60:true}),
+                    fiveMetricValue(r,{source:'Scoring chances - total',per60:true}),
+                    fiveMetricValue(r,{source:'Entries',per60:true}),
+                    fiveMetricValue(r,{source:'Accurate passes %',derived:'pass',percent:true}),
+                    fiveMetricValue(r,{source:'Puck battles won, %',derived:'battle',percent:true}),
+                    fiveMetricValue(r,{source:'Puck losses',per60:true}),
+                    fiveMetricValue(r,{source:'Takeaways',per60:true}),
+                    fiveMetricValue(r,{source:'Blocked shots',per60:true})
+                ];
+                const cells=[
+                    `<td class="px-3 py-3 font-bold text-white">${escapeHtml(String(r.Player))}</td>`,
+                    `<td class="px-3 py-3 text-slate-300"><span class="inline-flex items-center gap-2">${teamLogoHtml(r.Team,'h-6 w-6')}<span>${escapeHtml(String(r.Team))}</span></span></td>`,
+                    `<td class="px-3 py-3">${r._positionGroup||'—'}</td>`,
+                    `<td class="px-3 py-3">${escapeHtml(String(r['Games played']??'—'))}</td>`,
+                    `<td class="px-3 py-3">${r._toiSeconds?secsToTime(r._toiSeconds):'—'}</td>`,
+                    ...vals.map((v,i)=>`<td class="px-3 py-3">${v===null?'—':(i===4||i===5? v.toFixed(1)+'%':v.toFixed(2))}</td>`)
+                ];
+                return `<tr data-five-player="${escapeHtml(String(r._playerKey))}" onclick="selectFiveVFivePlayerFromTable('${escapeHtml(String(r._playerKey))}')" class="hover:bg-slate-800/70 cursor-pointer border-l-2 border-transparent">${cells.join('')}</tr>`;
+            }).join('') : '<tr><td colspan="14" class="p-6 text-center text-slate-400">No players match the selected filters. Adjust the filters or lower the minimum ice time.</td></tr>';
+            document.getElementById('fiveVFiveListCount').textContent=`Showing ${ranked.length} players · sorted by ${sortKey} (${fiveVFiveSortState.direction})`;
             renderFiveVFivePlayerProfile(); renderFiveVFiveComparison(); setFiveVFiveMode(fiveVFiveMode);
         }
         function selectFiveVFivePlayerFromTable(key) {
@@ -3203,6 +3269,7 @@
             if (!sel || !key || sel.disabled) return;
             sel.value=key;
             renderFiveVFivePlayerProfile();
+            openFiveVFiveProfile();
             document.querySelectorAll('#fiveVFiveTableBody tr').forEach(tr=>{
                 const active=tr.dataset.fivePlayer===key;
                 tr.classList.toggle('bg-red-950/40',active); tr.classList.toggle('border-red-500',active);
@@ -3251,7 +3318,8 @@
                 const x=a?fiveMetricValue(a,m):null,y=b?fiveMetricValue(b,m):null;
                 const px=a?fivePercentile(x,groupFor(a).map(r=>fiveMetricValue(r,m)),m.lowerBetter):null;
                 const py=b?fivePercentile(y,groupFor(b).map(r=>fiveMetricValue(r,m)),m.lowerBetter):null;
-                return `<tr><td class="py-3 pr-4 text-slate-300">${m.label}</td><td class="py-3 px-3"><div class="font-bold text-white">${fiveFormat(x,m)}</div><div class="text-[10px] text-slate-500">${px===null?'P—':'P'+px}</div></td><td class="py-3 px-3"><div class="font-bold text-white">${fiveFormat(y,m)}</div><div class="text-[10px] text-slate-500">${py===null?'P—':'P'+py}</div></td></tr>`;
+                const clsA=fiveVFiveCompareCellClass(x,y,!!m.lowerBetter), clsB=fiveVFiveCompareCellClass(y,x,!!m.lowerBetter);
+                return `<tr><td class="py-3 pr-4 text-slate-300">${m.label}</td><td class="py-3 px-3 rounded-lg ${clsA}"><div class="font-bold">${fiveFormat(x,m)}</div><div class="text-[10px] opacity-70">${px===null?'P—':'P'+px} ${Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<1e-9?'· TIE':(clsA.includes('emerald')?'· BETTER':(clsA.includes('rose')?'· BEHIND':'·'))}</div></td><td class="py-3 px-3 rounded-lg ${clsB}"><div class="font-bold">${fiveFormat(y,m)}</div><div class="text-[10px] opacity-70">${py===null?'P—':'P'+py} ${Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<1e-9?'· TIE':(clsB.includes('emerald')?'· BETTER':(clsB.includes('rose')?'· BEHIND':'·'))}</div></td></tr>`;
             }).join('');
         }
         function resetFiveVFiveFilters() {
@@ -3259,7 +3327,7 @@
         }
         ['fiveVFivePosition','fiveVFiveTeam','fiveVFiveMinToi'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('change',renderFiveVFiveView);});
         ['fiveVFiveSearch'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('input',renderFiveVFiveView);});
-        ['fiveVFivePlayer'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('change',renderFiveVFivePlayerProfile);});
+        ['fiveVFivePlayer'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('change',()=>{renderFiveVFivePlayerProfile(); openFiveVFiveProfile();});});
         document.getElementById('fiveVFiveCompareA')?.addEventListener('change', () => {
             const a=(workbookData.fiveVFiveRaw||[]).find(r=>r._playerKey===document.getElementById('fiveVFiveCompareA').value);
             const bSel=document.getElementById('fiveVFiveCompareB');
