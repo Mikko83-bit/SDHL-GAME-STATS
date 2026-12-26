@@ -3624,9 +3624,28 @@
         }
 
         function ltoDateValue(v) {
-            if (!v) return 0;
-            const d = new Date(String(v));
-            return isNaN(d.getTime()) ? 0 : d.getTime();
+            if (v === null || v === undefined || v === '' || v === '-') return 0;
+
+            // Game Data dates are DD/MM (for example 06/12 = 6 December),
+            // not MM/DD. Parse this format explicitly before using Date().
+            if (v instanceof Date && !Number.isNaN(v.getTime())) return v.getTime();
+
+            const s = String(v).trim().split(' ')[0];
+
+            // ISO / year-first dates.
+            let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+            if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
+
+            // Day-first dates with an explicit year, e.g. 6.12.2026.
+            m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
+            if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime();
+
+            // Game Data dates without a year, e.g. 06/12 = 6 December.
+            m = s.match(/^(\d{1,2})[./-](\d{1,2})$/);
+            if (m) return new Date(2026, Number(m[2]) - 1, Number(m[1])).getTime();
+
+            const d = new Date(s);
+            return Number.isNaN(d.getTime()) ? 0 : d.getTime();
         }
         function ltoAverage(arr, key) {
             const vals = arr.map(r => Number(r[key])).filter(Number.isFinite);
