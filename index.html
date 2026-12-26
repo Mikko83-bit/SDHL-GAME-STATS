@@ -519,6 +519,12 @@
                         <div id="fiveVFiveListCount" class="px-4 py-3 border-t border-slate-800 text-[10px] text-slate-500"></div>
                     </div>
                     <div class="2xl:col-span-7 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden" id="fiveVFiveProfileCard">
+                        <div class="px-4 pt-4 pb-3 bg-slate-950/60 border-b border-slate-800">
+                            <label for="fiveVFivePlayer" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Select player profile</label>
+                            <select id="fiveVFivePlayer" class="w-full md:max-w-md bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white">
+                                <option value="">Upload player metrics to select a player</option>
+                            </select>
+                        </div>
                         <div id="fiveVFivePlayerHeader" class="p-5 md:p-6 bg-gradient-to-r from-red-950/80 via-slate-900 to-slate-900 border-b border-slate-800"></div>
                         <div id="fiveVFivePlayerKpis" class="grid grid-cols-2 lg:grid-cols-5 gap-2 p-4 border-b border-slate-800"></div>
                         <div id="fiveVFiveProfile" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 p-4"></div>
@@ -3166,15 +3172,17 @@
             const empty=document.getElementById('fiveVFiveEmpty'), content=document.getElementById('fiveVFiveContent');
             if (empty) empty.style.display=rows.length?'none':'block';
             if (content) content.style.display=rows.length?'block':'none';
-            if (!rows.length) { document.getElementById('fiveVFiveStatus').textContent='Sheet not loaded'; return; }
-            document.getElementById('fiveVFiveStatus').textContent=`${rows.length} player-team rows · 5v5 only`;
+            const status=document.getElementById('fiveVFiveStatus');
+            if (!rows.length) { if (status) status.textContent='Sheet not loaded'; return; }
+            if (status) status.textContent=`${rows.length} player-team rows · 5v5 only`;
             const teamSel=document.getElementById('fiveVFiveTeam');
             const oldTeam=teamSel.value; const teams=[...new Set(rows.map(r=>r.Team).filter(Boolean))].sort();
             teamSel.innerHTML='<option value="all">All teams</option>'+teams.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
             if (teams.includes(oldTeam)) teamSel.value=oldTeam;
             const filtered=getFiveVFiveFilteredRows();
             const ranked=[...filtered].sort((a,b)=>(fiveMetricValue(b,{source:'Points',per60:true})??-Infinity)-(fiveMetricValue(a,{source:'Points',per60:true})??-Infinity));
-            const playerSel=document.getElementById('fiveVFivePlayer'); fillFiveVFiveSelect(playerSel,ranked,playerSel.value);
+            const playerSel=document.getElementById('fiveVFivePlayer');
+            if (playerSel) fillFiveVFiveSelect(playerSel,ranked,playerSel.value);
             const aSel=document.getElementById('fiveVFiveCompareA'), bSel=document.getElementById('fiveVFiveCompareB');
             fillFiveVFiveSelect(aSel,ranked,aSel.value);
             const selectedA=ranked.find(r=>r._playerKey===aSel.value) || ranked[0];
@@ -3207,8 +3215,10 @@
             const target=document.getElementById('fiveVFiveProfile');
             if (!target) return;
             if (!row) {
-                document.getElementById('fiveVFivePlayerHeader').innerHTML='<div class="text-slate-400 text-sm">Select a player from the list to view their 5v5 profile.</div>';
-                document.getElementById('fiveVFivePlayerKpis').innerHTML='';
+                const header=document.getElementById('fiveVFivePlayerHeader');
+                const kpis=document.getElementById('fiveVFivePlayerKpis');
+                if (header) header.innerHTML='<div class="text-slate-400 text-sm">Select a player from the list to view their 5v5 profile.</div>';
+                if (kpis) kpis.innerHTML='';
                 target.innerHTML=''; return;
             }
             const posName=row._positionGroup==='D'?'Defender':'Forward';
