@@ -3588,26 +3588,29 @@
         function ltoCanonicalTeam(value) {
             let key = normalizeNameKey(parseOpponentVenue(String(value || '')).opponentClean || value || '');
             key = key.replace(/\b(hc|if|ik|hockey|club)\b/g, ' ').replace(/\s+/g,' ').trim();
+            const compact = key.replace(/\s+/g,'');
             const aliases = {
-                'lulea':'lulea','modo':'modo','brynas':'brynas','djurgarden':'djurgarden',
-                'linkoping':'linkoping','farjestad':'farjestad','frolunda':'frolunda',
-                'hv71':'hv71','skelleftea':'skelleftea','sde':'sde','sde hf':'sde'
+                'lulea':'lulea','modo':'modo','brynas':'brynas','brynasif':'brynas',
+                'djurgarden':'djurgarden','djurgardensif':'djurgarden',
+                'linkoping':'linkoping','linkopinghc':'linkoping',
+                'farjestad':'farjestad','farjestadbk':'farjestad',
+                'frolunda':'frolunda','frolundahockey':'frolunda',
+                'hv71':'hv71','skelleftea':'skelleftea','sde':'sde','sdehf':'sde'
             };
-            return aliases[key] || key;
+            return aliases[compact] || compact;
         }
         function ltoChanceRowsForGame(game, allChanceRows) {
             const gameDate = ltoCanonicalDate(game.Date);
             const gameOpponent = ltoCanonicalTeam(game._opponentClean || parseOpponentVenue(game.Opponent || '').opponentClean);
-            if (!gameDate || !gameOpponent) return [];
+            if (!gameDate || gameDate === '-' || !gameOpponent) return [];
             return (allChanceRows || []).filter(row => {
-                if (!is5v5Descriptor(row.Descriptor)) return false;
+                const descriptor = String(row.Descriptor || '').trim();
+                // The Team worksheet stores period summaries as the unique game totals.
+                // Main Chance For/Against A+B fields exclude PP; PP chances have separate columns.
+                if (!/^Period\s+[123]$/i.test(descriptor)) return false;
                 const chanceDate = ltoCanonicalDate(row.Date);
                 const chanceOpponent = ltoCanonicalTeam(row.Opponent);
-                if (chanceDate !== gameDate) return false;
-                if (chanceOpponent === gameOpponent) return true;
-                // Some exports append/remove a league suffix (e.g. "Linkoping HC").
-                return chanceOpponent.length >= 5 && gameOpponent.length >= 5 &&
-                    (chanceOpponent.startsWith(gameOpponent) || gameOpponent.startsWith(chanceOpponent));
+                return chanceDate === gameDate && chanceOpponent === gameOpponent;
             });
         }
 
