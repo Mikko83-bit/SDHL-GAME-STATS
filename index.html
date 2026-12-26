@@ -624,9 +624,12 @@
             
             <!-- Modal Header Card -->
             <div class="bg-slate-950 border border-slate-800/90 rounded-xl px-5 py-4 flex flex-wrap justify-between items-center gap-3">
-                <div>
-                    <h3 id="modalPlayerName" class="text-lg font-black text-white">Details</h3>
-                    <p id="modalSubtitle" class="text-xs text-red-400 mt-0.5">Per/60 Game Score breakdown vs. League Avg + Game-by-game statistics</p>
+                <div class="flex items-center gap-3 min-w-0">
+                    <img id="modalTeamLogo" src="" alt="Team logo" class="hidden h-12 w-12 object-contain shrink-0" onerror="this.style.display='none'">
+                    <div class="min-w-0">
+                        <h3 id="modalPlayerName" class="text-lg font-black text-white">Details</h3>
+                        <p id="modalSubtitle" class="text-xs text-red-400 mt-0.5">Per/60 Game Score breakdown vs. League Avg + Game-by-game statistics</p>
+                    </div>
                 </div>
                 <div class="flex items-center gap-3">
                     <div id="modalSeasonGsBadge" style="display: none;" class="bg-slate-900 border border-slate-700 text-slate-200 text-xs font-bold px-3.5 py-2 rounded-lg">
@@ -1995,9 +1998,9 @@
                             <span class="uppercase font-bold text-red-400">5v5</span>
                         </div>
                         <div class="flex justify-between items-center text-xs font-black">
-                            <span class="truncate">${g.statsA.team}</span>
+                            <span class="inline-flex items-center gap-2 min-w-0"><span>${teamLogoHtml(g.statsA.team,'h-7 w-7')}</span><span class="truncate">${escapeHtml(String(g.statsA.team))}</span></span>
                             <span class="px-2 py-0.5 rounded bg-slate-900 text-white border border-slate-700 mx-2 shrink-0">${g.statsA.goals} – ${g.statsB.goals}</span>
-                            <span class="truncate text-right">${g.statsB.team}</span>
+                            <span class="inline-flex items-center justify-end gap-2 min-w-0"><span class="truncate text-right">${escapeHtml(String(g.statsB.team))}</span><span>${teamLogoHtml(g.statsB.team,'h-7 w-7')}</span></span>
                         </div>
                     </button>
                 `;
@@ -2103,7 +2106,7 @@
                     <div class="flex flex-wrap justify-between items-center border-b border-slate-800 pb-4 gap-2">
                         <div>
                             <div class="text-[11px] uppercase font-bold text-red-400">5v5 Game Summary · ${activeGame.date}</div>
-                            <h3 class="text-xl font-black text-white mt-0.5">${a.team} vs ${b.team}</h3>
+                            <h3 class="text-xl font-black text-white mt-0.5 flex flex-wrap items-center gap-3"><span class="inline-flex items-center gap-2">${teamLogoHtml(a.team,'h-9 w-9')}<span>${escapeHtml(String(a.team))}</span></span><span class="text-slate-500 text-sm">vs</span><span class="inline-flex items-center gap-2">${teamLogoHtml(b.team,'h-9 w-9')}<span>${escapeHtml(String(b.team))}</span></span></h3>
                         </div>
                         <div class="text-xs bg-slate-950 border border-slate-800 px-3 py-1.5 rounded-lg text-slate-300">
                             xG Edge: <strong class="text-emerald-400">${xgDiffLabel}</strong>
@@ -2112,7 +2115,7 @@
 
                     <div class="grid grid-cols-3 items-center bg-slate-950 border border-slate-800 rounded-xl p-5 text-center">
                         <div>
-                            <div class="text-sm font-black uppercase text-red-400">${a.team}</div>
+                            <div class="flex flex-col items-center"><div class="mb-2">${teamLogoHtml(a.team,'h-16 w-16 md:h-20 md:w-20')}</div><div class="text-sm font-black uppercase text-red-400">${escapeHtml(String(a.team))}</div></div>
                             <div class="text-4xl font-black text-white mt-1">${a.goals}</div>
                             <div class="text-[11px] text-slate-400 mt-1">xG: ${a.xg.toFixed(2)} · SOG: ${a.sog}</div>
                         </div>
@@ -2120,7 +2123,7 @@
                             <span class="text-xs font-bold uppercase tracking-wider text-slate-500 bg-slate-900 border border-slate-800 px-3 py-1 rounded">Final (5v5)</span>
                         </div>
                         <div>
-                            <div class="text-sm font-black uppercase text-blue-400">${b.team}</div>
+                            <div class="flex flex-col items-center"><div class="mb-2">${teamLogoHtml(b.team,'h-16 w-16 md:h-20 md:w-20')}</div><div class="text-sm font-black uppercase text-blue-400">${escapeHtml(String(b.team))}</div></div>
                             <div class="text-4xl font-black text-white mt-1">${b.goals}</div>
                             <div class="text-[11px] text-slate-400 mt-1">xG: ${b.xg.toFixed(2)} · SOG: ${b.sog}</div>
                         </div>
@@ -4140,6 +4143,19 @@
             const dob = pAgg['Date of birth'] && pAgg['Date of birth'] !== '-' ? ` · Born ${pAgg['Date of birth']}` : '';
 
             document.getElementById('modalPlayerName').innerText = `Player: ${playerName} • ${team} (${pos})${dob}`;
+            const modalTeamLogo = document.getElementById('modalTeamLogo');
+            const modalLogoFile = teamLogoFile(team);
+            if (modalTeamLogo) {
+                if (modalLogoFile) {
+                    modalTeamLogo.src = 'images/' + encodeURIComponent(modalLogoFile).replace(/%2F/g, '/');
+                    modalTeamLogo.alt = `${team} logo`;
+                    modalTeamLogo.classList.remove('hidden');
+                    modalTeamLogo.style.display = '';
+                } else {
+                    modalTeamLogo.removeAttribute('src');
+                    modalTeamLogo.classList.add('hidden');
+                }
+            }
             document.getElementById('modalSubtitle').innerText = "Game Score per/60 components vs. League Avg + Game-by-game statistics";
             document.getElementById('modalSeasonOverview').style.display = 'grid';
             document.getElementById('modalRecentPerformance').style.display = 'block';
@@ -4341,6 +4357,8 @@
         }
 
         function openChancesPlayerModal(playerName) {
+            const modalTeamLogo = document.getElementById('modalTeamLogo');
+            if (modalTeamLogo) { modalTeamLogo.classList.add('hidden'); modalTeamLogo.removeAttribute('src'); }
             document.getElementById('modalPlayerName').innerText = `Scoring Chances & Team Share %: ${playerName}`;
             document.getElementById('modalSubtitle').innerText = "Game-by-game scoring chances breakdown (A + B + inv) & team share percentages";
             
@@ -4449,6 +4467,8 @@
         }
 
         function openCategoryModal(categoryName) {
+            const modalTeamLogo = document.getElementById('modalTeamLogo');
+            if (modalTeamLogo) { modalTeamLogo.classList.add('hidden'); modalTeamLogo.removeAttribute('src'); }
             document.getElementById('modalPlayerName').innerText = `Category Breakdown: ${categoryName}`;
             document.getElementById('modalSubtitle').innerText = "Detailed sub-descriptors breakdown (A + B Chances, PP For/Against)";
 
