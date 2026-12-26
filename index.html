@@ -3569,19 +3569,28 @@
         // Excel exports may store dates as ISO strings, D/M/YYYY strings, or serials.
         function ltoCanonicalDate(value) {
             if (value === null || value === undefined || value === '' || value === '-') return '';
+            // The Game data worksheet stores dates as DD/MM without a year,
+            // while the Scoring Chances workbook stores full Excel dates.
+            // Compare month/day because both files belong to the same season.
+            if (value instanceof Date && !Number.isNaN(value.getTime())) {
+                return `${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
+            }
             if (typeof value === 'number' && Number.isFinite(value)) {
                 const d = new Date(Date.UTC(1899, 11, 30) + Math.round(value * 86400000));
-                return `${d.getUTCFullYear()}-${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+                return `${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
             }
             const s = String(value).trim();
-            const iso = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-            if (iso) return `${iso[1]}-${String(iso[2]).padStart(2,'0')}-${String(iso[3]).padStart(2,'0')}`;
-            const dmy = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
-            if (dmy) return `${dmy[3]}-${String(dmy[2]).padStart(2,'0')}-${String(dmy[1]).padStart(2,'0')}`;
+            let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+            if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
+            m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
+            if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
+            // Season game-data dates without year are DD/MM (e.g. 24/11).
+            m = s.match(/^(\d{1,2})[./-](\d{1,2})$/);
+            if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
             const timestamp = Date.parse(s);
             if (!Number.isNaN(timestamp)) {
                 const d = new Date(timestamp);
-                return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                return `${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
             }
             return '';
         }
