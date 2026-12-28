@@ -2468,7 +2468,7 @@
                     const teamRaw = nextRow[1] || nextRow[0];
                     if (!teamRaw) continue;
                     const obj = {};
-                    header.forEach((key, idx) => { if (key) obj[key] = dataRow[idx]; });
+                    header.forEach((key, idx) => { if (key && normalizeNameKey(key) !== 'lag') obj[key] = dataRow[idx]; });
                     obj.Team = normalizeTeamName(String(teamRaw).trim());
                     obj.Rank = parseInt(String(dataRow[0]).replace('.', ''), 10);
                     workbookData.teamsRaw.push(obj);
@@ -4979,7 +4979,7 @@
         function openTeamProfile(teamName) {
             const name = String(teamName || '').trim();
             const key = value => normalizeNameKey(String(value || '').replace(/\/MSSK$/i, ''));
-            const standings = (workbookData.teamsRaw || []).find(r => key(r.Team || r.LAG) === key(name));
+            const standings = (workbookData.teamsRaw || []).find(r => key(r.Team) === key(name));
             const totals = (workbookData.teamTotalsRaw || []).find(r => key(r.Team) === key(name));
             if (!standings && !totals) return;
 
@@ -4991,21 +4991,22 @@
             const fmt = value => value === null || value === undefined || value === '' ? '—' : String(value);
             const s = standings || {};
             const t = totals || {};
-            const rank = s.Rank ?? s.Rank;
+            const rank = s.Rank ?? null;
             const goals = n(s.G ?? t.Goals);
             const ga = n(s.GA);
             const diff = goals !== null && ga !== null ? goals - ga : null;
             const gp = n(s.GP);
-            const win = n(s.W);
-            const loss = n(s.L);
+            const teams = workbookData.teamTotalsRaw || [];
+            const teamCount = teams.length || (workbookData.teamsRaw || []).length;
             const kpis = [
-                teamProfileCard('League position', rank ? `#${rank}` : '—', 'Team stats'),
+                teamProfileCard('League position', rank ? `#${rank}` : '—', `of ${teamCount} teams`),
                 teamProfileCard('Games played', fmt(s.GP), 'Team stats'),
                 teamProfileCard('Wins – losses', `${fmt(s.W)} – ${fmt(s.L)}`, `OTW ${fmt(s.OTW)} · OTL ${fmt(s.OTL)} · SOW ${fmt(s.SOW)} · SOL ${fmt(s.SOL)}`),
                 teamProfileCard('Goals for / against', `${fmt(s.G)} / ${fmt(s.GA)}`, `Goal difference ${diff === null ? '—' : (diff > 0 ? '+' : '') + diff}`)
             ];
             document.getElementById('teamProfileName').textContent = name;
-            document.getElementById('teamProfileLogo').textContent = name.split(/[\s/]+/).map(x => x[0]).join('').slice(0,3).toUpperCase();
+            const logoEl = document.getElementById('teamProfileLogo');
+            logoEl.innerHTML = teamLogoHtml(name, 'h-14 w-14') || `<span>${escapeHtml(name.split(/[\s/]+/).map(x => x[0]).join('').slice(0,3).toUpperCase())}</span>`;
             document.getElementById('teamProfileMeta').textContent = `SDHL 2026/27 · ${gp ?? '—'} games · Rank ${rank ?? '—'}`;
             document.getElementById('teamProfileKpis').innerHTML = kpis.join('');
 
@@ -5016,19 +5017,37 @@
                 ['Physical game', ['Penalties','Penalties drawn','Penalty time','Hits','Puck battles won, %']],
                 ['Puck management', ['Takeaways','Puck losses','Blocked shots','CORSI%']]
             ];
+            const lowerIsBetter = new Set(['Opponent\'s xG','Penalty time','Short-handed','Short-handed time','Puck losses']);
+            const metricNumber = value => {
+                if (value === null || value === undefined || value === '' || value === '-') return null;
+                const parsed = Number(String(value).replace('%','').replace(',','.'));
+                return Number.isFinite(parsed) ? parsed : null;
+            };
+            const metricDetail = (field, value) => {
+                const vals = teams.map(row => ({team: row.Team, value: metricNumber(row[field])})).filter(x => x.value !== null);
+                if (!vals.length || value === null) return 'League comparison unavailable';
+                const avg = vals.reduce((sum, x) => sum + x.value, 0) / vals.length;
+                const sorted = [...vals].sort((a,b) => lowerIsBetter.has(field) ? a.value - b.value : b.value - a.value);
+                const place = sorted.findIndex(x => key(x.team) === key(name)) + 1;
+                const avgText = `${avg.toFixed(field.includes('%') ? 1 : 1)}${field.includes('%') ? '%' : ''}`;
+                const delta = value - avg;
+                const deltaText = `${delta > 0 ? '+' : ''}${delta.toFixed(1)}${field.includes('%') ? ' pp' : ''}`;
+                const interpretation = lowerIsBetter.has(field) ? (delta < 0 ? 'better than avg' : delta > 0 ? 'above avg' : 'at avg') : (delta > 0 ? 'above avg' : delta < 0 ? 'below avg' : 'at avg');
+                return `#${place}/${vals.length} · League avg ${avgText} · ${deltaText} ${interpretation}`;
+            };
             const metricsHtml = groups.map(([heading, fields]) => {
                 const cards = fields.filter(field => Object.prototype.hasOwnProperty.call(t, field)).map(field => {
                     const value = t[field];
-                    return teamProfileCard(field, fmt(value));
+                    return teamProfileCard(field, fmt(value), metricDetail(field, metricNumber(value)));
                 }).join('');
                 return cards ? `<div class="col-span-full mt-3"><h4 class="mb-2 text-[11px] font-black uppercase tracking-wider text-red-400">${heading}</h4><div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">${cards}</div></div>` : '';
             }).join('');
             document.getElementById('teamProfileMetrics').innerHTML = metricsHtml || '<p class="text-sm text-slate-400">Team totals data is not available for this team.</p>';
             const trend = document.getElementById('teamProfileTrendNote');
-            if (trend) trend.textContent = 'Team profile uses Team stats and Team totals SDHL 2026–2027 worksheets only.';
+            if (trend) trend.textContent = 'Each metric includes league rank and league average, calculated from the Team totals worksheet. For percentage metrics, the difference from average is shown in percentage points.';
             const chartWrap = document.getElementById('teamProfileXgChart')?.parentElement?.parentElement;
             if (chartWrap) chartWrap.style.display = 'none';
-            document.getElementById('teamProfileFooter').textContent = 'Source: Team stats + Team totals SDHL 2026–2027. Values are displayed as supplied in the workbook; missing values are not estimated.';
+            document.getElementById('teamProfileFooter').textContent = 'Sources: Team stats + Team totals SDHL 2026–2027. League averages are arithmetic averages across available team values; ranks compare teams with available values.';
             document.getElementById('teamProfileModal').classList.remove('hidden');
             document.body.style.overflow = 'hidden';
         }
