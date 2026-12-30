@@ -382,22 +382,7 @@
         </div>
 
         <!-- Team Charts Container (Team Stats) -->
-        <div id="teamChartsContainer" class="mb-8" style="display: none;">
-            <div class="flex flex-wrap items-center justify-between gap-3 mb-4 rounded-lg border border-slate-800 bg-slate-900 p-3">
-                <div>
-                    <div class="text-xs font-black uppercase tracking-wider text-slate-200">Team statistics view</div>
-                    <div class="text-[10px] text-slate-400 mt-1">Switch between season totals, per-game production and efficiency.</div>
-                </div>
-                <div class="flex items-center gap-2">
-                    <label for="teamStatsViewMode" class="text-xs text-slate-400">View</label>
-                    <select id="teamStatsViewMode" onchange="changeTeamStatsView(this.value)" class="bg-slate-950 border border-slate-700 rounded px-3 py-2 text-xs text-white">
-                        <option value="total">Total</option>
-                        <option value="pergame" selected>Per Game</option>
-                        <option value="efficiency">Efficiency</option>
-                    </select>
-                </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div id="teamChartsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8" style="display: none;">
             <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
                 <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Teams: Goals vs Expected Goals (xG)</h3>
                 <div class="relative h-80">
@@ -415,7 +400,6 @@
                 <div class="relative h-80">
                     <canvas id="teamChart3"></canvas>
                 </div>
-            </div>
             </div>
         </div>
 
@@ -528,27 +512,24 @@
                     </div>
                     <div class="text-[10px] text-slate-500">P = position-specific percentile · all statistics are 5v5</div>
                 </div>
-                <div id="fiveVFivePlayersMode" class="block">
-                    <div class="w-full bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+                <div id="fiveVFivePlayersMode" class="grid grid-cols-1 2xl:grid-cols-12 gap-4 items-start">
+                    <div class="2xl:col-span-5 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
                         <div class="px-4 py-3 border-b border-slate-800"><h3 class="text-sm font-black uppercase text-red-400">Player list</h3><p class="text-[10px] text-slate-400 mt-1">Select a player to open their 5v5 profile.</p></div>
                         <div class="overflow-auto max-h-[850px] custom-scrollbar"><table class="w-full text-left text-xs whitespace-nowrap"><thead id="fiveVFiveTableHead" class="bg-slate-950 text-slate-400 uppercase text-[10px] sticky top-0 z-10"></thead><tbody id="fiveVFiveTableBody" class="divide-y divide-slate-800/60"></tbody></table></div>
                         <div id="fiveVFiveListCount" class="px-4 py-3 border-t border-slate-800 text-[10px] text-slate-500"></div>
                     </div>
-                    <div id="fiveVFiveProfileCard" class="hidden fixed inset-0 z-[100] bg-black/80 p-3 md:p-8 overflow-y-auto items-start justify-center"><div class="w-full max-w-[1500px] bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl overflow-hidden my-auto">
-                        <div class="px-4 pt-4 pb-3 bg-slate-950/60 border-b border-slate-800 flex flex-wrap items-end justify-between gap-3">
-                            <div class="flex-1 min-w-[240px]">
+                    <div class="2xl:col-span-7 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden" id="fiveVFiveProfileCard">
+                        <div class="px-4 pt-4 pb-3 bg-slate-950/60 border-b border-slate-800">
                             <label for="fiveVFivePlayer" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Select player profile</label>
                             <select id="fiveVFivePlayer" class="w-full md:max-w-md bg-slate-950 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white">
                                 <option value="">Upload player metrics to select a player</option>
                             </select>
-                            </div>
-                            <button type="button" onclick="closeFiveVFiveProfile()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold border border-slate-700">Close ✕</button>
                         </div>
                         <div id="fiveVFivePlayerHeader" class="p-5 md:p-6 bg-gradient-to-r from-red-950/80 via-slate-900 to-slate-900 border-b border-slate-800"></div>
                         <div id="fiveVFivePlayerKpis" class="grid grid-cols-2 lg:grid-cols-5 gap-2 p-4 border-b border-slate-800"></div>
                         <div id="fiveVFiveProfile" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 p-4"></div>
                         <div class="px-4 pb-4"><div class="rounded-lg bg-slate-950/70 border border-slate-800 p-3"><div class="text-[10px] font-bold uppercase text-slate-300 mb-2">Percentile guide</div><div class="flex flex-wrap gap-x-4 gap-y-2 text-[10px] text-slate-400"><span><i class="inline-block w-3 h-3 rounded-sm bg-sky-500 mr-1 align-middle"></i>P80–100 Elite</span><span><i class="inline-block w-3 h-3 rounded-sm bg-sky-300 mr-1 align-middle"></i>P60–79 Above average</span><span><i class="inline-block w-3 h-3 rounded-sm bg-pink-300 mr-1 align-middle"></i>P40–59 Average</span><span><i class="inline-block w-3 h-3 rounded-sm bg-rose-400 mr-1 align-middle"></i>P20–39 Below average</span><span><i class="inline-block w-3 h-3 rounded-sm bg-rose-700 mr-1 align-middle"></i>P0–19 Low</span></div><p class="text-[10px] text-slate-500 mt-2">P58 means the player’s result is as good as or better than approximately 58% of the same-position comparison group. Lower-is-better metrics are reversed.</p></div></div>
-                    </div></div>
+                    </div>
                 </div>
                 <div id="fiveVFiveCompareMode" class="bg-slate-900 border border-slate-800 rounded-xl p-4 md:p-5" style="display:none;">
                     <h3 class="text-lg font-black uppercase text-red-400 mb-1">Player comparison</h3><p class="text-xs text-slate-400 mb-4">Choose two players from the same position group. Percentiles are calculated against their own position group.</p>
@@ -642,42 +623,6 @@
         </div>
 
     </main>
-
-
-    <!-- Team Profile Modal -->
-    <div id="teamProfileModal" class="fixed inset-0 z-[120] hidden bg-black/85 backdrop-blur-sm p-3 md:p-8 overflow-y-auto">
-        <div class="mx-auto my-4 w-full max-w-6xl overflow-hidden rounded-2xl border border-slate-700 bg-slate-950 shadow-2xl">
-            <div class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 bg-slate-900 px-5 py-5">
-                <div class="flex items-center gap-4">
-                    <div id="teamProfileLogo" class="flex h-16 w-16 items-center justify-center rounded-xl border border-slate-700 bg-slate-950 text-2xl font-black text-red-400">T</div>
-                    <div>
-                        <div class="text-[10px] font-bold uppercase tracking-[0.25em] text-slate-400">SDHL · Team Profile · 2026/27</div>
-                        <h2 id="teamProfileName" class="mt-1 text-2xl font-black uppercase tracking-wide text-white">Team</h2>
-                        <div id="teamProfileMeta" class="mt-2 text-xs text-slate-400"></div>
-                    </div>
-                </div>
-                <button onclick="closeTeamProfile()" class="rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-bold text-white hover:bg-slate-700">Close ✕</button>
-            </div>
-            <div class="space-y-5 p-4 md:p-6">
-                <div id="teamProfileKpis" class="grid grid-cols-2 gap-3 md:grid-cols-4"></div>
-                <div>
-                    <h3 class="mb-3 text-xs font-black uppercase tracking-wider text-slate-300">Team totals · complete team metrics</h3>
-                    <div id="teamProfileMetrics" class="grid grid-cols-2 gap-3 md:grid-cols-3"></div>
-                </div>
-                <div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-                        <div>
-                            <h3 class="text-sm font-black uppercase text-white">Expected Goals</h3>
-                            <p id="teamProfileTrendNote" class="mt-1 text-[10px] text-slate-500">Rolling 3-game view when game-level data is available.</p>
-                        </div>
-                        <span class="text-[10px] text-slate-400">xGoals For / Against</span>
-                    </div>
-                    <div class="relative h-72"><canvas id="teamProfileXgChart"></canvas></div>
-                </div>
-                <p id="teamProfileFooter" class="text-[10px] text-slate-500">Values are taken from the uploaded team statistics workbook. Missing fields are not estimated.</p>
-            </div>
-        </div>
-    </div>
 
     <!-- Player / Category Game History Modal -->
     <div id="playerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -798,7 +743,6 @@
             birthInfoByKey: {},
             faceoffsRaw: [],
             teamsRaw: [],
-            teamTotalsRaw: [],
             linesRaw: [],
             gameDataRaw: [],
             gameDataProcessed: [],
@@ -820,7 +764,6 @@
         let currentFilteredData = [];
         let currentSortColumn = null;
         let isAscending = false;
-        let teamStatsViewMode = 'pergame';
         let selectedGameKey = null;
         let chart1Instance = null;
         let chart2Instance = null;
@@ -831,7 +774,6 @@
         let teamChart1Instance = null;
         let teamChart2Instance = null;
         let teamChart3Instance = null;
-        let teamProfileXgInstance = null;
         let compareChartInstance = null;
         let chanceChart1Instance = null;
         let chanceChart2Instance = null;
@@ -2470,62 +2412,13 @@
                 });
             }
 
-            // Team section uses ONLY the two dedicated team worksheets.
-            // Team stats contains paired rows: rank/statistics, then the team name in LAG.
-            workbookData.teamsRaw = [];
-            workbookData.teamTotalsRaw = [];
-            const teamStatsName = workbook.SheetNames.find(n => normalizeNameKey(n) === 'team stats');
-            if (teamStatsName) {
-                const matrix = XLSX.utils.sheet_to_json(workbook.Sheets[teamStatsName], { header: 1, defval: null });
-                const header = (matrix[0] || []).map(v => String(v || '').trim());
-                for (let i = 1; i < matrix.length; i++) {
-                    const dataRow = matrix[i] || [];
-                    if (!dataRow[0] || !/^\d+\.?$/.test(String(dataRow[0]).trim())) continue;
-                    const nextRow = matrix[i + 1] || [];
-                    const teamRaw = nextRow[1] || nextRow[0];
-                    if (!teamRaw) continue;
-                    const obj = {};
-                    header.forEach((column, idx) => {
-                        if (column && normalizeNameKey(column) !== 'lag') obj[column] = dataRow[idx];
-                    });
-                    obj.Team = normalizeTeamName(String(teamRaw).trim());
-                    obj.Rank = parseInt(String(dataRow[0]).replace('.', ''), 10);
-                    workbookData.teamsRaw.push(obj);
-                    i++;
-                }
-            } else console.warn('Team stats worksheet not found.');
-
-            const teamTotalsName = workbook.SheetNames.find(n => {
-                const k = normalizeNameKey(n).replace(/[^a-z0-9]/g, '');
-                return k === 'teamtotalssdhl20262027';
-            });
-            if (teamTotalsName) {
-                const totalRows = XLSX.utils.sheet_to_json(workbook.Sheets[teamTotalsName], { defval: null });
-                workbookData.teamTotalsRaw = totalRows.map(row => ({ ...row, Team: normalizeTeamName(String(row.Team || '').trim()) }));
-            } else console.warn('Team totals SDHL 2026–2027 worksheet not found.');
-
-            // One combined row per team; all per-game metrics are calculated from season totals / GP.
-            const teamKey = value => normalizeNameKey(String(value || '').replace(/\/MSSK$/i, '').replace(/\s+/g, ''));
-            const totalNumber = value => {
-                if (value === null || value === undefined || value === '' || value === '-') return null;
-                const n = Number(String(value).replace('%', '').replace(',', '.'));
-                return Number.isFinite(n) ? n : null;
-            };
-            const perGameFields = ['Goals','Penalties','Penalties drawn','Hits','Faceoffs','Faceoffs won','Faceoffs in DZ','Faceoffs won in DZ','Faceoffs in NZ','Faceoffs won in NZ','Faceoffs in OZ','Faceoffs won in OZ','Shots','Shots on goal','Blocked shots','Scoring chances','xG (Expected goals)',"Opponent's xG", "Net xG (xG - Opponent's xG)",'Power play','Successful power play','Short-handed','Penalty killing','Takeaways','Puck losses'];
-            const efficiencyFields = ['Faceoffs won, %','Faceoffs won in DZ, %','Faceoffs won in NZ, %','Faceoffs won in OZ, %','CORSI%','Power play, %','Short-handed, %','Puck battles won, %'];
-            const mergedTeams = (workbookData.teamsRaw || []).map(standing => {
-                const totals = (workbookData.teamTotalsRaw || []).find(row => teamKey(row.Team) === teamKey(standing.Team)) || {};
-                const row = { Team: standing.Team, Rank: standing.Rank, GP: standing.GP, W: standing.W, L: standing.L, G: standing.G, GA: standing.GA, OTW: standing.OTW, OTL: standing.OTL, SOW: standing.SOW, SOL: standing.SOL };
-                Object.keys(totals).forEach(k => { if (k !== 'Team') row[k] = totals[k]; });
-                const gp = totalNumber(standing.GP);
-                perGameFields.forEach(field => {
-                    const n = totalNumber(row[field]);
-                    row[`${field} / Game`] = n !== null && gp > 0 ? Number((n / gp).toFixed(2)) : null;
+            if (workbook.Sheets['Teams SDHL']) {
+                let tempTeams = XLSX.utils.sheet_to_json(workbook.Sheets['Teams SDHL'], { defval: "-" });
+                workbookData.teamsRaw = tempTeams.map(row => {
+                    if (row['Team']) row['Team'] = normalizeTeamName(row['Team']);
+                    return row;
                 });
-                row._efficiencyFields = efficiencyFields;
-                return row;
-            });
-            workbookData.teamCombinedRaw = mergedTeams;
+            }
 
             if (workbook.Sheets['Forward lines']) {
                 let tempLines = XLSX.utils.sheet_to_json(workbook.Sheets['Forward lines'], { defval: "-" });
@@ -3274,45 +3167,6 @@
             if (p >= 20) return '#fb7185';
             return '#be123c';
         }
-        let fiveVFiveSortState = { key: 'Points / 60', direction: 'desc' };
-        document.addEventListener('keydown',e=>{if(e.key==='Escape') closeFiveVFiveProfile();});
-        function closeFiveVFiveProfile() {
-            const modal=document.getElementById('fiveVFiveProfileCard');
-            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
-        }
-        function openFiveVFiveProfile() {
-            const modal=document.getElementById('fiveVFiveProfileCard');
-            if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
-        }
-        function fiveVFiveSortValue(row, key) {
-            const map={
-                'Player': r=>String(r.Player||'').toLowerCase(),
-                'Team': r=>String(r.Team||'').toLowerCase(),
-                'Pos': r=>String(r._positionGroup||''),
-                'GP': r=>Number(r['Games played'])||0,
-                '5v5 TOI': r=>Number(r._toiSeconds)||0,
-                'Points / 60': r=>fiveMetricValue(r,{source:'Points',per60:true}),
-                'Individual xG / 60': r=>fiveMetricValue(r,{source:'xG (Expected goals)',per60:true}),
-                'Scoring Chances / 60': r=>fiveMetricValue(r,{source:'Scoring chances - total',per60:true}),
-                'Entries / 60': r=>fiveMetricValue(r,{source:'Entries',per60:true}),
-                'Accurate Passes %': r=>fiveMetricValue(r,{source:'Accurate passes %',derived:'pass',percent:true}),
-                'Battle Win %': r=>fiveMetricValue(r,{source:'Puck battles won, %',derived:'battle',percent:true}),
-                'Puck Losses / 60': r=>fiveMetricValue(r,{source:'Puck losses',per60:true}),
-                'Takeaways / 60': r=>fiveMetricValue(r,{source:'Takeaways',per60:true}),
-                'Blocked Shots / 60': r=>fiveMetricValue(r,{source:'Blocked shots',per60:true})
-            };
-            return map[key] ? map[key](row) : null;
-        }
-        function sortFiveVFiveTable(key) {
-            if (fiveVFiveSortState.key===key) fiveVFiveSortState.direction=fiveVFiveSortState.direction==='asc'?'desc':'asc';
-            else { fiveVFiveSortState.key=key; fiveVFiveSortState.direction='desc'; }
-            renderFiveVFiveView();
-        }
-        function fiveVFiveCompareCellClass(x,y,lowerBetter=false) {
-            if (!Number.isFinite(x) || !Number.isFinite(y) || Math.abs(x-y)<1e-9) return 'bg-slate-800/30';
-            const aBetter=lowerBetter ? x<y : x>y;
-            return aBetter ? 'bg-emerald-500/15 text-emerald-300' : 'bg-rose-500/15 text-rose-300';
-        }
         function renderFiveVFiveView() {
             const rows=workbookData.fiveVFiveRaw||[];
             const empty=document.getElementById('fiveVFiveEmpty'), content=document.getElementById('fiveVFiveContent');
@@ -3326,13 +3180,7 @@
             teamSel.innerHTML='<option value="all">All teams</option>'+teams.map(t=>`<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
             if (teams.includes(oldTeam)) teamSel.value=oldTeam;
             const filtered=getFiveVFiveFilteredRows();
-            const sortKey=fiveVFiveSortState.key;
-            const direction=fiveVFiveSortState.direction==='asc'?1:-1;
-            const ranked=[...filtered].sort((a,b)=>{
-                const av=fiveVFiveSortValue(a,sortKey), bv=fiveVFiveSortValue(b,sortKey);
-                if (typeof av==='string' || typeof bv==='string') return direction*String(av??'').localeCompare(String(bv??''));
-                return direction*((Number.isFinite(av)?av:-Infinity)-(Number.isFinite(bv)?bv:-Infinity));
-            });
+            const ranked=[...filtered].sort((a,b)=>(fiveMetricValue(b,{source:'Points',per60:true})??-Infinity)-(fiveMetricValue(a,{source:'Points',per60:true})??-Infinity));
             const playerSel=document.getElementById('fiveVFivePlayer');
             if (playerSel) fillFiveVFiveSelect(playerSel,ranked,playerSel.value);
             const aSel=document.getElementById('fiveVFiveCompareA'), bSel=document.getElementById('fiveVFiveCompareB');
@@ -3341,31 +3189,13 @@
             const samePositionRows=selectedA ? ranked.filter(r=>r._positionGroup===selectedA._positionGroup) : ranked;
             fillFiveVFiveSelect(bSel,samePositionRows,bSel.value);
             if (samePositionRows.length>1 && aSel.value===bSel.value) bSel.selectedIndex=1;
-            const columns=['Player','Team','Pos','GP','5v5 TOI','Points / 60','Individual xG / 60','Scoring Chances / 60','Entries / 60','Accurate Passes %','Battle Win %','Puck Losses / 60','Takeaways / 60','Blocked Shots / 60'];
-            document.getElementById('fiveVFiveTableHead').innerHTML='<tr>'+columns.map(h=>`<th class="px-3 py-3 cursor-pointer hover:text-white select-none" onclick="sortFiveVFiveTable('${h.replace(/'/g,"\\\\'")}')">${h} <span class="text-red-400">${sortKey===h?(direction===1?'↑':'↓'):'↕'}</span></th>`).join('')+'</tr>';
+            const head=['Player','Team','Pos','GP','5v5 TOI','PTS/60','ixG/60','SC/60'];
+            document.getElementById('fiveVFiveTableHead').innerHTML='<tr>'+head.map(h=>`<th class="px-3 py-3">${h}</th>`).join('')+'</tr>';
             document.getElementById('fiveVFiveTableBody').innerHTML=ranked.length ? ranked.map(r=>{
-                const vals=[
-                    fiveMetricValue(r,{source:'Points',per60:true}),
-                    fiveMetricValue(r,{source:'xG (Expected goals)',per60:true}),
-                    fiveMetricValue(r,{source:'Scoring chances - total',per60:true}),
-                    fiveMetricValue(r,{source:'Entries',per60:true}),
-                    fiveMetricValue(r,{source:'Accurate passes %',derived:'pass',percent:true}),
-                    fiveMetricValue(r,{source:'Puck battles won, %',derived:'battle',percent:true}),
-                    fiveMetricValue(r,{source:'Puck losses',per60:true}),
-                    fiveMetricValue(r,{source:'Takeaways',per60:true}),
-                    fiveMetricValue(r,{source:'Blocked shots',per60:true})
-                ];
-                const cells=[
-                    `<td class="px-3 py-3 font-bold text-white">${escapeHtml(String(r.Player))}</td>`,
-                    `<td class="px-3 py-3 text-slate-300"><span class="inline-flex items-center gap-2">${teamLogoHtml(r.Team,'h-6 w-6')}<span>${escapeHtml(String(r.Team))}</span></span></td>`,
-                    `<td class="px-3 py-3">${r._positionGroup||'—'}</td>`,
-                    `<td class="px-3 py-3">${escapeHtml(String(r['Games played']??'—'))}</td>`,
-                    `<td class="px-3 py-3">${r._toiSeconds?secsToTime(r._toiSeconds):'—'}</td>`,
-                    ...vals.map((v,i)=>`<td class="px-3 py-3">${v===null?'—':(i===4||i===5? v.toFixed(1)+'%':v.toFixed(2))}</td>`)
-                ];
-                return `<tr data-five-player="${escapeHtml(String(r._playerKey))}" onclick="selectFiveVFivePlayerFromTable('${escapeHtml(String(r._playerKey))}')" class="hover:bg-slate-800/70 cursor-pointer border-l-2 border-transparent">${cells.join('')}</tr>`;
-            }).join('') : '<tr><td colspan="14" class="p-6 text-center text-slate-400">No players match the selected filters. Adjust the filters or lower the minimum ice time.</td></tr>';
-            document.getElementById('fiveVFiveListCount').textContent=`Showing ${ranked.length} players · sorted by ${sortKey} (${fiveVFiveSortState.direction})`;
+                const vals=[fiveMetricValue(r,{source:'Points',per60:true}),fiveMetricValue(r,{source:'xG (Expected goals)',per60:true}),fiveMetricValue(r,{source:'Scoring chances - total',per60:true})];
+                return `<tr data-five-player="${escapeHtml(String(r._playerKey))}" onclick="selectFiveVFivePlayerFromTable('${escapeHtml(String(r._playerKey))}')" class="hover:bg-slate-800/70 cursor-pointer border-l-2 border-transparent"><td class="px-3 py-3 font-bold text-white">${escapeHtml(String(r.Player))}</td><td class="px-3 py-3 text-slate-300"><span class="inline-flex items-center gap-2">${teamLogoHtml(r.Team,'h-6 w-6')}<span>${escapeHtml(String(r.Team))}</span></span></td><td class="px-3 py-3">${r._positionGroup||'—'}</td><td class="px-3 py-3">${escapeHtml(String(r['Games played']??'—'))}</td><td class="px-3 py-3">${r._toiSeconds?secsToTime(r._toiSeconds):'—'}</td>${vals.map(v=>`<td class="px-3 py-3">${v===null?'—':v.toFixed(2)}</td>`).join('')}</tr>`;
+            }).join('') : '<tr><td colspan="8" class="p-6 text-center text-slate-400">No players match the selected filters. Adjust the filters or lower the minimum ice time.</td></tr>';
+            document.getElementById('fiveVFiveListCount').textContent=`Showing ${ranked.length} players · sorted by Points / 60`;
             renderFiveVFivePlayerProfile(); renderFiveVFiveComparison(); setFiveVFiveMode(fiveVFiveMode);
         }
         function selectFiveVFivePlayerFromTable(key) {
@@ -3373,7 +3203,6 @@
             if (!sel || !key || sel.disabled) return;
             sel.value=key;
             renderFiveVFivePlayerProfile();
-            openFiveVFiveProfile();
             document.querySelectorAll('#fiveVFiveTableBody tr').forEach(tr=>{
                 const active=tr.dataset.fivePlayer===key;
                 tr.classList.toggle('bg-red-950/40',active); tr.classList.toggle('border-red-500',active);
@@ -3422,8 +3251,7 @@
                 const x=a?fiveMetricValue(a,m):null,y=b?fiveMetricValue(b,m):null;
                 const px=a?fivePercentile(x,groupFor(a).map(r=>fiveMetricValue(r,m)),m.lowerBetter):null;
                 const py=b?fivePercentile(y,groupFor(b).map(r=>fiveMetricValue(r,m)),m.lowerBetter):null;
-                const clsA=fiveVFiveCompareCellClass(x,y,!!m.lowerBetter), clsB=fiveVFiveCompareCellClass(y,x,!!m.lowerBetter);
-                return `<tr><td class="py-3 pr-4 text-slate-300">${m.label}</td><td class="py-3 px-3 rounded-lg ${clsA}"><div class="font-bold">${fiveFormat(x,m)}</div><div class="text-[10px] opacity-70">${px===null?'P—':'P'+px} ${Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<1e-9?'· TIE':(clsA.includes('emerald')?'· BETTER':(clsA.includes('rose')?'· BEHIND':'·'))}</div></td><td class="py-3 px-3 rounded-lg ${clsB}"><div class="font-bold">${fiveFormat(y,m)}</div><div class="text-[10px] opacity-70">${py===null?'P—':'P'+py} ${Number.isFinite(x)&&Number.isFinite(y)&&Math.abs(x-y)<1e-9?'· TIE':(clsB.includes('emerald')?'· BETTER':(clsB.includes('rose')?'· BEHIND':'·'))}</div></td></tr>`;
+                return `<tr><td class="py-3 pr-4 text-slate-300">${m.label}</td><td class="py-3 px-3"><div class="font-bold text-white">${fiveFormat(x,m)}</div><div class="text-[10px] text-slate-500">${px===null?'P—':'P'+px}</div></td><td class="py-3 px-3"><div class="font-bold text-white">${fiveFormat(y,m)}</div><div class="text-[10px] text-slate-500">${py===null?'P—':'P'+py}</div></td></tr>`;
             }).join('');
         }
         function resetFiveVFiveFilters() {
@@ -3431,7 +3259,7 @@
         }
         ['fiveVFivePosition','fiveVFiveTeam','fiveVFiveMinToi'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('change',renderFiveVFiveView);});
         ['fiveVFiveSearch'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('input',renderFiveVFiveView);});
-        ['fiveVFivePlayer'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('change',()=>{renderFiveVFivePlayerProfile(); openFiveVFiveProfile();});});
+        ['fiveVFivePlayer'].forEach(id=>{const el=document.getElementById(id); if(el) el.addEventListener('change',renderFiveVFivePlayerProfile);});
         document.getElementById('fiveVFiveCompareA')?.addEventListener('change', () => {
             const a=(workbookData.fiveVFiveRaw||[]).find(r=>r._playerKey===document.getElementById('fiveVFiveCompareA').value);
             const bSel=document.getElementById('fiveVFiveCompareB');
@@ -3486,9 +3314,9 @@
                 renderFaceoffsLeadersByZone(currentFilteredData, minFo, selectedTeams);
             } else if (currentTab === 'teams') {
                 document.getElementById('tableTitle').innerText = selectedTeams.length > 0
-                    ? `SDHL Team Statistics (Highlighted: ${selectedTeams.join(', ')})`
-                    : "SDHL Team Statistics";
-                currentFilteredData = getTeamTableRows().filter(r => selectedTeams.length === 0 || selectedTeams.includes(r.Team));
+                    ? `Teams SDHL Statistics (Highlighted: ${selectedTeams.join(', ')})`
+                    : "Teams SDHL Statistics";
+                currentFilteredData = [...workbookData.teamsRaw];
                 renderTable();
                 renderTeamCharts();
             } else if (currentTab === 'lines') {
@@ -3668,88 +3496,10 @@
             const color = direction === 'up' ? 'text-emerald-400' : direction === 'down' ? 'text-rose-400' : 'text-slate-300';
             return `<div class="bg-slate-950 border border-slate-800 rounded-lg p-3"><div class="text-[10px] uppercase font-bold text-slate-500">${label}</div><div class="text-2xl font-black text-white mt-1">${value}</div><div class="text-[10px] ${color} mt-1">${note || ''}</div></div>`;
         }
-
-        // Canonical matching for scoring-chance rows and game rows.
-        // Excel exports may store dates as ISO strings, D/M/YYYY strings, or serials.
-        function ltoCanonicalDate(value) {
-            if (value === null || value === undefined || value === '' || value === '-') return '';
-            // The Game data worksheet stores dates as DD/MM without a year,
-            // while the Scoring Chances workbook stores full Excel dates.
-            // Compare month/day because both files belong to the same season.
-            if (value instanceof Date && !Number.isNaN(value.getTime())) {
-                return `${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
-            }
-            if (typeof value === 'number' && Number.isFinite(value)) {
-                const d = new Date(Date.UTC(1899, 11, 30) + Math.round(value * 86400000));
-                return `${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
-            }
-            const s = String(value).trim();
-            let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-            if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
-            m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})/);
-            if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
-            // Season game-data dates without year are DD/MM (e.g. 24/11).
-            m = s.match(/^(\d{1,2})[./-](\d{1,2})$/);
-            if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
-            const timestamp = Date.parse(s);
-            if (!Number.isNaN(timestamp)) {
-                const d = new Date(timestamp);
-                return `${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-            }
-            return '';
-        }
-        function ltoCanonicalTeam(value) {
-            let key = normalizeNameKey(parseOpponentVenue(String(value || '')).opponentClean || value || '');
-            key = key.replace(/\b(hc|if|ik|hockey|club)\b/g, ' ').replace(/\s+/g,' ').trim();
-            const compact = key.replace(/\s+/g,'');
-            const aliases = {
-                'lulea':'lulea','modo':'modo','brynas':'brynas','brynasif':'brynas',
-                'djurgarden':'djurgarden','djurgardens':'djurgarden','djurgardensif':'djurgarden',
-                'linkoping':'linkoping','linkopinghc':'linkoping',
-                'farjestad':'farjestad','farjestadbk':'farjestad',
-                'frolunda':'frolunda','frolundahockey':'frolunda',
-                'hv71':'hv71','skelleftea':'skelleftea','sde':'sde','sdehf':'sde'
-            };
-            return aliases[compact] || compact;
-        }
-        function ltoChanceRowsForGame(game, allChanceRows) {
-            const gameDate = ltoCanonicalDate(game.Date);
-            const gameOpponent = ltoCanonicalTeam(game._opponentClean || parseOpponentVenue(game.Opponent || '').opponentClean);
-            if (!gameDate || gameDate === '-' || !gameOpponent) return [];
-            return (allChanceRows || []).filter(row => {
-                const descriptor = String(row.Descriptor || '').trim();
-                // The Team worksheet stores period summaries as the unique game totals.
-                // Main Chance For/Against A+B fields exclude PP; PP chances have separate columns.
-                if (!/^Period\s+[123]$/i.test(descriptor)) return false;
-                const chanceDate = ltoCanonicalDate(row.Date);
-                const chanceOpponent = ltoCanonicalTeam(row.Opponent);
-                return chanceDate === gameDate && chanceOpponent === gameOpponent;
-            });
-        }
-
         function ltoDateValue(v) {
-            if (v === null || v === undefined || v === '' || v === '-') return 0;
-
-            // Game Data dates are DD/MM (for example 06/12 = 6 December),
-            // not MM/DD. Parse this format explicitly before using Date().
-            if (v instanceof Date && !Number.isNaN(v.getTime())) return v.getTime();
-
-            const s = String(v).trim().split(' ')[0];
-
-            // ISO / year-first dates.
-            let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
-            if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])).getTime();
-
-            // Day-first dates with an explicit year, e.g. 6.12.2026.
-            m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
-            if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1])).getTime();
-
-            // Game Data dates without a year, e.g. 06/12 = 6 December.
-            m = s.match(/^(\d{1,2})[./-](\d{1,2})$/);
-            if (m) return new Date(2026, Number(m[2]) - 1, Number(m[1])).getTime();
-
-            const d = new Date(s);
-            return Number.isNaN(d.getTime()) ? 0 : d.getTime();
+            if (!v) return 0;
+            const d = new Date(String(v));
+            return isNaN(d.getTime()) ? 0 : d.getTime();
         }
         function ltoAverage(arr, key) {
             const vals = arr.map(r => Number(r[key])).filter(Number.isFinite);
@@ -3778,23 +3528,19 @@
                 const d=now-prev; const better=lowerBetter?d<0:d>0;
                 return `${d>0?'+':''}${d.toFixed(2)} vs previous ${lastN} (${better?'positive':d<0?'negative':'no change'})`;
             };
-            const chanceGames=currentGames.map(g=>{
-                const matched=ltoChanceRowsForGame(g,chanceRows);
+            const chanceByGame = new Map();
+            currentGames.forEach(g=>{
+                const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();
+                const date=String(g.Date||'').trim();
+                const matched=chanceRows.filter(r=>String(r.Date||'').trim()===date && normalizeTeamName(parseOpponentVenue(r.Opponent||'').opponentClean)===normalizeTeamName(opp) && is5v5Descriptor(r.Descriptor));
                 let cf=0,ca=0;
-                matched.forEach(r=>{
-                    cf+=getChanceForAB(r).total;
-                    ca+=getChanceAgainstAB(r).total;
-                });
-                return {...g,_cf:cf,_ca:ca,_hasChance:matched.length>0,_chanceRowsMatched:matched.length};
+                matched.forEach(r=>{cf+=getChanceForAB(r).total; ca+=getChanceAgainstAB(r).total;});
+                chanceByGame.set(`${date}|${opp}`,{cf,ca,has:matched.length>0});
             });
+            const chanceGames=currentGames.map(g=>{const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();const c=chanceByGame.get(`${g.Date}|${opp}`)||{cf:0,ca:0,has:false};return {...g,_cf:c.cf,_ca:c.ca,_hasChance:c.has};});
             const availableChance=chanceGames.filter(g=>g._hasChance);
             const cfNow=ltoAverage(availableChance,'_cf'), caNow=ltoAverage(availableChance,'_ca');
-            const prevChanceGames=previousGames.map(g=>{
-                const matched=ltoChanceRowsForGame(g,chanceRows);
-                let cf=0,ca=0;
-                matched.forEach(r=>{cf+=getChanceForAB(r).total;ca+=getChanceAgainstAB(r).total;});
-                return {_cf:cf,_ca:ca,_has:matched.length>0};
-            }).filter(g=>g._has);
+            const prevChanceGames=previousGames.map(g=>{const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();const c=chanceRows.filter(r=>String(r.Date||'').trim()===String(g.Date||'').trim() && normalizeTeamName(parseOpponentVenue(r.Opponent||'').opponentClean)===normalizeTeamName(opp) && is5v5Descriptor(r.Descriptor));let cf=0,ca=0;c.forEach(r=>{cf+=getChanceForAB(r).total;ca+=getChanceAgainstAB(r).total;});return {_cf:cf,_ca:ca,_has:c.length>0};}).filter(g=>g._has);
             const cfPrev=ltoAverage(prevChanceGames,'_cf'), caPrev=ltoAverage(prevChanceGames,'_ca');
             const kpis=[];
             if(gameRows.length){
@@ -3804,7 +3550,7 @@
                 kpis.push(ltoCard('Net scoring chances / game',`${(cfNow-caNow)>=0?'+':''}${fmt(cfNow-caNow)}`,previousGames.length?`${(cfNow-caNow-(cfPrev-caPrev))>=0?'+':''}${fmt((cfNow-caNow)-(cfPrev-caPrev))} vs previous period`:`${availableChance.length} games with chance data`));
             }
             document.getElementById('luleaTrendKpis').innerHTML=kpis.join('') || ltoCard('5v5 data','Not loaded','Upload Game Data workbook');
-            status.textContent = `${gameRows.length} Luleå game rows loaded · ${availableChance.length}/${currentGames.length} selected games matched with 5v5 scoring-chance data · ${luleaPlayers.length} player game rows loaded.`;
+            status.textContent = `${gameRows.length} Luleå game rows loaded · ${availableChance.length} games matched with 5v5 scoring-chance data · ${luleaPlayers.length} player game rows loaded.`;
             // Team xG chart
             const chartOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,minRotation:45},grid:{color:'rgba(148,163,184,.08)'}},y:{ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.12)'}}}};
             ltoDestroyCharts();
@@ -3818,8 +3564,24 @@
             }
             const chanceLabels=chanceGames.map(g=>`${g.Date} · ${g._opponentClean||g.Opponent||'Opponent'}`);
             luleaTrendChancesInstance=new Chart(document.getElementById('luleaTrendChancesChart'),{type:'bar',data:{labels:chanceLabels,datasets:[
-                {label:'Chance For',data:chanceGames.map(g=>g._hasChance?g._cf:null),backgroundColor:'#38bdf8'},
-                {label:'Chance Against',data:chanceGames.map(g=>g._hasChance?g._ca:null),backgroundColor:'#fb7185'}
+                {
+                    label:'Chance For',
+                    data:chanceGames.map(g=>g._hasChance?g._cf:null),
+                    backgroundColor:'#38bdf8',
+                    categoryPercentage:0.65,
+                    barPercentage:0.65,
+                    maxBarThickness:18,
+                    grouped:true
+                },
+                {
+                    label:'Chance Against',
+                    data:chanceGames.map(g=>g._hasChance?g._ca:null),
+                    backgroundColor:'#fb7185',
+                    categoryPercentage:0.65,
+                    barPercentage:0.65,
+                    maxBarThickness:18,
+                    grouped:true
+                }
             ]},options:{...chartOpts,scales:{...chartOpts.scales,y:{...chartOpts.scales.y,beginAtZero:true}}}});
             // Player development: compare last N game rows to the preceding N game rows, by player's appearances.
             const uniqueDates=[...new Set(luleaPlayers.map(r=>String(r.Date||'')).filter(Boolean))].sort((a,b)=>ltoDateValue(a)-ltoDateValue(b));
@@ -4097,7 +3859,7 @@
                 const team = tKey ? row[tKey] : '';
                 if (team && team !== '-') teamsSet.add(team);
             });
-            [...(workbookData.teamsRaw || []), ...(workbookData.teamTotalsRaw || [])].forEach(row => {
+            workbookData.teamsRaw.forEach(row => {
                 const team = row['TEAM'] || row['Team'];
                 if (team && team !== '-') teamsSet.add(team);
             });
@@ -4228,7 +3990,7 @@
                 return;
             }
 
-            const headers = currentTab === 'teams' ? getTeamVisibleHeaders(currentFilteredData[0]) : Object.keys(currentFilteredData[0]).filter(h => !h.startsWith('_'));
+            const headers = Object.keys(currentFilteredData[0]).filter(h => !h.startsWith('_'));
             const selectedTeams = getSelectedTeams();
             
             const headerTr = document.getElementById('tableHeader');
@@ -4302,13 +4064,7 @@
                                 stickyClass = 'font-bold text-white';
                             }
                         } else if (currentTab === 'teams' || currentTab === 'lines') {
-                            if (h === 'Team' || h === 'TEAM') {
-                                stickyClass = isHighlightedTeam ? 'sticky-col-team text-amber-300 font-black' : 'sticky-col-team text-red-400 font-bold';
-                                if (currentTab === 'teams') {
-                                    const safeTeam = String(val).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
-                                    return `<td class="px-3 py-2 ${stickyClass} cursor-pointer hover:underline" onclick="openTeamProfile('${safeTeam}')">${val}</td>`;
-                                }
-                            }
+                            if (h === 'Team') stickyClass = isHighlightedTeam ? 'sticky-col-team text-amber-300 font-black' : 'sticky-col-team text-red-400 font-bold';
                         } else if (currentTab === 'gamedata') {
                             if (h === 'Date') stickyClass = 'sticky-col-team font-bold text-white';
                             else if (h === 'Venue') {
@@ -4997,296 +4753,120 @@
             }
         }
 
-
-        function teamProfileValue(row, patterns) {
-            const key = findKey(row, patterns);
-            return key ? row[key] : null;
-        }
-
-        function teamProfileDisplay(value, suffix = '') {
-            if (value === null || value === undefined || value === '' || value === '-') return '—';
-            const n = parseFloat(String(value).replace('%', '').replace(',', '.'));
-            if (!Number.isNaN(n)) return `${Number.isInteger(n) ? n : n.toFixed(1)}${suffix || (String(value).includes('%') ? '%' : '')}`;
-            return `${value}${suffix}`;
-        }
-
-        function teamProfileCard(label, value, detail = '') {
-            return `<div class="rounded-xl border border-slate-800 bg-slate-900 p-4">
-                <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${label}</div>
-                <div class="mt-2 text-2xl font-black text-white">${value}</div>
-                ${detail ? `<div class="mt-1 text-[10px] text-slate-500">${detail}</div>` : ''}
-            </div>`;
-        }
-
-        function openTeamProfile(teamName) {
-            const name = String(teamName || '').trim();
-            const key = value => normalizeNameKey(String(value || '').replace(/\/MSSK$/i, ''));
-            const standings = (workbookData.teamsRaw || []).find(r => key(r.Team) === key(name));
-            const totals = (workbookData.teamTotalsRaw || []).find(r => key(r.Team) === key(name));
-            if (!standings && !totals) return;
-
-            const n = value => {
-                if (value === null || value === undefined || value === '' || value === '-') return null;
-                const parsed = Number(String(value).replace('%','').replace(',','.'));
-                return Number.isFinite(parsed) ? parsed : null;
-            };
-            const fmt = value => value === null || value === undefined || value === '' ? '—' : String(value);
-            const s = standings || {};
-            const t = totals || {};
-            const rank = s.Rank ?? null;
-            const goals = n(s.G ?? t.Goals);
-            const ga = n(s.GA);
-            const diff = goals !== null && ga !== null ? goals - ga : null;
-            const gp = n(s.GP);
-            const teams = workbookData.teamTotalsRaw || [];
-            const teamCount = teams.length || (workbookData.teamsRaw || []).length;
-            const kpis = [
-                teamProfileCard('League position', rank ? `#${rank}` : '—', `of ${teamCount} teams`),
-                teamProfileCard('Games played', fmt(s.GP), 'Team stats'),
-                teamProfileCard('Wins – losses', `${fmt(s.W)} – ${fmt(s.L)}`, `OTW ${fmt(s.OTW)} · OTL ${fmt(s.OTL)} · SOW ${fmt(s.SOW)} · SOL ${fmt(s.SOL)}`),
-                teamProfileCard('Goals for / against', `${fmt(s.G)} / ${fmt(s.GA)}`, `Goal difference ${diff === null ? '—' : (diff > 0 ? '+' : '') + diff}`)
-            ];
-            document.getElementById('teamProfileName').textContent = name;
-            const logoEl = document.getElementById('teamProfileLogo');
-            logoEl.innerHTML = teamLogoHtml(name, 'h-14 w-14') || `<span>${escapeHtml(name.split(/[\s/]+/).map(x => x[0]).join('').slice(0,3).toUpperCase())}</span>`;
-            document.getElementById('teamProfileMeta').textContent = `SDHL 2026/27 · ${gp ?? '—'} games · Rank ${rank ?? '—'}`;
-            document.getElementById('teamProfileKpis').innerHTML = kpis.join('');
-
-            const groups = [
-                ['Offensive performance', ['Goals','Shots','Shots on goal','Scoring chances','xG (Expected goals)',"Opponent's xG",'Net xG (xG - Opponent\'s xG)']],
-                ['Faceoff performance', ['Faceoffs','Faceoffs won','Faceoffs won, %','Faceoffs in DZ','Faceoffs won in DZ','Faceoffs won in DZ, %','Faceoffs in NZ','Faceoffs won in NZ','Faceoffs won in NZ, %','Faceoffs in OZ','Faceoffs won in OZ','Faceoffs won in OZ, %']],
-                ['Special teams', ['Power play','Successful power play','Power play time','Power play, %','Short-handed','Penalty killing','Short-handed time','Short-handed, %']],
-                ['Physical game', ['Penalties','Penalties drawn','Penalty time','Hits','Puck battles won, %']],
-                ['Puck management', ['Takeaways','Puck losses','Blocked shots','CORSI%']]
-            ];
-            const lowerIsBetter = new Set(["Opponent's xG",'Penalty time','Short-handed','Short-handed time','Puck losses']);
-            const metricNumber = value => {
-                if (value === null || value === undefined || value === '' || value === '-') return null;
-                const raw = String(value).trim();
-                // Convert mm:ss time values to seconds so time-based team metrics can also be ranked.
-                const timeMatch = raw.match(/^(\d+):(\d{1,2})$/);
-                if (timeMatch) return Number(timeMatch[1]) * 60 + Number(timeMatch[2]);
-                const parsed = Number(raw.replace('%','').replace(',','.'));
-                return Number.isFinite(parsed) ? parsed : null;
-            };
-            const metricRank = (field, teamValue) => {
-                const vals = teams.map(row => ({team:row.Team, value:metricNumber(row[field])})).filter(x => x.value !== null);
-                if (!vals.length || teamValue === null) return null;
-                vals.sort((a,b) => lowerIsBetter.has(field) ? a.value-b.value : b.value-a.value);
-                const index = vals.findIndex(x => key(x.team) === key(name));
-                if (index < 0) return null;
-                // Competition ranking: tied values share the same rank.
-                return {rank: vals.findIndex(x => x.value === teamValue) + 1, count: vals.length};
-            };
-            const rankStyle = rankInfo => {
-                if (!rankInfo) return {bg:'bg-slate-800/80', border:'border-slate-700', text:'text-slate-300', glow:''};
-                const pct = rankInfo.count > 1 ? (rankInfo.rank-1)/(rankInfo.count-1) : 0;
-                if (pct <= .20) return {bg:'bg-emerald-500/15', border:'border-emerald-400/40', text:'text-emerald-300', glow:'shadow-[0_0_18px_rgba(16,185,129,0.10)]'};
-                if (pct <= .45) return {bg:'bg-sky-500/15', border:'border-sky-400/35', text:'text-sky-300', glow:''};
-                if (pct >= .80) return {bg:'bg-rose-500/15', border:'border-rose-400/40', text:'text-rose-300', glow:''};
-                return {bg:'bg-slate-800/80', border:'border-slate-700', text:'text-slate-200', glow:''};
-            };
-            const metricsHtml = groups.map(([heading, fields]) => {
-                const cards = fields.filter(field => Object.prototype.hasOwnProperty.call(t, field)).map(field => {
-                    const rankInfo = metricRank(field, metricNumber(t[field]));
-                    if (!rankInfo) return `<div class="rounded-xl border border-slate-800 bg-slate-900 p-3 min-h-[112px] flex flex-col justify-between"><div class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${escapeHtml(field)}</div><div class="text-2xl font-black text-slate-500">—</div><div class="text-[10px] text-slate-500">No ranking data</div></div>`;
-                    const style = rankStyle(rankInfo);
-                    const ordinal = rankInfo.rank === 1 ? '1st' : rankInfo.rank === 2 ? '2nd' : rankInfo.rank === 3 ? '3rd' : `${rankInfo.rank}th`;
-                    return `<div class="rounded-xl border ${style.border} ${style.bg} ${style.glow} p-3 min-h-[112px] flex flex-col justify-between transition-transform hover:-translate-y-0.5">
-                        <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 leading-snug">${escapeHtml(field)}</div>
-                        <div class="flex items-end justify-between gap-2"><div class="text-3xl md:text-4xl font-black ${style.text} leading-none">#${rankInfo.rank}</div><div class="text-[10px] font-bold uppercase ${style.text} opacity-80">${ordinal}</div></div>
-                        <div class="text-[10px] text-slate-400">of ${rankInfo.count} teams</div>
-                    </div>`;
-                }).join('');
-                return cards ? `<div class="col-span-full mt-3"><h4 class="mb-2 text-[11px] font-black uppercase tracking-wider text-red-400">${heading}</h4><div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">${cards}</div></div>` : '';
-            }).join('');
-            document.getElementById('teamProfileMetrics').innerHTML = metricsHtml || '<p class="text-sm text-slate-400">Team totals data is not available for this team.</p>';
-            const trend = document.getElementById('teamProfileTrendNote');
-            if (trend) trend.textContent = 'Visual league rankings only · #1 is the best-ranked team for each metric. Colours indicate relative league position.';
-            const chartWrap = document.getElementById('teamProfileXgChart')?.parentElement?.parentElement;
-            if (chartWrap) chartWrap.style.display = 'none';
-            document.getElementById('teamProfileFooter').textContent = 'Sources: Team stats + Team totals SDHL 2026–2027. Cards show team ranking among teams with available values; lower-is-better metrics are ranked in ascending order.';
-            document.getElementById('teamProfileModal').classList.remove('hidden');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeTeamProfile() {
-            document.getElementById('teamProfileModal').classList.add('hidden');
-            document.body.style.overflow = '';
-        }
-
-        document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') closeTeamProfile();
-        });
-
-        function renderTeamProfileXg(teamName) {
-            if (teamProfileXgInstance) teamProfileXgInstance.destroy();
-            const canvas = document.getElementById('teamProfileXgChart');
-            const note = document.getElementById('teamProfileTrendNote');
-            const raw = workbookData.gameDataProcessed || [];
-            const isLulea = /luleå|lulea/i.test(teamName);
-            const rows = isLulea ? [...raw].sort((a,b) => parseGameDateForTeam(a['Date']) - parseGameDateForTeam(b['Date'])) : [];
-
-            if (!rows.length) {
-                note.textContent = 'Game-by-game xG data for this team is not available in the uploaded workbook. Season-level team statistics are shown above.';
-                teamProfileXgInstance = new Chart(canvas.getContext('2d'), {
-                    type: 'line',
-                    data: { labels: ['No game-level data'], datasets: [
-                        { label: 'xGoals For / 60', data: [null], borderColor: '#60a5fa' },
-                        { label: 'xGoals Against / 60', data: [null], borderColor: '#fb7185' }
-                    ]},
-                    options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{labels:{color:'#cbd5e1'}} }, scales:{ x:{ticks:{color:'#64748b'}}, y:{ticks:{color:'#64748b'}} } }
-                });
-                return;
-            }
-
-            const rolling = (arr, i) => {
-                const slice = arr.slice(Math.max(0, i - 2), i + 1);
-                return slice.reduce((sum,v)=>sum+v,0) / slice.length;
-            };
-            const xgf = rows.map(r => parseNum(r['5v5 xG']));
-            const xga = rows.map(r => parseNum(r['5v5 Opp xG']));
-            const labels = rows.map((r,i) => `${i+1}`);
-            note.textContent = 'Luleå game data · 3-game rolling average. Other teams require team-specific game-level data.';
-            teamProfileXgInstance = new Chart(canvas.getContext('2d'), {
-                type:'line',
-                data:{ labels, datasets:[
-                    {label:'xG For (3-game rolling)',data:xgf.map((v,i)=>Number(rolling(xgf,i).toFixed(2))),borderColor:'#60a5fa',backgroundColor:'transparent',tension:.3,pointRadius:2},
-                    {label:'xG Against (3-game rolling)',data:xga.map((v,i)=>Number(rolling(xga,i).toFixed(2))),borderColor:'#fb7185',backgroundColor:'transparent',tension:.3,pointRadius:2}
-                ]},
-                options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}}},scales:{x:{title:{display:true,text:'Game',color:'#94a3b8'},ticks:{color:'#94a3b8'}},y:{beginAtZero:true,ticks:{color:'#94a3b8'}}}}
-            });
-        }
-
-        function parseGameDateForTeam(value) {
-            const s = String(value || '').trim();
-            let m = s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/);
-            if (m) return new Date(+m[3], +m[2]-1, +m[1]).getTime();
-            const parsed = Date.parse(s);
-            return Number.isNaN(parsed) ? 0 : parsed;
-        }
-
-        function getTeamTableRows() {
-            return [...(workbookData.teamCombinedRaw || [])];
-        }
-
-        function getTeamVisibleHeaders(sampleRow) {
-            if (!sampleRow) return [];
-            const base = ['Team','Rank','GP','W','L','G','GA','OTW','OTL','SOW','SOL'];
-            const keys = Object.keys(sampleRow).filter(k => !k.startsWith('_'));
-            const efficiency = keys.filter(k => /%$/.test(k));
-            const perGame = keys.filter(k => k.endsWith(' / Game'));
-            const total = keys.filter(k => !base.includes(k) && !k.endsWith(' / Game') && !/%$/.test(k));
-            const selected = teamStatsViewMode === 'pergame' ? perGame : teamStatsViewMode === 'efficiency' ? efficiency : total;
-            return [...base.filter(k => keys.includes(k)), ...selected.filter(k => !base.includes(k))];
-        }
-
-        function changeTeamStatsView(mode) {
-            teamStatsViewMode = ['total','pergame','efficiency'].includes(mode) ? mode : 'pergame';
-            currentSortColumn = null;
-            if (currentTab === 'teams') {
-                const selectedTeams = getSelectedTeams();
-                currentFilteredData = getTeamTableRows().filter(r => selectedTeams.length === 0 || selectedTeams.includes(r.Team));
-                renderTable();
-                renderTeamCharts();
-            }
-        }
-
-        function teamMetricValue(row, field, mode) {
-            const key = mode === 'pergame' && !field.endsWith(' / Game') ? `${field} / Game` : field;
-            const raw = row[key];
-            if (raw === null || raw === undefined || raw === '' || raw === '-') return null;
-            const n = Number(String(raw).replace('%','').replace(',','.'));
-            return Number.isFinite(n) ? n : null;
-        }
-
-        function teamLeagueAverage(rows, field, mode) {
-            // Use pooled attempts for rates when numerator and denominator exist.
-            const weightedPairs = {
-                'Faceoffs won, %': ['Faceoffs won', 'Faceoffs'],
-                'Faceoffs won in DZ, %': ['Faceoffs won in DZ', 'Faceoffs in DZ'],
-                'Faceoffs won in NZ, %': ['Faceoffs won in NZ', 'Faceoffs in NZ'],
-                'Faceoffs won in OZ, %': ['Faceoffs won in OZ', 'Faceoffs in OZ'],
-                'Power play, %': ['Successful power play', 'Power play'],
-                'Short-handed, %': ['Penalty killing', 'Short-handed']
-            };
-            if (weightedPairs[field]) {
-                const [numField, denField] = weightedPairs[field];
-                const numerator = rows.reduce((sum, row) => sum + (teamMetricValue(row, numField, 'total') || 0), 0);
-                const denominator = rows.reduce((sum, row) => sum + (teamMetricValue(row, denField, 'total') || 0), 0);
-                if (denominator > 0) return numerator / denominator * 100;
-            }
-            const vals = rows.map(r => teamMetricValue(r, field, mode)).filter(v => v !== null);
-            return vals.length ? vals.reduce((a,b) => a+b, 0) / vals.length : null;
-        }
-
         function renderTeamCharts(sortCol = null) {
             if (teamChart1Instance) teamChart1Instance.destroy();
             if (teamChart2Instance) teamChart2Instance.destroy();
             if (teamChart3Instance) teamChart3Instance.destroy();
 
-            const teamsData = [...(workbookData.teamCombinedRaw || [])];
+            const teamsData = [...workbookData.teamsRaw];
             const selectedTeams = getSelectedTeams();
-            if (!teamsData.length) return;
-            const mode = teamStatsViewMode;
-            const fieldFor = field => mode === 'pergame' ? `${field} / Game` : field;
-            const fmt = v => v === null ? '—' : (Number.isInteger(v) ? v : Number(v.toFixed(2)));
-            const avgLine = (ctx, avg, label='League average') => ({
-                type:'line', label, data:ctx.map(()=>avg), borderColor:'#e2e8f0', borderWidth:2,
-                borderDash:[6,4], pointRadius:0, pointHoverRadius:0, fill:false, order:0
-            });
-            const labelsBase = teamsData.map(r => r.Team);
-            const valueFor = (row, field) => teamMetricValue(row, field, mode);
-            const goalsField = fieldFor('Goals');
-            const xgField = fieldFor('xG (Expected goals)');
-            const netField = fieldFor("Net xG (xG - Opponent's xG)");
-            const goals = teamsData.map(r => valueFor(r, 'Goals'));
-            const xg = teamsData.map(r => valueFor(r, 'xG (Expected goals)'));
-            const net = teamsData.map(r => valueFor(r, "Net xG (xG - Opponent's xG)"));
-            const goalsAvg = teamLeagueAverage(teamsData, 'Goals', mode);
-            const xgAvg = teamLeagueAverage(teamsData, 'xG (Expected goals)', mode);
-            const netAvg = teamLeagueAverage(teamsData, "Net xG (xG - Opponent's xG)", mode);
-            const modeSuffix = mode === 'pergame' ? ' / Game' : '';
-            const activeColors = labelsBase.map(t => selectedTeams.length === 0 || selectedTeams.includes(t) ? '#ef4444' : 'rgba(239,68,68,.25)');
+
+            teamsData.sort((a, b) => (Number(b['GOALS'] || b['Goals']) || 0) - (Number(a['GOALS'] || a['Goals']) || 0));
+            const labels = teamsData.map(d => d['TEAM'] || d['Team']);
+            const goals = teamsData.map(d => Number(d['GOALS'] || d['Goals']) || 0);
+            const xgKey = Object.keys(teamsData[0] || {}).find(k => k.toLowerCase().includes('xgn') || k.toLowerCase().includes('expected goals')) || 'XG (EXPECTED GOALS)';
+            const xg = teamsData.map(d => Number(Number(d[xgKey] || 0).toFixed(2)));
+
+            const goalColors = labels.map(t => selectedTeams.length === 0 || selectedTeams.includes(t) ? '#ef4444' : 'rgba(239, 68, 68, 0.28)');
+            const xgColors = labels.map(t => selectedTeams.length === 0 || selectedTeams.includes(t) ? '#3b82f6' : 'rgba(59, 130, 246, 0.28)');
 
             teamChart1Instance = new Chart(document.getElementById('teamChart1').getContext('2d'), {
-                type:'bar', plugins:[ChartDataLabels], data:{labels:labelsBase,datasets:[
-                    {label:`Goals${modeSuffix}`,data:goals,backgroundColor:activeColors,order:2},
-                    {label:`Expected Goals (xG)${modeSuffix}`,data:xg,backgroundColor:'#3b82f6',order:2},
-                    avgLine(labelsBase,goalsAvg,`League avg Goals ${fmt(goalsAvg)}`),
-                    avgLine(labelsBase,xgAvg,`League avg xG ${fmt(xgAvg)}`)
-                ]}, options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}},datalabels:{display:c=>c.dataset.type!=='line',anchor:'end',align:'top',color:'#cbd5e1',font:{size:9,weight:'bold'},formatter:v=>v===null?'':fmt(v)}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9}}},y:{beginAtZero:true,ticks:{color:'#94a3b8'}}}}
+                type: 'bar',
+                plugins: [ChartDataLabels],
+                data: {
+                    labels: labels,
+                    datasets: [
+                        { label: 'Goals', data: goals, backgroundColor: goalColors },
+                        { label: 'Expected Goals (xG)', data: xg, backgroundColor: xgColors }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+                        datalabels: { anchor: 'end', align: 'top', color: '#cbd5e1', font: { size: 10, weight: 'bold' } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } } },
+                        y: { ticks: { color: '#94a3b8' } }
+                    }
+                }
             });
 
-            const netOrder = teamsData.map((r,i)=>({team:r.Team,value:net[i]})).filter(x=>x.value!==null).sort((a,b)=>b.value-a.value);
-            const netLabels = netOrder.map(x=>x.team), netValues = netOrder.map(x=>x.value);
+            const netXgKey = Object.keys(teamsData[0] || {}).find(k => k.toLowerCase().includes('net xg')) || "NET XG (XG - OPPONENT'S XG)";
+            const sortedByNetXg = [...teamsData].sort((a, b) => (Number(b[netXgKey]) || 0) - (Number(a[netXgKey]) || 0));
+            const netLabels = sortedByNetXg.map(d => d['TEAM'] || d['Team']);
+            const netValues = sortedByNetXg.map(d => Number(Number(d[netXgKey] || 0).toFixed(2)));
+            const bgColors = netValues.map((v, i) => {
+                const isSel = selectedTeams.length === 0 || selectedTeams.includes(netLabels[i]);
+                if (v >= 0) return isSel ? '#10b981' : 'rgba(16, 185, 129, 0.28)';
+                return isSel ? '#ef4444' : 'rgba(239, 68, 68, 0.28)';
+            });
+
             teamChart2Instance = new Chart(document.getElementById('teamChart2').getContext('2d'), {
-                type:'bar',plugins:[ChartDataLabels],data:{labels:netLabels,datasets:[
-                    {label:`Net xG${modeSuffix}`,data:netValues,backgroundColor:netValues.map(v=>v>=0?'#10b981':'#ef4444'),order:2},
-                    avgLine(netLabels,netAvg,`League average ${fmt(netAvg)}`)
-                ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}},datalabels:{display:c=>c.dataset.type!=='line',anchor:'end',align:c=>c.dataset.data[c.dataIndex]<0?'bottom':'top',color:'#cbd5e1',font:{size:9,weight:'bold'},formatter:v=>fmt(v)}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9}}},y:{ticks:{color:'#94a3b8'}}}}
+                type: 'bar',
+                plugins: [ChartDataLabels],
+                data: {
+                    labels: netLabels,
+                    datasets: [
+                        { label: 'Net xG', data: netValues, backgroundColor: bgColors }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+                        datalabels: { anchor: 'end', align: function(context) { return context.dataset.data[context.dataIndex] < 0 ? 'bottom' : 'top'; }, color: '#cbd5e1', font: { size: 10, weight: 'bold' } }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } } },
+                        y: { ticks: { color: '#94a3b8' } }
+                    }
+                }
             });
 
             let activeCol = sortCol;
-            if (activeCol === 'G') activeCol = 'Goals';
-            if (activeCol === 'GA') activeCol = "Opponent's xG";
-            if (!activeCol || activeCol === 'Team' || activeCol === 'Rank' || activeCol === 'GP') {
-                activeCol = mode === 'efficiency' ? 'Faceoffs won, %' : mode === 'pergame' ? 'Goals / Game' : 'Goals';
+            if (!activeCol || activeCol === 'TEAM' || activeCol === 'Team') {
+                activeCol = Object.keys(teamsData[0] || {}).find(k => k.toUpperCase().includes('FACEOFFS WON, %')) || 'FACEOFFS WON, %';
             }
-            // If sort column is from another view, fall back to a useful metric for this view.
-            if (!Object.prototype.hasOwnProperty.call(teamsData[0], activeCol)) activeCol = mode === 'efficiency' ? 'Faceoffs won, %' : mode === 'pergame' ? 'Goals / Game' : 'Goals';
-            const sourceField = mode === 'pergame' && activeCol.endsWith(' / Game') ? activeCol.replace(/ \/ Game$/,'') : activeCol;
-            const sorted = [...teamsData].map(r=>({team:r.Team,value:r[activeCol]===undefined?valueFor(r,sourceField):teamMetricValue(r,sourceField,mode)})).filter(x=>x.value!==null).sort((a,b)=>b.value-a.value);
-            const colLabels=sorted.map(x=>x.team), colValues=sorted.map(x=>x.value);
-            const average=teamLeagueAverage(teamsData,sourceField,mode);
-            const isPct=String(activeCol).includes('%');
-            const titleMetric = activeCol.replace(/ \/ Game$/,'') + (mode==='pergame'?' / Game':'');
-            document.getElementById('teamChart3Title').innerText=`Teams: ${titleMetric} · League avg ${average===null?'—':fmt(average)}${isPct?'%':''}`;
+
+            document.getElementById('teamChart3Title').innerText = `Teams: ${activeCol} (Sorted by Table)`;
+
+            const sortedByCol = [...teamsData].sort((a, b) => {
+                let valA = parseFloat(String(a[activeCol] || 0).replace('%', '')) || 0;
+                let valB = parseFloat(String(b[activeCol] || 0).replace('%', '')) || 0;
+                return isAscending ? valA - valB : valB - valA;
+            });
+
+            const colLabels = sortedByCol.map(d => d['TEAM'] || d['Team']);
+            const colValues = sortedByCol.map(d => {
+                let val = parseFloat(String(d[activeCol] || 0).replace('%', ''));
+                return isNaN(val) ? 0 : Number(val.toFixed(2));
+            });
+            const colColors = colLabels.map(t => selectedTeams.length === 0 || selectedTeams.includes(t) ? '#f59e0b' : 'rgba(245, 158, 11, 0.28)');
+
+            const isPct = String(activeCol).includes('%');
+
             teamChart3Instance = new Chart(document.getElementById('teamChart3').getContext('2d'), {
-                type:'bar',plugins:[ChartDataLabels],data:{labels:colLabels,datasets:[
-                    {label:titleMetric,data:colValues,backgroundColor:colLabels.map(t=>selectedTeams.length===0||selectedTeams.includes(t)?'#f59e0b':'rgba(245,158,11,.25)'),order:2},
-                    avgLine(colLabels,average,`League average ${fmt(average)}${isPct?'%':''}`)
-                ]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}},datalabels:{display:c=>c.dataset.type!=='line',anchor:'end',align:'top',color:'#cbd5e1',font:{size:9,weight:'bold'},formatter:v=>v===null?'':`${fmt(v)}${isPct?'%':''}`}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9}}},y:{beginAtZero:!String(activeCol).includes('Net xG'),ticks:{color:'#94a3b8',callback:v=>`${v}${isPct?'%':''}`}}}}
+                type: 'bar',
+                plugins: [ChartDataLabels],
+                data: {
+                    labels: colLabels,
+                    datasets: [
+                        { label: activeCol, data: colValues, backgroundColor: colColors }
+                    ]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#cbd5e1', font: { size: 11 } } },
+                        datalabels: { anchor: 'end', align: 'top', color: '#cbd5e1', font: { size: 10, weight: 'bold' }, formatter: (v) => isPct ? v + '%' : v }
+                    },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } } },
+                        y: { ticks: { color: '#94a3b8', callback: (v) => isPct ? v + '%' : v } }
+                    }
+                }
             });
         }
 
