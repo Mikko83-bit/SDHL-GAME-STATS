@@ -2220,7 +2220,7 @@
             const lower = d.toLowerCase();
 
             if (upper.startsWith('PP') || upper.includes('PP ') || lower.includes('powerplay') || lower.includes('power play')) return false;
-            if (upper.includes('PERIOD 1') || upper.includes('PERIOD 2') || upper.includes('PERIOD 3') || upper.includes('OT') || upper.includes('OVERTIME')) return false;
+            if (upper.includes('PERIOD 1') || upper.includes('PERIOD 2') || upper.includes('PERIOD 3') || upper.includes('PERIOD 4') || upper.includes('OT') || upper.includes('OVERTIME')) return false;
 
             return true;
         }
@@ -3529,18 +3529,21 @@
                 return `${d>0?'+':''}${d.toFixed(2)} vs previous ${lastN} (${better?'positive':d<0?'negative':'no change'})`;
             };
             // Robust game matching: normalize date formats and opponent suffixes/accents.
+            // Canonical date key: compare month/day because Game Data stores DD/MM
+            // while the scoring-chances workbook stores full Excel dates (YYYY-MM-DD).
             const ltoDateKey = value => {
                 if (value instanceof Date && !isNaN(value.getTime())) {
-                    return `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
+                    return `${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
                 }
                 const s=String(value||'').trim();
                 if (!s || s==='-') return '';
                 let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-                if (m) return `${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
-                m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
-                if (m) return `${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
+                if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
+                // SDHL Game Data uses DD/MM (without year).
+                m=s.match(/^(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{2,4}))?$/);
+                if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
                 const d=new Date(s);
-                return isNaN(d.getTime())?'':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                return isNaN(d.getTime())?'':`${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
             };
             const ltoOpponentKey = value => normalizeNameKey(parseOpponentVenue(value||'').opponentClean || value)
                 .replace(/\b(if|hc|hockey|women|dam)\b/g,' ')
