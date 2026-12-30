@@ -3528,19 +3528,44 @@
                 const d=now-prev; const better=lowerBetter?d<0:d>0;
                 return `${d>0?'+':''}${d.toFixed(2)} vs previous ${lastN} (${better?'positive':d<0?'negative':'no change'})`;
             };
+            // Robust game matching: normalize date formats and opponent suffixes/accents.
+            const ltoDateKey = value => {
+                if (value instanceof Date && !isNaN(value.getTime())) {
+                    return `${value.getFullYear()}-${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
+                }
+                const s=String(value||'').trim();
+                if (!s || s==='-') return '';
+                let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+                if (m) return `${m[1]}-${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
+                m=s.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})/);
+                if (m) return `${m[3]}-${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
+                const d=new Date(s);
+                return isNaN(d.getTime())?'':`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            };
+            const ltoOpponentKey = value => normalizeNameKey(parseOpponentVenue(value||'').opponentClean || value)
+                .replace(/\b(if|hc|hockey|women|dam)\b/g,' ')
+                .replace(/\s+/g,' ').trim()
+                .replace(/s$/,'');
             const chanceByGame = new Map();
-            currentGames.forEach(g=>{
-                const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();
-                const date=String(g.Date||'').trim();
-                const matched=chanceRows.filter(r=>String(r.Date||'').trim()===date && normalizeTeamName(parseOpponentVenue(r.Opponent||'').opponentClean)===normalizeTeamName(opp) && is5v5Descriptor(r.Descriptor));
-                let cf=0,ca=0;
-                matched.forEach(r=>{cf+=getChanceForAB(r).total; ca+=getChanceAgainstAB(r).total;});
-                chanceByGame.set(`${date}|${opp}`,{cf,ca,has:matched.length>0});
+            chanceRows.forEach(r=>{
+                if (!is5v5Descriptor(r.Descriptor)) return;
+                const key=`${ltoDateKey(r.Date)}|${ltoOpponentKey(r.Opponent)}`;
+                if (!chanceByGame.has(key)) chanceByGame.set(key,{cf:0,ca:0,has:true,rows:0});
+                const c=chanceByGame.get(key);
+                c.cf+=getChanceForAB(r).total;
+                c.ca+=getChanceAgainstAB(r).total;
+                c.rows++;
             });
-            const chanceGames=currentGames.map(g=>{const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();const c=chanceByGame.get(`${g.Date}|${opp}`)||{cf:0,ca:0,has:false};return {...g,_cf:c.cf,_ca:c.ca,_hasChance:c.has};});
+            const mapChanceGame = g => {
+                const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();
+                const key=`${ltoDateKey(g.Date)}|${ltoOpponentKey(opp)}`;
+                const c=chanceByGame.get(key)||{cf:0,ca:0,has:false,rows:0};
+                return {...g,_cf:c.cf,_ca:c.ca,_hasChance:c.has};
+            };
+            const chanceGames=currentGames.map(mapChanceGame);
             const availableChance=chanceGames.filter(g=>g._hasChance);
             const cfNow=ltoAverage(availableChance,'_cf'), caNow=ltoAverage(availableChance,'_ca');
-            const prevChanceGames=previousGames.map(g=>{const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();const c=chanceRows.filter(r=>String(r.Date||'').trim()===String(g.Date||'').trim() && normalizeTeamName(parseOpponentVenue(r.Opponent||'').opponentClean)===normalizeTeamName(opp) && is5v5Descriptor(r.Descriptor));let cf=0,ca=0;c.forEach(r=>{cf+=getChanceForAB(r).total;ca+=getChanceAgainstAB(r).total;});return {_cf:cf,_ca:ca,_has:c.length>0};}).filter(g=>g._has);
+            const prevChanceGames=previousGames.map(mapChanceGame).filter(g=>g._hasChance);
             const cfPrev=ltoAverage(prevChanceGames,'_cf'), caPrev=ltoAverage(prevChanceGames,'_ca');
             const kpis=[];
             if(gameRows.length){
@@ -3564,24 +3589,8 @@
             }
             const chanceLabels=chanceGames.map(g=>`${g.Date} · ${g._opponentClean||g.Opponent||'Opponent'}`);
             luleaTrendChancesInstance=new Chart(document.getElementById('luleaTrendChancesChart'),{type:'bar',data:{labels:chanceLabels,datasets:[
-                {
-                    label:'Chance For',
-                    data:chanceGames.map(g=>g._hasChance?g._cf:null),
-                    backgroundColor:'#38bdf8',
-                    categoryPercentage:0.65,
-                    barPercentage:0.65,
-                    maxBarThickness:18,
-                    grouped:true
-                },
-                {
-                    label:'Chance Against',
-                    data:chanceGames.map(g=>g._hasChance?g._ca:null),
-                    backgroundColor:'#fb7185',
-                    categoryPercentage:0.65,
-                    barPercentage:0.65,
-                    maxBarThickness:18,
-                    grouped:true
-                }
+                {label:'Chance For',data:chanceGames.map(g=>g._hasChance?g._cf:null),backgroundColor:'#38bdf8',categoryPercentage:0.65,barPercentage:0.65,maxBarThickness:18},
+                {label:'Chance Against',data:chanceGames.map(g=>g._hasChance?g._ca:null),backgroundColor:'#fb7185',categoryPercentage:0.65,barPercentage:0.65,maxBarThickness:18}
             ]},options:{...chartOpts,scales:{...chartOpts.scales,y:{...chartOpts.scales.y,beginAtZero:true}}}});
             // Player development: compare last N game rows to the preceding N game rows, by player's appearances.
             const uniqueDates=[...new Set(luleaPlayers.map(r=>String(r.Date||'')).filter(Boolean))].sort((a,b)=>ltoDateValue(a)-ltoDateValue(b));
