@@ -5821,5 +5821,103 @@ canvas{filter:none!important}
             document.body.removeChild(link);
         }
     </script>
+
+<style id="nhl-theme-readability-and-flat-stats-fix">
+/* Keep the dark NHL-inspired theme, but remove the light statistic tiles. */
+#fiveVFivePlayerKpis{
+  display:grid!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  gap:0!important;
+  padding:18px 22px!important;
+  background:#151b21!important;
+  border-top:1px solid #39434c!important;
+  border-bottom:1px solid #39434c!important;
+}
+#fiveVFivePlayerKpis>div{
+  min-width:0!important;
+  background:transparent!important;
+  border:0!important;
+  border-right:1px solid #39434c!important;
+  border-radius:0!important;
+  box-shadow:none!important;
+  padding:10px 16px!important;
+  color:#f3f6f8!important;
+}
+#fiveVFivePlayerKpis>div:last-child{border-right:0!important}
+#fiveVFivePlayerKpis *{color:#e8edf2!important}
+#fiveVFivePlayerKpis .text-2xl,
+#fiveVFivePlayerKpis .text-3xl,
+#fiveVFivePlayerKpis .text-xl,
+#fiveVFivePlayerKpis .font-black,
+#fiveVFivePlayerKpis .font-extrabold{color:#fff!important}
+#fiveVFiveProfile>div{
+  background:#151b21!important;
+  border:1px solid #39434c!important;
+  border-radius:6px!important;
+  box-shadow:none!important;
+  color:#edf1f5!important;
+}
+#fiveVFiveProfile>div *{color:#e7edf2}
+#fiveVFiveProfile>div h4{color:#e47782!important}
+#fiveVFiveProfile>div .text-2xl,
+#fiveVFiveProfile>div .text-xl,
+#fiveVFiveProfile>div .font-black,
+#fiveVFiveProfile>div .font-extrabold{color:#fff!important}
+#fiveVFivePlayerHeader{
+  background:linear-gradient(100deg,#252d34 0%,#171e24 58%,#11171d 100%)!important;
+  border-color:#39434c!important;
+}
+#fiveVFivePlayerHeader,
+#fiveVFivePlayerHeader *{color:#edf2f6!important}
+#fiveVFivePlayerHeader h1,#fiveVFivePlayerHeader h2,
+#fiveVFivePlayerHeader .text-3xl,#fiveVFivePlayerHeader .text-4xl{
+  color:#fff!important;
+}
+#fiveVFivePlayerHeader .text-red-300,
+#fiveVFivePlayerHeader .text-red-400{color:#ef7c87!important}
+#fiveVFivePlayerHeader .bg-gradient-to-br{
+  background:linear-gradient(135deg,#7f1d2d,#263746)!important;
+}
+#fiveVFiveProfile .bg-white,#fiveVFivePlayerKpis .bg-white{
+  background:transparent!important;
+}
+#fiveVFiveProfile .text-slate-900,
+#fiveVFiveProfile .text-gray-900,
+#fiveVFivePlayerHeader .text-slate-900,
+#fiveVFivePlayerKpis .text-slate-900{color:#f3f6f8!important}
+#playerModal .text-slate-900{color:#edf1f5!important}
+#playerModal .text-black{color:#edf1f5!important}
+.sticky-col-team,.sticky-col-shirt,.sticky-col-player{
+  background:#151b21!important;color:#edf1f5!important;
+}
+thead .sticky-col-team,thead .sticky-col-shirt,thead .sticky-col-player{
+  background:#202830!important;color:#edf1f5!important;
+}
+/* Make all chart axes, legends and data labels readable on dark chart panels. */
+canvas{color:#dce4eb!important}
+</style>
+<script id="nhl-theme-chart-contrast-fix">
+(function(){
+  function applyChartContrast(){
+    if(!window.Chart) return;
+    Chart.defaults.color='#dce4eb';
+    Chart.defaults.borderColor='#3b4650';
+    if(Chart.defaults.plugins && Chart.defaults.plugins.legend &&
+       Chart.defaults.plugins.legend.labels){
+      Chart.defaults.plugins.legend.labels.color='#e7edf2';
+    }
+    if(Chart.defaults.scales){
+      Object.keys(Chart.defaults.scales).forEach(function(k){
+        var s=Chart.defaults.scales[k];
+        if(s.ticks) s.ticks.color='#c5ced7';
+        if(s.grid) s.grid.color='rgba(180,195,208,.16)';
+      });
+    }
+  }
+  applyChartContrast();
+  document.addEventListener('DOMContentLoaded',applyChartContrast);
+})();
+</script>
+
 </body>
 </html>
