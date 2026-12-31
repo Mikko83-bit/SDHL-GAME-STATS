@@ -5,7 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SDHL Game Stats Dashboard</title>
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Team / Goalie detail modal -->
+    <div id="detailCardModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 p-4" onclick="if(event.target===this) closeDetailCard()">
+        <div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
+            <div class="flex items-start justify-between gap-4 mb-4">
+                <div><div id="detailCardEyebrow" class="text-[10px] uppercase tracking-widest font-bold text-red-400 mb-1"></div><h2 id="detailCardTitle" class="text-xl font-black text-white"></h2><div id="detailCardSubtitle" class="text-xs text-slate-400 mt-1"></div></div>
+                <button onclick="closeDetailCard()" class="rounded bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700">Close ✕</button>
+            </div>
+            <div id="detailCardContent"></div>
+        </div>
+    </div>
+<script src="https://cdn.tailwindcss.com"></script>
     <!-- SheetJS Excel reader -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- Chart.js for graphs -->
@@ -79,9 +90,7 @@
             <button onclick="switchTab('games')" id="tabGames" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Games</button>
             <button onclick="switchTab('gamedata')" id="tabGamedata" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">5v5 Game Data</button>
             <button onclick="switchTab('compare')" id="tabCompare" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Player Comparison</button>
-            <button onclick="switchTab('faceoffs')" id="tabFaceoffs" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Faceoffs</button>
             <button onclick="switchTab('teams')" id="tabTeams" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Team Stats</button>
-            <button onclick="switchTab('lines')" id="tabLines" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Forward Lines</button>
             <button onclick="switchTab('chances')" id="tabChances" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Scoring Chances</button>
             <button onclick="switchTab('trends')" id="tabTrends" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Trends & Averages</button>
             <button onclick="switchTab('luleatrends')" id="tabLuleatrends" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Luleå Trend Overview</button>
@@ -4088,6 +4097,71 @@
             return currentFilteredData.filter(row => Object.values(row).join(' ').toLowerCase().includes(searchTerm));
         }
 
+
+        function closeDetailCard() {
+            const modal = document.getElementById('detailCardModal');
+            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+        }
+        function showDetailCard(kind, title, subtitle, content) {
+            document.getElementById('detailCardEyebrow').textContent = kind;
+            document.getElementById('detailCardTitle').textContent = title || 'Details';
+            document.getElementById('detailCardSubtitle').textContent = subtitle || '';
+            document.getElementById('detailCardContent').innerHTML = content;
+            const modal = document.getElementById('detailCardModal');
+            modal.classList.remove('hidden'); modal.classList.add('flex');
+        }
+        function escapeCardHtml(value) {
+            return String(value === undefined || value === null || value === '' ? '—' : value)
+                .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+                .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+        }
+        function teamRank(key, value, higherIsBetter=true) {
+            const rows = workbookData.teamsRaw || [];
+            const valid = rows.map(r => Number(r[key])).filter(v => Number.isFinite(v));
+            if (!Number.isFinite(Number(value)) || !valid.length) return '—';
+            const sorted = [...valid].sort((a,b) => higherIsBetter ? b-a : a-b);
+            const rank = sorted.findIndex(v => v === Number(value)) + 1;
+            return rank ? `${rank}. / ${valid.length}` : '—';
+        }
+        function openTeamDetail(teamName) {
+            const row = (workbookData.teamsRaw || []).find(r => teamStatsCanonicalKey(r.Team || r.TEAM) === teamStatsCanonicalKey(teamName));
+            if (!row) return;
+            const metrics = [
+                ['GP','GP',true],['W','W',true],['Goals For','Goals For',true],['Goals Against','Goals Against',false],
+                ['PP%','PP%',true],['PK%','PK%',true],['Shots For','Shots For',true],['Shots Against','Shots Against',false],
+                ['SVS%','SVS%',true],['Faceoff%','Faceoff%',true],['PIM','PIM',false],['Maaliero','Goal Difference',true]
+            ];
+            const goalsFor = Number(row['Goals For'] || 0), goalsAgainst = Number(row['Goals Against'] || 0);
+            const values = metrics.map(([label,key,high]) => {
+                let v = key === 'Goal Difference' ? goalsFor-goalsAgainst : row[key];
+                if (v === undefined || v === null || v === '') return '';
+                const display = (key.includes('%') || key === 'SVS%') ? `${Number(v).toFixed(1)}%` : (typeof v === 'number' ? (Number.isInteger(v)?v:v.toFixed(2)) : v);
+                const rank = key === 'Goal Difference' ? '—' : teamRank(key, v, high);
+                return `<div class="flex items-center justify-between gap-3 border-b border-slate-800 py-2"><span class="text-xs text-slate-300">${escapeCardHtml(label)}</span><span class="text-right"><b class="text-sm text-white">${escapeCardHtml(display)}</b><span class="block text-[10px] text-slate-400">${escapeCardHtml(rank)}</span></span></div>`;
+            }).filter(Boolean).join('');
+            showDetailCard('TEAM PROFILE', row.Team || teamName, 'Team statistics and league ranking by category', `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">${[['GP',row.GP],['Wins',row.W],['Goal difference',goalsFor-goalsAgainst]].map(([l,v])=>`<div class="rounded-lg bg-slate-950 p-3"><div class="text-[10px] uppercase text-slate-500">${l}</div><div class="text-xl font-black text-white">${escapeCardHtml(v)}</div></div>`).join('')}</div><div class="rounded-lg bg-slate-950 px-3">${values || '<div class="py-4 text-sm text-slate-400">No team statistics available.</div>'}</div>`);
+        }
+        function openGoalieDetail(playerName) {
+            const row = (workbookData.goaliesRaw || []).find(r => String(r.Player || r.Name || '').trim() === String(playerName).trim());
+            if (!row) return;
+            const teamKey = findKey(row,['team']);
+            const keys = ['Games played','GP','Games','Saves, %','GAA','GSAx','xG conceded','Goals against','Shots on goal','Saves','Time on ice','TOI','Shutouts'];
+            const used = new Set();
+            const items = [];
+            keys.forEach(k => {
+                const actual = Object.keys(row).find(x => x.toLowerCase() === k.toLowerCase());
+                if (actual && !used.has(actual) && row[actual] !== '' && row[actual] !== undefined) {
+                    used.add(actual);
+                    items.push(`<div class="rounded-lg bg-slate-950 p-3"><div class="text-[10px] uppercase text-slate-500">${escapeCardHtml(actual)}</div><div class="text-lg font-black text-white">${escapeCardHtml(row[actual])}</div></div>`);
+                }
+            });
+            Object.keys(row).filter(k => !k.startsWith('_') && !used.has(k) && !['Player','Name',teamKey].includes(k)).forEach(k => {
+                if (items.length < 18 && row[k] !== '' && row[k] !== null && row[k] !== undefined)
+                    items.push(`<div class="rounded-lg bg-slate-950 p-3"><div class="text-[10px] uppercase text-slate-500">${escapeCardHtml(k)}</div><div class="text-sm font-bold text-white">${escapeCardHtml(row[k])}</div></div>`);
+            });
+            showDetailCard('GOALIE PROFILE', playerName, teamKey ? row[teamKey] : '', `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${items.join('')}</div>`);
+        }
+
         function renderTable() {
             if (currentFilteredData.length === 0) {
                 document.getElementById('tableBody').innerHTML = `<tr><td colspan="30" class="px-4 py-6 text-center text-slate-400">No matching rows found.</td></tr>`;
@@ -4148,7 +4222,7 @@
                         } else if (currentTab === 'goalies') {
                             if (h === 'Team') stickyClass = 'sticky-col-team';
                             else if (h === 'Shirt number') stickyClass = 'sticky-col-shirt';
-                            else if (h === 'Player') stickyClass = 'sticky-col-player text-red-400 font-bold';
+                            else if (h === 'Player') { stickyClass = 'sticky-col-player text-red-400 font-bold cursor-pointer hover:underline'; return `<td class="px-3 py-2 ${stickyClass}" onclick="openGoalieDetail('${String(val).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeCardHtml(val)}</td>`; }
                             else if (h === 'GSAx') {
                                 const gNum = parseFloat(val);
                                 stickyClass = gNum > 0 ? 'text-emerald-400 font-bold' : (gNum < 0 ? 'text-rose-400 font-bold' : '');
@@ -4174,7 +4248,7 @@
                                 stickyClass = 'font-bold text-white';
                             }
                         } else if (currentTab === 'teams' || currentTab === 'lines') {
-                            if (h === 'Team') stickyClass = isHighlightedTeam ? 'sticky-col-team text-amber-300 font-black' : 'sticky-col-team text-red-400 font-bold';
+                            if (h === 'Team') { stickyClass = isHighlightedTeam ? 'sticky-col-team text-amber-300 font-black' : 'sticky-col-team text-red-400 font-bold'; return `<td class="px-3 py-2 ${stickyClass} cursor-pointer hover:underline" onclick="openTeamDetail('${String(val).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeCardHtml(val)}</td>`; }
                         } else if (currentTab === 'gamedata') {
                             if (h === 'Date') stickyClass = 'sticky-col-team font-bold text-white';
                             else if (h === 'Venue') {
