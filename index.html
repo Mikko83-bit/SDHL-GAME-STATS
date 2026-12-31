@@ -33,7 +33,10 @@
         .sticky-col-player { position: sticky; left: 130px; z-index: 20; min-width: 175px; width: 175px; background-color: #0f172a; box-shadow: 4px 0 6px -2px rgba(0, 0, 0, 0.5); white-space: nowrap; }
         
         thead .sticky-col-team, thead .sticky-col-shirt, thead .sticky-col-player { background-color: #020617; }
-    </style>
+    
+        #tableBody tr.chart-row-selected { outline: 2px solid rgba(56,189,248,.85); outline-offset: -2px; background: rgba(14,165,233,.12) !important; }
+        #tableBody tr[data-chart-kind] { cursor: pointer; }
+</style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
 
@@ -3721,12 +3724,17 @@
         }
         function ltoCanonicalOpponentKey(value) {
             let s = String(value || '').trim().toLowerCase();
-            s = s.replace(/^@\\s*/, '').replace(/^vs\\.?\\s*/, '');
-            s = s.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
-            s = s.replace(/[^a-z0-9 ]/g, ' ').replace(/\\b(if|hc|hockey|women|dam)\\b/g, ' ');
-            s = s.replace(/\\s+/g, ' ').trim();
-            // Swedish plural team spelling: Djurgardens -> Djurgarden.
-            if (s.endsWith('s') && !s.endsWith('ss')) s = s.slice(0, -1);
+            s = s.replace(/^@\s*/, '').replace(/^vs\.?\s*/, '');
+            s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            s = s.replace(/[^a-z0-9 ]/g, ' ').replace(/\b(if|hc|hockey|women|dam)\b/g, ' ');
+            s = s.replace(/\s+/g, ' ').trim();
+            // Normalize common SDHL opponent naming variants.
+            if (s === 'djurgardens') s = 'djurgarden';
+            if (s === 'linkoping hc') s = 'linkoping';
+            if (s === 'modo hockey') s = 'modo';
+            if (s === 'frolunda hc') s = 'frolunda';
+            if (s === 'skelleftea aik') s = 'skelleftea';
+            if (s === 'brynas if') s = 'brynas';
             return s;
         }
         function ltoIsPeriodRow(descriptor) {
@@ -3737,7 +3745,7 @@
             const status = document.getElementById('luleaTrendStatus');
             const period = document.getElementById('luleaTrendPeriod')?.value || '5';
             const metric = document.getElementById('luleaPlayerMetric')?.value || 'Points';
-            const gameRows = [...(workbookData.gameDataProcessed || [])].filter(r => r && r.Date && r.Date !== '-' && (r._venueCode || r._opponentClean)).sort((a,b)=>ltoDateValue(a.Date)-ltoDateValue(b.Date));
+            const gameRows = [...(workbookData.gameDataProcessed || [])].filter(r => r && r.Date && r.Date !== '-' && (r._venueCode || r._opponentClean)).sort((a,b)=>parseGameDateTimestamp(a.Date)-parseGameDateTimestamp(b.Date));
             const chanceRows = workbookData.chancesTeamRaw || [];
             const luleaPlayers = (workbookData.playersRaw || []).filter(r => normalizeTeamName(String(r.Team||'')) === 'Lulea' && r.Player && r.Player !== '-');
             const ppRows = (workbookData.powerplayRaw || []).filter(r => normalizeTeamName(String(r.Team||'')) === 'Lulea');
@@ -4307,15 +4315,17 @@
             tbody.dataset.chartSelectionBound = '1';
             tbody.addEventListener('click', event => {
                 if (currentTab !== 'goalies' && currentTab !== 'teams') return;
-                const tr = event.target.closest('tr');
+                const tr = event.target.closest('tr[data-chart-kind][data-chart-name]');
                 if (!tr || !tbody.contains(tr)) return;
-                const cell = currentTab === 'goalies'
-                    ? tr.querySelector('td[onclick*="openGoalieDetail"]')
-                    : tr.querySelector('td[onclick*="openTeamDetail"]');
-                const name = cell ? cell.textContent.trim() : '';
+                const name = tr.dataset.chartName || '';
                 if (!name) return;
-                if (currentTab === 'goalies') selectGoalieForCharts(name);
-                else selectTeamForCharts(name);
+                if (tr.dataset.chartKind === 'goalies') {
+                    selectGoalieForCharts(name);
+                } else if (tr.dataset.chartKind === 'teams') {
+                    selectTeamForCharts(name);
+                }
+                tbody.querySelectorAll('tr.chart-row-selected').forEach(row => row.classList.remove('chart-row-selected'));
+                tr.classList.add('chart-row-selected');
             });
         }
 
@@ -4359,12 +4369,11 @@
                 const trClass = isHighlightedTeam ? 'bg-red-950/35 hover:bg-red-950/50 transition' : 'hover:bg-slate-800/50 transition';
 
                 const rowEntityName = currentTab === 'goalies' ? (row.Name || row.Player || '') : (currentTab === 'teams' ? (row.Team || row.TEAM || '') : '');
-                const rowClick = currentTab === 'goalies' && rowEntityName
-                    ? ` onclick="selectGoalieForCharts('${String(rowEntityName).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"`
-                    : currentTab === 'teams' && rowEntityName
-                        ? ` onclick="selectTeamForCharts('${String(rowEntityName).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"`
-                        : '';
-                return `<tr class="${trClass} cursor-pointer"${rowClick}>` + 
+                const chartKind = currentTab === 'goalies' ? 'goalies' : (currentTab === 'teams' ? 'teams' : '');
+                const chartAttrs = chartKind && rowEntityName
+                    ? ` data-chart-kind="${chartKind}" data-chart-name="${escapeCardHtml(rowEntityName)}"`
+                    : '';
+                return `<tr class="${trClass} cursor-pointer"${chartAttrs}>` + 
                     headers.map((h) => {
                         let val = row[h] !== undefined ? row[h] : '-';
                         if (typeof val === 'number' && !Number.isInteger(val)) {
