@@ -1047,6 +1047,55 @@
                 });
         }
 
+
+        function aggregateGoalieSeasonRows(gameRows) {
+            const groups = new Map();
+            const keyFor = r => `${normalizeNameKey(r.Name || r.Player || r.Goalie || '')}|${normalizeTeamName(r.Team || '')}`;
+            (gameRows || []).forEach(r => {
+                const name = r.Name || r.Player || r.Goalie || '';
+                if (!String(name).trim() || String(name).trim() === '-') return;
+                const key = keyFor(r);
+                if (!groups.has(key)) groups.set(key, {
+                    Name: name, Team: normalizeTeamName(r.Team || ''), GP: 0,
+                    'Time on ice': 0, 'Goals against': 0, 'Shots on goal': 0, Saves: 0,
+                    'xG conceded': 0, 'Shootout saves': 0, 'Shootouts allowed': 0,
+                    'Penalty time': 0, 'Penalties drawn': 0, Passes: 0, 'Accurate passes': 0,
+                    _games: []
+                });
+                const a = groups.get(key);
+                const toi = timeToSecs(r['Time on ice']);
+                const ga = parseNum(r['Goals against']);
+                const sog = parseNum(r['Shots on goal']);
+                const saves = r.Saves !== undefined && r.Saves !== '-' ? parseNum(r.Saves) : Math.max(0, sog-ga);
+                a.GP += 1; a['Time on ice'] += toi; a['Goals against'] += ga;
+                a['Shots on goal'] += sog; a.Saves += saves;
+                a['xG conceded'] += parseNum(r['xG conceded']);
+                a['Shootout saves'] += parseNum(r['Shootout saves']);
+                a['Shootouts allowed'] += parseNum(r['Shootouts allowed']);
+                a['Penalty time'] += timeToSecs(r['Penalty time']);
+                a['Penalties drawn'] += parseNum(r['Penalties drawn']);
+                a.Passes += parseNum(r.Passes); a['Accurate passes'] += parseNum(r['Accurate passes']);
+                a._games.push(r);
+            });
+            return [...groups.values()].map(a => {
+                const sv = a['Shots on goal'] > 0 ? 100*a.Saves/a['Shots on goal'] : 0;
+                const gaa = a['Time on ice'] > 0 ? 60*a['Goals against']/(a['Time on ice']/60) : 0;
+                const gsax = a['xG conceded'] - a['Goals against'];
+                return {
+                    ...a,
+                    'Time on ice': `${Math.floor(a['Time on ice']/3600)}:${String(Math.floor((a['Time on ice']%3600)/60)).padStart(2,'0')}:${String(a['Time on ice']%60).padStart(2,'0')}`,
+                    'Saves, %': `${sv.toFixed(1)}%`,
+                    GAA: gaa.toFixed(2),
+                    GSAx: `${gsax>=0?'+':''}${gsax.toFixed(2)}`,
+                    'xG conceded': Number(a['xG conceded'].toFixed(2)),
+                    '_rawSvPct': sv, '_rawGaa': gaa, '_rawGsax': gsax,
+                    '_rawToiSecs': a['Time on ice'],
+                    '_gamesCount': a.GP,
+                    '_games': a._games
+                };
+            });
+        }
+
         function renderGoalieCharts() {
             if (goalieChart1Instance) goalieChart1Instance.destroy();
             if (goalieChart2Instance) goalieChart2Instance.destroy();
@@ -1055,7 +1104,7 @@
             const rows = getSearchFilteredRows();
             if (!rows || rows.length === 0) return;
 
-            const nameKey = findKey(rows[0], ['player', 'name', 'goalie']) || 'Player';
+            const nameKey = findKey(rows[0], ['player', 'name', 'goalie']) || 'Name';
             const teamKey = findKey(rows[0], ['team']) || 'Team';
 
             const topSv = [...rows].sort((a, b) => (b._rawSvPct || 0) - (a._rawSvPct || 0)).slice(0, 10);
@@ -2535,11 +2584,12 @@
                 });
             }
 
-            const gameDataSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'game data');
+            const gameDataSheetName = workbook.SheetNames.find(n => ['game data', 'lulea game data', 'luleå game data'].includes(n.trim().toLowerCase()));
             if (gameDataSheetName) {
-                const rawGd = sheetToObjectsSmart(workbook.Sheets[gameDataSheetName], ['Date', 'Opponent', 'Score', 'Goals', 'Faceoffs', 'Shots', 'xG']);
+                const rawGd = sheetToObjectsSmart(workbook.Sheets[gameDataSheetName], ['Date', 'Opponent', 'Score', 'Goals', 'Faceoffs', 'Shots', 'xG (Expected goals)']);
                 workbookData.gameDataRaw = rawGd;
                 workbookData.gameDataProcessed = buildGameDataRows(rawGd);
+                console.info('Loaded Luleå game data:', gameDataSheetName, rawGd.length, 'rows ->', workbookData.gameDataProcessed.length, 'games');
             }
             
             const fiveVFiveSheetName = workbook.SheetNames.find(n => normalizeNameKey(n) === 'sdhl player metrics');
@@ -3387,10 +3437,9 @@
                 document.getElementById('tableTitle').innerText = selectedTeams.length > 0
                     ? `Goalie Statistics (${selectedTeams.join(', ')})`
                     : "Goalie Statistics";
-                let data = [...workbookData.goaliesRaw];
+                let data = aggregateGoalieSeasonRows(workbookData.goaliesRaw || []);
                 if (selectedTeams.length > 0) {
-                    const tKey = findKey(data[0] || {}, ['team']) || 'Team';
-                    data = data.filter(row => selectedTeams.includes(String(row[tKey])));
+                    data = data.filter(row => selectedTeams.includes(String(row.Team)));
                 }
                 currentFilteredData = data;
                 renderTable();
@@ -3620,7 +3669,7 @@
             const status = document.getElementById('luleaTrendStatus');
             const period = document.getElementById('luleaTrendPeriod')?.value || '5';
             const metric = document.getElementById('luleaPlayerMetric')?.value || 'Points';
-            const gameRows = [...(workbookData.gameDataProcessed || [])].filter(r => r && r.Date && r.Date !== '-').sort((a,b)=>ltoDateValue(a.Date)-ltoDateValue(b.Date));
+            const gameRows = [...(workbookData.gameDataProcessed || [])].filter(r => r && r.Date && r.Date !== '-' && (r._venueCode || r._opponentClean)).sort((a,b)=>ltoDateValue(a.Date)-ltoDateValue(b.Date));
             const chanceRows = workbookData.chancesTeamRaw || [];
             const luleaPlayers = (workbookData.playersRaw || []).filter(r => normalizeTeamName(String(r.Team||'')) === 'Lulea' && r.Player && r.Player !== '-');
             const ppRows = (workbookData.powerplayRaw || []).filter(r => normalizeTeamName(String(r.Team||'')) === 'Lulea');
@@ -4142,24 +4191,24 @@
             showDetailCard('TEAM PROFILE', row.Team || teamName, 'Team statistics and league ranking by category', `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">${[['GP',row.GP],['Wins',row.W],['Goal difference',goalsFor-goalsAgainst]].map(([l,v])=>`<div class="rounded-lg bg-slate-950 p-3"><div class="text-[10px] uppercase text-slate-500">${l}</div><div class="text-xl font-black text-white">${escapeCardHtml(v)}</div></div>`).join('')}</div><div class="rounded-lg bg-slate-950 px-3">${values || '<div class="py-4 text-sm text-slate-400">No team statistics available.</div>'}</div>`);
         }
         function openGoalieDetail(playerName) {
-            const row = (workbookData.goaliesRaw || []).find(r => String(r.Player || r.Name || '').trim() === String(playerName).trim());
-            if (!row) return;
-            const teamKey = findKey(row,['team']);
-            const keys = ['Games played','GP','Games','Saves, %','GAA','GSAx','xG conceded','Goals against','Shots on goal','Saves','Time on ice','TOI','Shutouts'];
-            const used = new Set();
-            const items = [];
-            keys.forEach(k => {
-                const actual = Object.keys(row).find(x => x.toLowerCase() === k.toLowerCase());
-                if (actual && !used.has(actual) && row[actual] !== '' && row[actual] !== undefined) {
-                    used.add(actual);
-                    items.push(`<div class="rounded-lg bg-slate-950 p-3"><div class="text-[10px] uppercase text-slate-500">${escapeCardHtml(actual)}</div><div class="text-lg font-black text-white">${escapeCardHtml(row[actual])}</div></div>`);
-                }
-            });
-            Object.keys(row).filter(k => !k.startsWith('_') && !used.has(k) && !['Player','Name',teamKey].includes(k)).forEach(k => {
-                if (items.length < 18 && row[k] !== '' && row[k] !== null && row[k] !== undefined)
-                    items.push(`<div class="rounded-lg bg-slate-950 p-3"><div class="text-[10px] uppercase text-slate-500">${escapeCardHtml(k)}</div><div class="text-sm font-bold text-white">${escapeCardHtml(row[k])}</div></div>`);
-            });
-            showDetailCard('GOALIE PROFILE', playerName, teamKey ? row[teamKey] : '', `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">${items.join('')}</div>`);
+            const all = (workbookData.goaliesRaw || []).filter(r =>
+                String(r.Name || r.Player || r.Goalie || '').trim() === String(playerName).trim());
+            if (!all.length) return;
+            const summary = aggregateGoalieSeasonRows(all)[0];
+            const games = summary._games || [];
+            const fields = [
+                ['Games played', summary.GP], ['Time on ice', summary['Time on ice']],
+                ['Saves, %', summary['Saves, %']], ['GAA', summary.GAA],
+                ['GSAx', summary.GSAx], ['xG conceded', summary['xG conceded']],
+                ['Goals against', summary['Goals against']], ['Shots on goal', summary['Shots on goal']],
+                ['Saves', summary.Saves], ['Shootout saves', summary['Shootout saves']]
+            ];
+            const cards = fields.map(([label,value]) =>
+                `<div class="rounded-lg bg-slate-950 p-3"><div class="text-[10px] uppercase text-slate-500">${escapeCardHtml(label)}</div><div class="text-lg font-black text-white">${escapeCardHtml(value)}</div></div>`).join('');
+            const gameRows = games.slice().sort((a,b)=>String(b.Date||'').localeCompare(String(a.Date||''))).map(g =>
+                `<tr class="border-b border-slate-800"><td class="p-2">${escapeCardHtml(g.Date)}</td><td class="p-2">${escapeCardHtml(g.Opponent)}</td><td class="p-2">${escapeCardHtml(g.Score)}</td><td class="p-2">${escapeCardHtml(g['Saves, %'])}</td><td class="p-2">${escapeCardHtml(g['xG conceded'])}</td></tr>`).join('');
+            showDetailCard('GOALIE SEASON PROFILE', playerName, `${summary.Team} · ${summary.GP} appearances`,
+                `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">${cards}</div><h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Game log</h3><div class="overflow-x-auto"><table class="w-full text-xs text-slate-200"><thead><tr class="text-left text-slate-400"><th class="p-2">Date</th><th class="p-2">Opponent</th><th class="p-2">Score</th><th class="p-2">SV%</th><th class="p-2">xG</th></tr></thead><tbody>${gameRows}</tbody></table></div>`);
         }
 
         function renderTable() {
@@ -4222,7 +4271,7 @@
                         } else if (currentTab === 'goalies') {
                             if (h === 'Team') stickyClass = 'sticky-col-team';
                             else if (h === 'Shirt number') stickyClass = 'sticky-col-shirt';
-                            else if (h === 'Player') { stickyClass = 'sticky-col-player text-red-400 font-bold cursor-pointer hover:underline'; return `<td class="px-3 py-2 ${stickyClass}" onclick="openGoalieDetail('${String(val).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeCardHtml(val)}</td>`; }
+                            else if (h === 'Player' || (currentTab === 'goalies' && h === 'Name')) { stickyClass = 'sticky-col-player text-red-400 font-bold cursor-pointer hover:underline'; return `<td class="px-3 py-2 ${stickyClass}" onclick="openGoalieDetail('${String(val).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeCardHtml(val)}</td>`; }
                             else if (h === 'GSAx') {
                                 const gNum = parseFloat(val);
                                 stickyClass = gNum > 0 ? 'text-emerald-400 font-bold' : (gNum < 0 ? 'text-rose-400 font-bold' : '');
