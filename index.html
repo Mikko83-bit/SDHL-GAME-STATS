@@ -30,7 +30,7 @@
         
         .sticky-col-team { position: sticky; left: 0px; z-index: 20; background-color: #0f172a; }
         .sticky-col-shirt { position: sticky; left: 65px; z-index: 20; background-color: #0f172a; }
-        .sticky-col-player { position: sticky; left: 130px; z-index: 20; background-color: #0f172a; box-shadow: 4px 0 6px -2px rgba(0, 0, 0, 0.5); }
+        .sticky-col-player { position: sticky; left: 130px; z-index: 20; min-width: 175px; width: 175px; background-color: #0f172a; box-shadow: 4px 0 6px -2px rgba(0, 0, 0, 0.5); white-space: nowrap; }
         
         thead .sticky-col-team, thead .sticky-col-shirt, thead .sticky-col-player { background-color: #020617; }
     </style>
@@ -4172,6 +4172,30 @@
             const rank = sorted.findIndex(v => v === Number(value)) + 1;
             return rank ? `${rank}. / ${valid.length}` : '—';
         }
+
+        function profileStatTile(label, value, rank='') {
+            return `<div class="group relative overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/85 p-3 shadow-lg">
+                <div class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-red-500/80 via-red-300/30 to-transparent"></div>
+                <div class="text-[9px] font-black uppercase tracking-[0.16em] text-slate-500">${escapeCardHtml(label)}</div>
+                <div class="mt-1 text-xl font-black tracking-tight text-white">${escapeCardHtml(value)}</div>
+                ${rank ? `<div class="mt-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">${escapeCardHtml(rank)}</div>` : ''}
+            </div>`;
+        }
+        function profileHeader(teamName, eyebrow, title, subtitle, rightHtml='') {
+            return `<div class="relative mb-4 overflow-hidden rounded-2xl border border-slate-700 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 p-4 md:p-5">
+                <div class="absolute -right-10 -top-14 h-44 w-44 rounded-full bg-red-600/10 blur-2xl"></div>
+                <div class="relative flex flex-wrap items-center gap-4">
+                    <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-slate-950/80 p-3 shadow-xl">${teamLogoHtml(teamName,'h-full w-full') || `<span class="text-2xl font-black text-white">${escapeCardHtml(String(teamName||'').slice(0,2).toUpperCase())}</span>`}</div>
+                    <div class="min-w-0 flex-1">
+                        <div class="text-[9px] font-black uppercase tracking-[0.22em] text-red-400">${escapeCardHtml(eyebrow)}</div>
+                        <div class="mt-1 text-2xl font-black tracking-tight text-white md:text-3xl">${escapeCardHtml(title)}</div>
+                        <div class="mt-1 text-xs font-medium text-slate-400">${escapeCardHtml(subtitle)}</div>
+                    </div>
+                    ${rightHtml}
+                </div>
+            </div>`;
+        }
+
         function openTeamDetail(teamName) {
             const row = (workbookData.teamsRaw || []).find(r => teamStatsCanonicalKey(r.Team || r.TEAM) === teamStatsCanonicalKey(teamName));
             if (!row) return;
@@ -4182,13 +4206,16 @@
             ];
             const goalsFor = Number(row['Goals For'] || 0), goalsAgainst = Number(row['Goals Against'] || 0);
             const values = metrics.map(([label,key,high]) => {
-                let v = key === 'Goal Difference' ? goalsFor-goalsAgainst : row[key];
+                const v = key === 'Goal Difference' ? goalsFor-goalsAgainst : row[key];
                 if (v === undefined || v === null || v === '') return '';
                 const display = (key.includes('%') || key === 'SVS%') ? `${Number(v).toFixed(1)}%` : (typeof v === 'number' ? (Number.isInteger(v)?v:v.toFixed(2)) : v);
-                const rank = key === 'Goal Difference' ? '—' : teamRank(key, v, high);
-                return `<div class="flex items-center justify-between gap-3 border-b border-slate-800 py-2"><span class="text-xs text-slate-300">${escapeCardHtml(label)}</span><span class="text-right"><b class="text-sm text-white">${escapeCardHtml(display)}</b><span class="block text-[10px] text-slate-400">${escapeCardHtml(rank)}</span></span></div>`;
+                const rank = key === 'Goal Difference' ? '' : `${teamRank(key, v, high)} in league`;
+                return profileStatTile(label, display, rank);
             }).filter(Boolean).join('');
-            showDetailCard('TEAM PROFILE', row.Team || teamName, 'Team statistics and league ranking by category', `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">${[['GP',row.GP],['Wins',row.W],['Goal difference',goalsFor-goalsAgainst]].map(([l,v])=>`<div class="rounded-lg bg-slate-950 p-3"><div class="text-[10px] uppercase text-slate-500">${l}</div><div class="text-xl font-black text-white">${escapeCardHtml(v)}</div></div>`).join('')}</div><div class="rounded-lg bg-slate-950 px-3">${values || '<div class="py-4 text-sm text-slate-400">No team statistics available.</div>'}</div>`);
+            const content = `${profileHeader(row.Team || teamName,'TEAM PROFILE',row.Team || teamName,`League team overview · ${row.GP ?? '—'} games played`, `<div class="rounded-xl border border-red-500/30 bg-red-950/30 px-4 py-2 text-center"><div class="text-[9px] uppercase tracking-wider text-red-300">Wins</div><div class="text-2xl font-black text-white">${escapeCardHtml(row.W ?? '—')}</div></div>`)}
+                <div class="mb-3 flex items-center justify-between"><h3 class="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Team performance</h3><span class="text-[9px] text-slate-500">Value · league rank</span></div>
+                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">${values}</div>`;
+            showDetailCard('TEAM PROFILE', row.Team || teamName, 'Team statistics and league ranking by category', content);
         }
         function openGoalieDetail(playerName) {
             const all = (workbookData.goaliesRaw || []).filter(r =>
@@ -4203,12 +4230,17 @@
                 ['Goals against', summary['Goals against']], ['Shots on goal', summary['Shots on goal']],
                 ['Saves', summary.Saves], ['Shootout saves', summary['Shootout saves']]
             ];
-            const cards = fields.map(([label,value]) =>
-                `<div class="rounded-lg bg-slate-950 p-3"><div class="text-[10px] uppercase text-slate-500">${escapeCardHtml(label)}</div><div class="text-lg font-black text-white">${escapeCardHtml(value)}</div></div>`).join('');
+            const cards = fields.map(([label,value]) => profileStatTile(label,value)).join('');
             const gameRows = games.slice().sort((a,b)=>String(b.Date||'').localeCompare(String(a.Date||''))).map(g =>
-                `<tr class="border-b border-slate-800"><td class="p-2">${escapeCardHtml(g.Date)}</td><td class="p-2">${escapeCardHtml(g.Opponent)}</td><td class="p-2">${escapeCardHtml(g.Score)}</td><td class="p-2">${escapeCardHtml(g['Saves, %'])}</td><td class="p-2">${escapeCardHtml(g['xG conceded'])}</td></tr>`).join('');
-            showDetailCard('GOALIE SEASON PROFILE', playerName, `${summary.Team} · ${summary.GP} appearances`,
-                `<div class="grid grid-cols-2 sm:grid-cols-3 gap-2 mb-4">${cards}</div><h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Game log</h3><div class="overflow-x-auto"><table class="w-full text-xs text-slate-200"><thead><tr class="text-left text-slate-400"><th class="p-2">Date</th><th class="p-2">Opponent</th><th class="p-2">Score</th><th class="p-2">SV%</th><th class="p-2">xG</th></tr></thead><tbody>${gameRows}</tbody></table></div>`);
+                `<tr class="border-b border-slate-800/80 hover:bg-slate-800/50"><td class="p-2.5">${escapeCardHtml(g.Date)}</td><td class="p-2.5">${escapeCardHtml(g.Opponent)}</td><td class="p-2.5 font-bold">${escapeCardHtml(g.Score)}</td><td class="p-2.5 font-bold">${escapeCardHtml(g['Saves, %'])}</td><td class="p-2.5">${escapeCardHtml(g['xG conceded'])}</td></tr>`).join('');
+            const content = `${profileHeader(summary.Team,'GOALIE SEASON PROFILE',playerName,`${summary.Team} · ${summary.GP} appearances`, `<div class="rounded-xl border border-red-500/30 bg-red-950/30 px-4 py-2 text-center"><div class="text-[9px] uppercase tracking-wider text-red-300">SV%</div><div class="text-2xl font-black text-white">${escapeCardHtml(summary['Saves, %'])}</div></div>`)}
+                <div class="mb-3 flex items-center justify-between"><h3 class="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Season statistics</h3><span class="text-[9px] text-slate-500">Regular season totals and rates</span></div>
+                <div class="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3">${cards}</div>
+                <div class="overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/60">
+                    <div class="border-b border-slate-700 px-3 py-3"><h3 class="text-[10px] font-black uppercase tracking-[0.18em] text-slate-300">Game log</h3></div>
+                    <div class="max-h-72 overflow-auto"><table class="w-full min-w-[520px] text-xs text-slate-200"><thead class="sticky top-0 bg-slate-950 text-[9px] uppercase tracking-wider text-slate-500"><tr><th class="p-2.5 text-left">Date</th><th class="p-2.5 text-left">Opponent</th><th class="p-2.5 text-left">Score</th><th class="p-2.5 text-left">SV%</th><th class="p-2.5 text-left">xG</th></tr></thead><tbody>${gameRows}</tbody></table></div>
+                </div>`;
+            showDetailCard('GOALIE SEASON PROFILE', playerName, `${summary.Team} · ${summary.GP} appearances`, content);
         }
 
         function renderTable() {
@@ -4232,7 +4264,7 @@
                 if (currentTab === 'players' || currentTab === 'faceoffs' || currentTab === 'goalies') {
                     if (h === 'Team') stickyClass = 'sticky-col-team';
                     else if (h === 'Shirt number') stickyClass = 'sticky-col-shirt';
-                    else if (h === 'Player') stickyClass = 'sticky-col-player';
+                    else if (h === 'Player' || (currentTab === 'goalies' && h === 'Name')) stickyClass = 'sticky-col-player';
                 } else if (currentTab === 'teams' || currentTab === 'lines') {
                     if (h === 'Team') stickyClass = 'sticky-col-team';
                 } else if (currentTab === 'gamedata') {
