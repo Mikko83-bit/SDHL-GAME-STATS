@@ -120,7 +120,7 @@
                 </div>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Goalies: GAA (Goals Against / 60 min)</h3>
+                <h3 id="goalieChart3Title" class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Goalies: GAA (Goals Against / 60 min)</h3>
                 <div class="relative h-72">
                     <canvas id="goalieChart3"></canvas>
                 </div>
@@ -1110,7 +1110,7 @@
             renderTeamCharts();
         }
 
-        function renderGoalieCharts() {
+        function renderGoalieCharts(sortCol = currentSortColumn) {
             if (goalieChart1Instance) goalieChart1Instance.destroy();
             if (goalieChart2Instance) goalieChart2Instance.destroy();
             if (goalieChart3Instance) goalieChart3Instance.destroy();
@@ -1186,19 +1186,34 @@
                 }
             });
 
-            const topGaa = [...chartRows]
-                .filter(r => (r._rawToiSecs || 0) > 0)
-                .sort((a, b) => (a._rawGaa || 99) - (b._rawGaa || 99))
-                .slice(0, 10);
-            goalieChart3Instance = new Chart(document.getElementById('goalieChart3').getContext('2d'), {
+            const goalieMetricKey = sortCol && chartRows.some(r => Object.prototype.hasOwnProperty.call(r, sortCol))
+                ? sortCol : 'GAA';
+            const goalieMetricValue = row => {
+                if (goalieMetricKey === 'GAA') return Number(row._rawGaa || 0);
+                if (goalieMetricKey === 'GSAx') return Number(row._rawGsax || 0);
+                if (goalieMetricKey === 'Saves, %' || goalieMetricKey === 'Saves %') return Number(row._rawSvPct || 0);
+                const raw = row[goalieMetricKey];
+                if (typeof raw === 'number') return raw;
+                const parsed = Number(String(raw ?? '').replace('%','').replace(',','.').trim());
+                return Number.isFinite(parsed) ? parsed : 0;
+            };
+            const goalieMetricRows = [...chartRows]
+                .filter(r => (goalieMetricKey !== 'GAA' || (r._rawToiSecs || 0) > 0))
+                .sort((a,b) => isAscending ? goalieMetricValue(a) - goalieMetricValue(b) : goalieMetricValue(b) - goalieMetricValue(a))
+                .slice(0,10);
+            const goalieMetricValues = goalieMetricRows.map(goalieMetricValue);
+            const goalieMetricCanvas = document.getElementById('goalieChart3');
+            const goalieMetricTitle = document.getElementById('goalieChart3Title');
+            if (goalieMetricTitle) goalieMetricTitle.textContent = `GOALIES: ${goalieMetricKey.toUpperCase()} (SORTED)`;
+            goalieChart3Instance = new Chart(goalieMetricCanvas.getContext('2d'), {
                 type: 'bar',
                 plugins: [ChartDataLabels],
                 data: {
-                    labels: topGaa.map(r => `${r[nameKey]} (${r[teamKey]})`),
+                    labels: goalieMetricRows.map(r => `${r[nameKey]} (${r[teamKey]})`),
                     datasets: [{
-                        label: 'GAA',
-                        data: topGaa.map(r => Number((r._rawGaa || 0).toFixed(2))),
-                        backgroundColor: '#f59e0b'
+                        label: goalieMetricKey,
+                        data: goalieMetricValues,
+                        backgroundColor: goalieMetricValues.map(v => v >= 0 ? '#f59e0b' : '#ef4444')
                     }]
                 },
                 options: {
@@ -4197,7 +4212,7 @@
             if (currentTab === 'players') {
                 renderCharts(document.getElementById('gameFilter').value, getSelectedTeams(), column);
             } else if (currentTab === 'goalies') {
-                renderGoalieCharts();
+                renderGoalieCharts(column);
             } else if (currentTab === 'teams') {
                 renderTeamCharts(column);
             } else if (currentTab === 'chances' && chancesSub === 'players') {
@@ -5161,17 +5176,38 @@
                 }
             });
 
+            const teamMetricKey = sortCol && teamsData.some(r => Object.prototype.hasOwnProperty.call(r, sortCol))
+                ? sortCol : null;
+            const teamMetricDefs = {
+                'Goals For': ['Goals For', '#38bdf8'],
+                'Goals Against': ['Goals Against', '#fb7185'],
+                'Shots For': ['Shots For', '#10b981'],
+                'Shots Against': ['Shots Against', '#f59e0b'],
+                'PP%': ['PP%', '#38bdf8'],
+                'PK%': ['PK%', '#f472b6'],
+                'Faceoff%': ['Faceoff%', '#fbbf24']
+            };
+            const activeTeamMetric = teamMetricKey && teamsData.some(r => r[teamMetricKey] !== undefined) ? teamMetricKey : 'PP%';
+            const teamMetricColor = teamMetricDefs[activeTeamMetric]?.[1] || '#fbbf24';
+            const teamMetricValue = r => {
+                const raw = r[activeTeamMetric];
+                const v = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace('%','').replace(',','.').trim());
+                return Number.isFinite(v) ? v : 0;
+            };
+            const teamMetricRows = [...teamsData].sort((a,b) => isAscending ? teamMetricValue(a)-teamMetricValue(b) : teamMetricValue(b)-teamMetricValue(a));
+            const teamMetricValues = teamMetricRows.map(teamMetricValue);
+            const teamMetricTitle = document.getElementById('teamChart3Title');
+            if (teamMetricTitle) teamMetricTitle.textContent = `TEAMS: ${activeTeamMetric.toUpperCase()} (SORTED)`;
             teamChart3Instance = new Chart(document.getElementById('teamChart3').getContext('2d'), {
                 type: 'bar',
                 plugins: [ChartDataLabels],
-                data: { labels, datasets: [
-                    { label: 'PP%', data: teamsData.map(r => val(r,'PP%')), backgroundColor:'#38bdf8' },
-                    { label: 'PK%', data: teamsData.map(r => val(r,'PK%')), backgroundColor:'#f472b6' },
-                    { label: 'Faceoff%', data: teamsData.map(r => val(r,'Faceoff%')), backgroundColor:'#fbbf24' }
-                ]},
+                data: { labels: teamMetricRows.map(r => r.Team || r.TEAM || 'Unknown'), datasets: [{
+                    label: activeTeamMetric, data: teamMetricValues,
+                    backgroundColor: teamMetricRows.map(r => highlight(r.Team || r.TEAM || 'Unknown', teamMetricColor))
+                }]},
                 options: { responsive:true, maintainAspectRatio:false,
-                    plugins:{ legend:{labels:{color:'#cbd5e1',font:{size:10}}}, datalabels:{color:'#e2e8f0',anchor:'end',align:'top',font:{size:8,weight:'bold'},formatter:v=>Number(v).toFixed(1)+'%'} },
-                    scales:{ x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,minRotation:45}}, y:{beginAtZero:true,max:100,ticks:{color:'#94a3b8',callback:v=>v+'%'}}}
+                    plugins:{ legend:{labels:{color:'#cbd5e1',font:{size:10}}}, datalabels:{color:'#e2e8f0',anchor:'end',align:'top',font:{size:8,weight:'bold'},formatter:v=>activeTeamMetric.includes('%')?Number(v).toFixed(1)+'%':v} },
+                    scales:{ x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,minRotation:45}}, y:{beginAtZero:true,max:activeTeamMetric.includes('%')?100:undefined,ticks:{color:'#94a3b8',callback:v=>activeTeamMetric.includes('%')?v+'%':v}}}
                 }
             });
         }
