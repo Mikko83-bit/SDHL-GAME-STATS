@@ -778,6 +778,8 @@
         let chart2Instance = null;
         let chart3Instance = null;
         let goalieChart1Instance = null;
+        let selectedGoalieChartName = null;
+        let selectedTeamChartName = null;
         let goalieChart2Instance = null;
         let goalieChart3Instance = null;
         let teamChart1Instance = null;
@@ -1096,6 +1098,15 @@
             });
         }
 
+        function selectGoalieForCharts(name) {
+            selectedGoalieChartName = String(name || '').trim() || null;
+            renderGoalieCharts();
+        }
+        function selectTeamForCharts(name) {
+            selectedTeamChartName = String(name || '').trim() || null;
+            renderTeamCharts();
+        }
+
         function renderGoalieCharts() {
             if (goalieChart1Instance) goalieChart1Instance.destroy();
             if (goalieChart2Instance) goalieChart2Instance.destroy();
@@ -1105,9 +1116,14 @@
             if (!rows || rows.length === 0) return;
 
             const nameKey = findKey(rows[0], ['player', 'name', 'goalie']) || 'Name';
+            if (selectedGoalieChartName && !rows.some(r => String(r[nameKey]) === String(selectedGoalieChartName))) selectedGoalieChartName = null;
+            const chartRows = selectedGoalieChartName
+                ? rows.filter(r => String(r[nameKey]) === String(selectedGoalieChartName))
+                : rows;
+
             const teamKey = findKey(rows[0], ['team']) || 'Team';
 
-            const topSv = [...rows].sort((a, b) => (b._rawSvPct || 0) - (a._rawSvPct || 0)).slice(0, 10);
+            const topSv = [...chartRows].sort((a, b) => (b._rawSvPct || 0) - (a._rawSvPct || 0)).slice(0, 10);
             goalieChart1Instance = new Chart(document.getElementById('goalieChart1').getContext('2d'), {
                 type: 'bar',
                 plugins: [ChartDataLabels],
@@ -1132,7 +1148,7 @@
                 }
             });
 
-            const topGsax = [...rows].sort((a, b) => (b._rawGsax || 0) - (a._rawGsax || 0)).slice(0, 10);
+            const topGsax = [...chartRows].sort((a, b) => (b._rawGsax || 0) - (a._rawGsax || 0)).slice(0, 10);
             const gsaxVals = topGsax.map(r => Number((r._rawGsax || 0).toFixed(2)));
             goalieChart2Instance = new Chart(document.getElementById('goalieChart2').getContext('2d'), {
                 type: 'bar',
@@ -1163,7 +1179,7 @@
                 }
             });
 
-            const topGaa = [...rows]
+            const topGaa = [...chartRows]
                 .filter(r => (r._rawToiSecs || 0) > 0)
                 .sort((a, b) => (a._rawGaa || 99) - (b._rawGaa || 99))
                 .slice(0, 10);
@@ -4264,7 +4280,7 @@
                 if (currentTab === 'players' || currentTab === 'faceoffs' || currentTab === 'goalies') {
                     if (h === 'Team') stickyClass = 'sticky-col-team';
                     else if (h === 'Shirt number') stickyClass = 'sticky-col-shirt';
-                    else if (h === 'Player' || (currentTab === 'goalies' && h === 'Name')) stickyClass = 'sticky-col-player';
+                    else if (h === 'Player') stickyClass = 'sticky-col-player';
                 } else if (currentTab === 'teams' || currentTab === 'lines') {
                     if (h === 'Team') stickyClass = 'sticky-col-team';
                 } else if (currentTab === 'gamedata') {
@@ -4282,7 +4298,13 @@
                 const isHighlightedTeam = currentTab === 'teams' && selectedTeams.length > 0 && selectedTeams.includes(rowTeam);
                 const trClass = isHighlightedTeam ? 'bg-red-950/35 hover:bg-red-950/50 transition' : 'hover:bg-slate-800/50 transition';
 
-                return `<tr class="${trClass}">` + 
+                const rowEntityName = currentTab === 'goalies' ? (row.Name || row.Player || '') : (currentTab === 'teams' ? (row.Team || row.TEAM || '') : '');
+                const rowClick = currentTab === 'goalies' && rowEntityName
+                    ? ` onclick="selectGoalieForCharts('${String(rowEntityName).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"`
+                    : currentTab === 'teams' && rowEntityName
+                        ? ` onclick="selectTeamForCharts('${String(rowEntityName).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')"`
+                        : '';
+                return `<tr class="${trClass} cursor-pointer"${rowClick}>` + 
                     headers.map((h) => {
                         let val = row[h] !== undefined ? row[h] : '-';
                         if (typeof val === 'number' && !Number.isInteger(val)) {
@@ -4301,9 +4323,9 @@
                                 stickyClass = 'text-slate-400 font-mono';
                             }
                         } else if (currentTab === 'goalies') {
-                            if (h === 'Team') stickyClass = 'sticky-col-team';
+                            if (h === 'Team') stickyClass = '';
                             else if (h === 'Shirt number') stickyClass = 'sticky-col-shirt';
-                            else if (h === 'Player' || (currentTab === 'goalies' && h === 'Name')) { stickyClass = 'sticky-col-player text-red-400 font-bold cursor-pointer hover:underline'; return `<td class="px-3 py-2 ${stickyClass}" onclick="openGoalieDetail('${String(val).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeCardHtml(val)}</td>`; }
+                            else if (h === 'Player' || h === 'Name') { stickyClass = 'text-red-400 font-bold cursor-pointer hover:underline whitespace-nowrap'; return `<td style="min-width:220px;width:220px" class="px-3 py-2 ${stickyClass}" onclick="openGoalieDetail('${String(val).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeCardHtml(val)}</td>`; }
                             else if (h === 'GSAx') {
                                 const gNum = parseFloat(val);
                                 stickyClass = gNum > 0 ? 'text-emerald-400 font-bold' : (gNum < 0 ? 'text-rose-400 font-bold' : '');
@@ -5023,9 +5045,16 @@
             if (teamChart2Instance) teamChart2Instance.destroy();
             if (teamChart3Instance) teamChart3Instance.destroy();
 
-            const teamsData = [...(workbookData.teamsRaw || [])];
+            let teamsData = [...(workbookData.teamsRaw || [])];
             if (!teamsData.length) return;
+            const search = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
+            if (search) teamsData = teamsData.filter(r => String(r.Team || r.TEAM || '').toLowerCase().includes(search));
             const selectedTeams = getSelectedTeams();
+            if (selectedTeamChartName) {
+                const picked = teamsData.find(r => teamStatsCanonicalKey(r.Team || r.TEAM) === teamStatsCanonicalKey(selectedTeamChartName));
+                if (picked) teamsData = [picked];
+                else selectedTeamChartName = null;
+            }
             const isSelected = name => selectedTeams.length === 0 || selectedTeams.some(t => teamStatsCanonicalKey(t) === teamStatsCanonicalKey(name));
             const labels = teamsData.map(d => d.Team || d.TEAM || 'Unknown');
             const val = (row, key) => Number(row[key] || 0);
