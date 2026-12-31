@@ -125,6 +125,60 @@ if (window.Chart) {
 }
 </script>
 
+
+<style id="fivevfive-light-profile-contrast-fix">
+/* 5v5 player profile: keep the light theme consistent and all text readable */
+#fiveVFivePlayerHeader{
+  background:linear-gradient(105deg,#fff1f2 0%,#f8fafc 58%,#eaf0f6 100%)!important;
+  border-color:#cbd5df!important;
+  color:#111827!important;
+}
+#fiveVFivePlayerHeader .text-white,
+#fiveVFivePlayerHeader .text-slate-100,
+#fiveVFivePlayerHeader .text-slate-200,
+#fiveVFivePlayerHeader .text-slate-300,
+#fiveVFivePlayerHeader .text-slate-400{color:#111827!important}
+#fiveVFivePlayerHeader .text-red-400{color:#9f1239!important}
+#fiveVFivePlayerHeader .bg-gradient-to-br{background:linear-gradient(135deg,#881b2b,#263449)!important}
+#fiveVFivePlayerKpis>div,
+#fiveVFiveProfile>div{
+  background:#ffffff!important;
+  border:1px solid #d5dde6!important;
+  box-shadow:0 3px 12px rgba(15,23,42,.06)!important;
+  color:#111827!important;
+}
+#fiveVFivePlayerKpis .text-white,
+#fiveVFivePlayerKpis .text-slate-100,
+#fiveVFivePlayerKpis .text-slate-200,
+#fiveVFivePlayerKpis .text-slate-300,
+#fiveVFivePlayerKpis .text-slate-400,
+#fiveVFiveProfile .text-white,
+#fiveVFiveProfile .text-slate-100,
+#fiveVFiveProfile .text-slate-200,
+#fiveVFiveProfile .text-slate-300,
+#fiveVFiveProfile .text-slate-400,
+#fiveVFiveProfile .text-slate-500{
+  color:#111827!important;
+}
+#fiveVFiveProfile h4{color:#8e1c28!important;border-color:#dbe2e9!important}
+#fiveVFiveProfile .bg-slate-800{background:#dce3eb!important}
+#fiveVFivePlayerKpis .bg-slate-950\/80{background:#fff!important}
+#fiveVFivePlayerHeader .border-slate-700,
+#fiveVFivePlayerKpis .border-slate-700,
+#fiveVFiveProfile .border-slate-800{border-color:#d5dde6!important}
+#fiveVFivePlayerHeader .text-red-300{color:#8e1c28!important}
+#fiveVFivePlayerHeader .text-slate-300{color:#475569!important}
+#fiveVFivePlayerHeader .text-xl,
+#fiveVFivePlayerHeader .text-2xl,
+#fiveVFivePlayerHeader .text-3xl{color:#111827!important}
+</style>
+
+
+<style id="sidebar-modal-stacking-fix">
+#dashboardTabs{z-index:90!important}
+#playerModal{z-index:120!important}
+</style>
+
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
 
@@ -725,7 +779,7 @@ if (window.Chart) {
     </main>
 
     <!-- Player / Category Game History Modal -->
-    <div id="playerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div id="playerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[120] hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-[1600px] w-full max-h-[94vh] flex flex-col shadow-2xl overflow-y-auto custom-scrollbar p-4 md:p-5 space-y-4">
             
             <!-- Modal Header Card -->
