@@ -37,12 +37,100 @@
         #tableBody tr.chart-row-selected { outline: 2px solid rgba(56,189,248,.85); outline-offset: -2px; background: rgba(14,165,233,.12) !important; }
         #tableBody tr[data-chart-kind] { cursor: pointer; }
 </style>
+
+<style id="visual-theme-scandinavian-light">
+:root{color-scheme:light}
+body{background:#edf1f5!important;color:#17212d!important;font-family:Inter,ui-sans-serif,system-ui,sans-serif!important}
+header{background:linear-gradient(100deg,#8e1c28,#5e111b)!important;border-bottom:1px solid #b7c1cc!important;box-shadow:0 4px 18px #17212d18!important}
+header h1{color:#fff!important;letter-spacing:.08em!important}
+header p,header label{color:#f4dce0!important}
+.bg-slate-900{background:#fff!important;border-color:#d6dde5!important;color:#1b2735!important;box-shadow:0 3px 12px #2030470c!important}
+.bg-slate-950{background:#f5f7fa!important;color:#17212d!important}
+.border-slate-800,.border-slate-700{border-color:#d8e0e8!important}
+.text-slate-100,.text-slate-200{color:#1d2937!important}
+.text-slate-300,.text-slate-400{color:#657386!important}
+.rounded-lg,.rounded-xl{border-radius:11px!important}
+.shadow-lg{box-shadow:0 5px 18px #26364a12!important}
+button,select,input{border-radius:7px!important}
+button{box-shadow:0 1px 2px #17212d12!important}
+h2,h3{letter-spacing:.045em!important}
+thead th{background:#f0f3f7!important;color:#536174!important;border-bottom:1px solid #cbd5df!important}
+tbody td{color:#263445!important;border-bottom:1px solid #e5eaf0!important}
+tbody tr:hover{background:#f1f5f9!important}
+#tableBody tr.chart-row-selected{background:#fff0f1!important;outline:2px solid #b42332!important}
+.sticky-col-team,.sticky-col-shirt,.sticky-col-player{background:#fff!important}
+thead .sticky-col-team,thead .sticky-col-shirt,thead .sticky-col-player{background:#f0f3f7!important}
+</style>
+
+
+<style id="scandinavian-sidebar-refinement">
+/* Left-side navigation */
+#dashboardTabs{
+  position:fixed!important;left:0;top:0;bottom:0;width:224px;z-index:90;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;
+  gap:7px!important;padding:24px 13px!important;margin:0!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  background:linear-gradient(180deg,#ffffff 0%,#f3f6f9 100%)!important;
+  border-right:1px solid #cbd5df!important;border-top:0!important;
+  box-shadow:5px 0 24px rgba(25,40,58,.08)!important;
+}
+#dashboardTabs::before{
+  content:"SDHL\\A ANALYTICS";white-space:pre;display:block;
+  color:#7f1d2b;font-size:17px;font-weight:900;letter-spacing:.11em;
+  line-height:1.55;padding:0 10px 18px;margin-bottom:8px;
+  border-bottom:1px solid #dce3ea;
+}
+#dashboardTabs button{
+  width:100%!important;text-align:left!important;padding:12px 13px!important;
+  border-radius:8px!important;background:transparent!important;
+  color:#475569!important;border:1px solid transparent!important;
+  font-size:11px!important;letter-spacing:.045em!important;
+}
+#dashboardTabs button:hover{background:#e8edf3!important;color:#111827!important;transform:none!important}
+#dashboardTabs button.bg-red-900{
+  background:#8e1c28!important;color:#fff!important;
+  box-shadow:0 4px 10px rgba(142,28,40,.18)!important;
+}
+.dashboard-topbar-inner{margin-left:224px!important;max-width:calc(100% - 224px)!important}
+body>main{margin-left:224px!important;max-width:calc(100% - 224px)!important}
+body{overflow-x:hidden}
+@media(max-width:900px){
+  #dashboardTabs{width:180px;padding:17px 9px!important}
+  .dashboard-topbar-inner{margin-left:180px!important;max-width:calc(100% - 180px)!important}
+  body>main{margin-left:180px!important;max-width:calc(100% - 180px)!important}
+}
+@media(max-width:640px){
+  #dashboardTabs{width:145px;padding:12px 6px!important}
+  #dashboardTabs button{font-size:9px!important;padding:10px 7px!important}
+  #dashboardTabs::before{font-size:13px;padding-left:6px}
+  .dashboard-topbar-inner{margin-left:145px!important;max-width:calc(100% - 145px)!important;padding-left:8px!important;padding-right:8px!important}
+  body>main{margin-left:145px!important;max-width:calc(100% - 145px)!important}
+}
+/* Black, readable values on the light surface */
+tbody td{color:#111827!important;font-weight:550}
+tbody td a,tbody td span{color:#111827!important}
+table thead th{color:#475569!important}
+#tableBody tr.chart-row-selected{color:#111827!important}
+.bg-slate-900 .text-2xl,.bg-slate-900 .text-3xl,.bg-slate-900 .text-xl,
+.bg-slate-900 .font-black,.bg-slate-900 .font-extrabold{color:#111827!important}
+</style>
+<script id="scandinavian-chart-number-contrast">
+if (window.Chart) {
+  Chart.defaults.color = '#111827';
+  Chart.defaults.borderColor = '#d7dee7';
+  Chart.defaults.plugins = Chart.defaults.plugins || {};
+  Chart.defaults.plugins.legend = Chart.defaults.plugins.legend || {};
+  Chart.defaults.plugins.legend.labels = Chart.defaults.plugins.legend.labels || {};
+  Chart.defaults.plugins.legend.labels.color = '#111827';
+}
+</script>
+
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
 
     <!-- Top Bar -->
     <header class="bg-red-950 border-b border-red-900 shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4 dashboard-topbar-inner">
             <div>
                 <h1 class="text-xl font-black tracking-wider text-white uppercase">SDHL Game Stats</h1>
                 <p class="text-xs text-red-300">Player info stays on the left • Click column header to sort table & update graphs</p>
@@ -87,7 +175,7 @@
         </div>
 
         <!-- Välilehdet (Tabs) -->
-        <div class="max-w-7xl mx-auto px-4 flex gap-2 border-t border-red-900/50 pt-2 pb-1 overflow-x-auto">
+        <div id="dashboardTabs" class="max-w-7xl mx-auto px-4 flex gap-2 border-t border-red-900/50 pt-2 pb-1 overflow-x-auto">
             <button onclick="switchTab('players')" id="tabPlayers" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-red-900 text-white transition whitespace-nowrap">Player Stats</button>
             <button onclick="switchTab('goalies')" id="tabGoalies" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Goalies</button>
             <button onclick="switchTab('games')" id="tabGames" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Games</button>
