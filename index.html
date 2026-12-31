@@ -1113,12 +1113,16 @@
             if (goalieChart3Instance) goalieChart3Instance.destroy();
 
             const rows = getSearchFilteredRows();
-            if (!rows || rows.length === 0) return;
+            if (!rows || rows.length === 0) {
+                [goalieChart1Instance, goalieChart2Instance, goalieChart3Instance].forEach(ch => { if (ch) ch.destroy(); });
+                goalieChart1Instance = goalieChart2Instance = goalieChart3Instance = null;
+                return;
+            }
 
-            const nameKey = findKey(rows[0], ['player', 'name', 'goalie']) || 'Name';
-            if (selectedGoalieChartName && !rows.some(r => String(r[nameKey]) === String(selectedGoalieChartName))) selectedGoalieChartName = null;
+            const nameKey = ['Name','Player','Goalie'].find(k => Object.prototype.hasOwnProperty.call(rows[0], k)) || 'Name';
+            if (selectedGoalieChartName && !rows.some(r => String(r[nameKey] || '').trim().toLowerCase() === String(selectedGoalieChartName).trim().toLowerCase())) selectedGoalieChartName = null;
             const chartRows = selectedGoalieChartName
-                ? rows.filter(r => String(r[nameKey]) === String(selectedGoalieChartName))
+                ? rows.filter(r => String(r[nameKey] || '').trim().toLowerCase() === String(selectedGoalieChartName).trim().toLowerCase())
                 : rows;
 
             const teamKey = findKey(rows[0], ['team']) || 'Team';
@@ -2662,7 +2666,7 @@
             if (playerSheet) {
                 workbookData.chancesPlayersRaw = sheetToObjectsSmart(playerSheet, ['Date', 'Opponent', 'Number', 'Goal For']);
                 workbookData.chancesPlayersRaw.forEach(row => {
-                    if (row['Date']) row['Date'] = formatExcelDate(row['Date']);
+                    if (row['Date']) row['Date'] = ltoCanonicalDateKey(row['Date']);
                     if (row['Opponent']) row['Opponent'] = normalizeTeamName(row['Opponent']);
                 });
             }
@@ -2670,7 +2674,7 @@
             if (workbook.Sheets['Team']) {
                 workbookData.chancesTeamRaw = sheetToObjectsSmart(workbook.Sheets['Team'], ['Date', 'Opponent', 'Descriptor', 'Goal For']);
                 workbookData.chancesTeamRaw.forEach(row => {
-                    if (row['Date']) row['Date'] = formatExcelDate(row['Date']);
+                    if (row['Date']) row['Date'] = ltoCanonicalDateKey(row['Date']);
                     if (row['Opponent']) row['Opponent'] = normalizeTeamName(row['Opponent']);
                 });
             }
@@ -2811,8 +2815,20 @@
             if (workbookData.chancesPlayersRaw.length === 0) return;
 
             const numToPlayer = {};
-            workbookData.playersRaw.filter(p => p['Team'] === 'Lulea').forEach(p => {
-                numToPlayer[String(p['Shirt number']).trim()] = p['Player'];
+            const normalizeJerseyNumber = value => {
+                if (value === undefined || value === null || String(value).trim() === '') return '';
+                const raw = String(value).trim();
+                const numeric = Number(raw.replace(',', '.'));
+                return Number.isFinite(numeric) ? String(Math.trunc(numeric)) : raw.replace(/^0+(?=\\d)/, '');
+            };
+            (workbookData.playersRaw || []).filter(p =>
+                normalizeTeamName(String(p['Team'] || '')) === 'Lulea'
+            ).forEach(p => {
+                const jersey = normalizeJerseyNumber(p['Shirt number']);
+                const player = String(p['Player'] || '').trim();
+                if (jersey && player && !/^player\\s*#?\\d+$/i.test(player)) {
+                    numToPlayer[jersey] = player;
+                }
             });
 
             const gameInfoMap = {};
@@ -2873,10 +2889,14 @@
 
             const aggregated = {};
             rawFiltered.forEach(row => {
-                const num = String(row['Number']).trim();
+                const num = normalizeJerseyNumber(row['Number']);
                 if (!num || num === '0') return;
 
-                const playerName = numToPlayer[num] || `Player #${num}`;
+                // Exclude scoring-chance rows whose jersey number cannot be matched
+                // to a named Luleå player in the player roster workbook.
+                const playerName = numToPlayer[num];
+                if (!playerName) return;
+
                 const cfAB = getChanceForAB(row);
                 const caAB = getChanceAgainstAB(row);
                 const ppAB = getPpChanceForAB(row);
@@ -3681,6 +3701,38 @@
             [luleaTrendXgInstance,luleaTrendChancesInstance,luleaTrendPlayerInstance].forEach(c=>{ if(c) c.destroy(); });
             luleaTrendXgInstance=luleaTrendChancesInstance=luleaTrendPlayerInstance=null;
         }
+
+        function ltoCanonicalDateKey(value) {
+            if (value === undefined || value === null || value === '' || value === '-') return '';
+            if (value instanceof Date && !isNaN(value.getTime())) {
+                return `${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
+            }
+            if (typeof value === 'number' && Number.isFinite(value)) {
+                const d = new Date(Date.UTC(1899, 11, 30) + value * 86400000);
+                return `${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
+            }
+            const s = String(value).trim().split(' ')[0];
+            let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+            if (m) return `${String(Number(m[2])).padStart(2,'0')}-${String(Number(m[3])).padStart(2,'0')}`;
+            m = s.match(/^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?$/);
+            if (m) return `${String(Number(m[2])).padStart(2,'0')}-${String(Number(m[1])).padStart(2,'0')}`;
+            const d = new Date(s);
+            return isNaN(d.getTime()) ? '' : `${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+        }
+        function ltoCanonicalOpponentKey(value) {
+            let s = String(value || '').trim().toLowerCase();
+            s = s.replace(/^@\\s*/, '').replace(/^vs\\.?\\s*/, '');
+            s = s.normalize('NFD').replace(/[\\u0300-\\u036f]/g, '');
+            s = s.replace(/[^a-z0-9 ]/g, ' ').replace(/\\b(if|hc|hockey|women|dam)\\b/g, ' ');
+            s = s.replace(/\\s+/g, ' ').trim();
+            // Swedish plural team spelling: Djurgardens -> Djurgarden.
+            if (s.endsWith('s') && !s.endsWith('ss')) s = s.slice(0, -1);
+            return s;
+        }
+        function ltoIsPeriodRow(descriptor) {
+            return /^period\\s*[123]$/i.test(String(descriptor || '').trim());
+        }
+
         function renderLuleaTrendOverview() {
             const status = document.getElementById('luleaTrendStatus');
             const period = document.getElementById('luleaTrendPeriod')?.value || '5';
@@ -3700,42 +3752,30 @@
                 const d=now-prev; const better=lowerBetter?d<0:d>0;
                 return `${d>0?'+':''}${d.toFixed(2)} vs previous ${lastN} (${better?'positive':d<0?'negative':'no change'})`;
             };
-            // Robust game matching: normalize date formats and opponent suffixes/accents.
-            // Canonical date key: compare month/day because Game Data stores DD/MM
-            // while the scoring-chances workbook stores full Excel dates (YYYY-MM-DD).
-            const ltoDateKey = value => {
-                if (value instanceof Date && !isNaN(value.getTime())) {
-                    return `${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
-                }
-                const s=String(value||'').trim();
-                if (!s || s==='-') return '';
-                let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-                if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
-                // SDHL Game Data uses DD/MM (without year).
-                m=s.match(/^(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{2,4}))?$/);
-                if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
-                const d=new Date(s);
-                return isNaN(d.getTime())?'':`${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-            };
-            const ltoOpponentKey = value => normalizeNameKey(parseOpponentVenue(value||'').opponentClean || value)
-                .replace(/\b(if|hc|hockey|women|dam)\b/g,' ')
-                .replace(/\s+/g,' ').trim()
-                .replace(/s$/,'');
+            // Use ONLY the scoring workbook's pre-aggregated period rows (Periods 1-3).
+            // Other descriptors (Rush, OZ, Takeaway, PP, PK, etc.) are situation tags
+            // and must never be added to the per-game totals.
             const chanceByGame = new Map();
-            chanceRows.forEach(r=>{
-                if (!is5v5Descriptor(r.Descriptor)) return;
-                const key=`${ltoDateKey(r.Date)}|${ltoOpponentKey(r.Opponent)}`;
-                if (!chanceByGame.has(key)) chanceByGame.set(key,{cf:0,ca:0,has:true,rows:0});
-                const c=chanceByGame.get(key);
-                c.cf+=getChanceForAB(r).total;
-                c.ca+=getChanceAgainstAB(r).total;
-                c.rows++;
+            chanceRows.forEach(r => {
+                if (!ltoIsPeriodRow(r.Descriptor)) return;
+                const dateKey = ltoCanonicalDateKey(r.Date);
+                const opponentKey = ltoCanonicalOpponentKey(r.Opponent);
+                if (!dateKey || !opponentKey) return;
+                const key = `${dateKey}|${opponentKey}`;
+                if (!chanceByGame.has(key)) chanceByGame.set(key,{cf:0,ca:0,has:true,periods:new Set()});
+                const c = chanceByGame.get(key);
+                const period = String(r.Descriptor).trim().toLowerCase();
+                if (c.periods.has(period)) return;
+                c.periods.add(period);
+                c.cf += parseNum(r['Chance For A']) + parseNum(r['Chance For B']);
+                c.ca += parseNum(r['Chance Against A']) + parseNum(r['Chance Against B']);
             });
             const mapChanceGame = g => {
-                const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();
-                const key=`${ltoDateKey(g.Date)}|${ltoOpponentKey(opp)}`;
-                const c=chanceByGame.get(key)||{cf:0,ca:0,has:false,rows:0};
-                return {...g,_cf:c.cf,_ca:c.ca,_hasChance:c.has};
+                const dateKey = ltoCanonicalDateKey(g.Date);
+                const opponentKey = ltoCanonicalOpponentKey(g._opponentClean || g.Opponent || '');
+                const key = `${dateKey}|${opponentKey}`;
+                const c = chanceByGame.get(key);
+                return {...g,_cf:c ? c.cf : null,_ca:c ? c.ca : null,_hasChance:!!c};
             };
             const chanceGames=currentGames.map(mapChanceGame);
             const availableChance=chanceGames.filter(g=>g._hasChance);
@@ -3750,7 +3790,7 @@
                 kpis.push(ltoCard('Net scoring chances / game',`${(cfNow-caNow)>=0?'+':''}${fmt(cfNow-caNow)}`,previousGames.length?`${(cfNow-caNow-(cfPrev-caPrev))>=0?'+':''}${fmt((cfNow-caNow)-(cfPrev-caPrev))} vs previous period`:`${availableChance.length} games with chance data`));
             }
             document.getElementById('luleaTrendKpis').innerHTML=kpis.join('') || ltoCard('5v5 data','Not loaded','Upload Game Data workbook');
-            status.textContent = `${gameRows.length} Luleå game rows loaded · ${availableChance.length} games matched with 5v5 scoring-chance data · ${luleaPlayers.length} player game rows loaded.`;
+            status.textContent = `${gameRows.length} Luleå game rows loaded · ${availableChance.length} games matched with the scoring workbook's Period 1–3 5v5 totals · ${luleaPlayers.length} player game rows loaded.`;
             // Team xG chart
             const chartOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,minRotation:45},grid:{color:'rgba(148,163,184,.08)'}},y:{ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.12)'}}}};
             ltoDestroyCharts();
@@ -3780,7 +3820,7 @@
             const ppPct=ppShots?ppGoals/ppShots*100:0;
             document.getElementById('luleaTrendPpKpis').innerHTML=[ltoCard('PP Goals',ppGoals,'Season total'),ltoCard('PP xG',ppXg.toFixed(1),'Season total'),ltoCard('PP Shooting %',`${ppPct.toFixed(1)}%`,`${ppShots} shots`)].join('') || '<div class="text-xs text-slate-500">Power-play worksheet not loaded.</div>';
             const trendText=gameRows.length>=2?`5v5 Net xG is ${netNow>netPrev?'higher':netNow<netPrev?'lower':'unchanged'} than the previous comparison period (${fmt(netPrev)} → ${fmt(netNow)} per game).`:'More game data is needed to calculate a period-over-period trend.';
-            const chanceText=availableChance.length?`Scoring chances: For ${fmt(cfNow)} / Against ${fmt(caNow)} per game in the selected period.`:'No matching 5v5 scoring-chance rows found. Check that the scoring-chances workbook is uploaded.';
+            const chanceText=availableChance.length?`5v5 scoring chances from the scoring workbook's Period 1–3 totals: For ${fmt(cfNow)} / Against ${fmt(caNow)} per matched game.`:'No matching Period 1–3 scoring-chance rows found. Check that the latest scoring-chances workbook is uploaded.';
             const ppText=ppRows.length?`Power play season snapshot: ${ppGoals} goals from ${ppShots} shots (${ppPct.toFixed(1)}%). This sheet does not contain game dates, so no PP trend line is inferred.`:'Power-play data is not loaded.';
             document.getElementById('luleaTrendSummary').innerHTML=`<div class="text-xs text-slate-300">${trendText}</div><div class="text-xs text-slate-300">${chanceText}</div><div class="text-xs text-slate-300">${ppText}</div>`;
         }
@@ -4023,6 +4063,8 @@
                     renderGameDataView();
                 } else if (currentTab === 'goalies') {
                     renderGoalieCharts();
+                } else if (currentTab === 'teams') {
+                    renderTeamCharts();
                 }
             });
         }
@@ -4259,6 +4301,24 @@
             showDetailCard('GOALIE SEASON PROFILE', playerName, `${summary.Team} · ${summary.GP} appearances`, content);
         }
 
+        function bindTableChartSelection() {
+            const tbody = document.getElementById('tableBody');
+            if (!tbody || tbody.dataset.chartSelectionBound === '1') return;
+            tbody.dataset.chartSelectionBound = '1';
+            tbody.addEventListener('click', event => {
+                if (currentTab !== 'goalies' && currentTab !== 'teams') return;
+                const tr = event.target.closest('tr');
+                if (!tr || !tbody.contains(tr)) return;
+                const cell = currentTab === 'goalies'
+                    ? tr.querySelector('td[onclick*="openGoalieDetail"]')
+                    : tr.querySelector('td[onclick*="openTeamDetail"]');
+                const name = cell ? cell.textContent.trim() : '';
+                if (!name) return;
+                if (currentTab === 'goalies') selectGoalieForCharts(name);
+                else selectTeamForCharts(name);
+            });
+        }
+
         function renderTable() {
             if (currentFilteredData.length === 0) {
                 document.getElementById('tableBody').innerHTML = `<tr><td colspan="30" class="px-4 py-6 text-center text-slate-400">No matching rows found.</td></tr>`;
@@ -4370,6 +4430,7 @@
                     }).join('') +
                     `</tr>`;
             }).join('');
+            bindTableChartSelection();
         }
 
         function computePlayerPer60Profile(aggRow) {
@@ -5045,7 +5106,8 @@
             if (teamChart2Instance) teamChart2Instance.destroy();
             if (teamChart3Instance) teamChart3Instance.destroy();
 
-            let teamsData = [...(workbookData.teamsRaw || [])];
+            let teamsData = [...(currentFilteredData || [])];
+            if (!teamsData.length) teamsData = [...(workbookData.teamsRaw || [])];
             if (!teamsData.length) return;
             const search = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
             if (search) teamsData = teamsData.filter(r => String(r.Team || r.TEAM || '').toLowerCase().includes(search));
