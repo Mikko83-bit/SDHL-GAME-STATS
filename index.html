@@ -28,6 +28,13 @@
         .custom-scrollbar::-webkit-scrollbar-track { background: #1e293b; }
         .custom-scrollbar::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
         
+        #mainNavigation { position: sticky; top: 0; height: calc(100vh - 0px); overflow-y: auto; }
+        @media (max-width: 760px) {
+            #mainNavigation { width: 155px; padding: 0.5rem; }
+            #mainNavigation button { padding: 0.65rem 0.5rem; font-size: 0.62rem; }
+            #appShell { align-items: stretch; }
+        }
+
         .sticky-col-team { position: sticky; left: 0px; z-index: 20; background-color: #0f172a; }
         .sticky-col-shirt { position: sticky; left: 65px; z-index: 20; background-color: #0f172a; }
         .sticky-col-player { position: sticky; left: 130px; z-index: 20; background-color: #0f172a; box-shadow: 4px 0 6px -2px rgba(0, 0, 0, 0.5); }
@@ -42,7 +49,7 @@
         <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
             <div>
                 <h1 class="text-xl font-black tracking-wider text-white uppercase">SDHL Game Stats</h1>
-                <p class="text-xs text-red-300">Player info stays on the left • Click column header to sort table & update graphs</p>
+                <p class="text-xs text-red-300">Navigate between dashboard sections using the menu on the left</p>
             </div>
             
             <div class="flex flex-wrap items-center gap-3">
@@ -83,24 +90,29 @@
             </div>
         </div>
 
-        <!-- Välilehdet (Tabs) -->
-        <div class="max-w-7xl mx-auto px-4 flex gap-2 border-t border-red-900/50 pt-2 pb-1 overflow-x-auto">
-            <button onclick="switchTab('players')" id="tabPlayers" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-red-900 text-white transition whitespace-nowrap">Player Stats</button>
-            <button onclick="switchTab('goalies')" id="tabGoalies" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Goalies</button>
-            <button onclick="switchTab('games')" id="tabGames" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Games</button>
-            <button onclick="switchTab('gamedata')" id="tabGamedata" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">5v5 Game Data</button>
-            <button onclick="switchTab('compare')" id="tabCompare" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Player Comparison</button>
-            <button onclick="switchTab('teams')" id="tabTeams" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Team Stats</button>
-            <button onclick="switchTab('chances')" id="tabChances" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Scoring Chances</button>
-            <button onclick="switchTab('trends')" id="tabTrends" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Trends & Averages</button>
-            <button onclick="switchTab('luleatrends')" id="tabLuleatrends" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Luleå Trend Overview</button>
-            <button onclick="switchTab('powerplay')" id="tabPowerplay" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Power Play</button>
-            <button onclick="switchTab('fivevfive')" id="tabFivevfive" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">5v5 Player Performance</button>
-        </div>
     </header>
 
-    <!-- Main Content -->
-    <main class="max-w-[98%] mx-auto px-2 py-6">
+    <!-- Main application layout: fixed left navigation + existing page content -->
+    <div id="appShell" class="flex w-full min-h-[calc(100vh-84px)]">
+        <aside id="mainNavigation" class="w-56 shrink-0 self-stretch border-r border-slate-800 bg-slate-900/95 p-3">
+            <div class="px-2 pt-2 pb-3 text-[10px] font-black uppercase tracking-[0.18em] text-slate-500">Dashboard</div>
+            <nav class="flex flex-col gap-1" aria-label="Main navigation">
+                <button onclick="switchTab('players')" id="tabPlayers" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-red-900 text-white transition">Player Stats</button>
+                <button onclick="switchTab('goalies')" id="tabGoalies" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-slate-950 text-slate-300 hover:bg-slate-800 transition">Goalies</button>
+                <button onclick="switchTab('games')" id="tabGames" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-slate-950 text-slate-300 hover:bg-slate-800 transition">Games</button>
+                <button onclick="switchTab('gamedata')" id="tabGamedata" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-slate-950 text-slate-300 hover:bg-slate-800 transition">5v5 Game Data</button>
+                <button onclick="switchTab('compare')" id="tabCompare" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-slate-950 text-slate-300 hover:bg-slate-800 transition">Player Comparison</button>
+                <button onclick="switchTab('teams')" id="tabTeams" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-slate-950 text-slate-300 hover:bg-slate-800 transition">Team Stats</button>
+                <button onclick="switchTab('chances')" id="tabChances" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-slate-950 text-slate-300 hover:bg-slate-800 transition">Scoring Chances</button>
+                <button onclick="switchTab('trends')" id="tabTrends" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-slate-950 text-slate-300 hover:bg-slate-800 transition">Trends & Averages</button>
+                <button onclick="switchTab('luleatrends')" id="tabLuleatrends" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-slate-950 text-slate-300 hover:bg-slate-800 transition">Luleå Trend Overview</button>
+                <button onclick="switchTab('powerplay')" id="tabPowerplay" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-slate-950 text-slate-300 hover:bg-slate-800 transition">Power Play</button>
+                <button onclick="switchTab('fivevfive')" id="tabFivevfive" class="w-full text-left px-3 py-3 text-xs font-bold uppercase rounded bg-slate-950 text-slate-300 hover:bg-slate-800 transition">5v5 Player Performance</button>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="flex-1 min-w-0 w-full max-w-[98%] mx-auto px-2 py-6">
 
         <!-- Goalies Charts Container -->
         <div id="goaliesChartsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8" style="display: none;">
@@ -390,23 +402,28 @@
             </div>
         </div>
 
-        <!-- Team Stats: selectable metric cards + league ranking chart -->
-        <section id="teamChartsContainer" class="mb-8 space-y-4" style="display:none;">
-            <div id="teamMetricCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
-            <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 shadow-lg">
-                <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
-                    <div>
-                        <h3 id="teamLeagueChartTitle" class="text-sm font-black uppercase tracking-wide text-red-400">League standings</h3>
-                        <p id="teamLeagueChartHint" class="text-xs text-slate-400 mt-1">All teams · best ranked first</p>
+        <!-- Team Stats: left-side metric navigation + league ranking chart -->
+        <section id="teamChartsContainer" class="mb-8" style="display:none;">
+            <div class="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-4 items-stretch">
+                <aside class="bg-slate-900 border border-slate-700 rounded-xl p-3 shadow-lg">
+                    <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 px-2 py-2">Select statistic</div>
+                    <nav id="teamMetricMenu" class="flex flex-col gap-1" aria-label="Team statistic selector"></nav>
+                </aside>
+                <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 shadow-lg min-w-0">
+                    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+                        <div>
+                            <h3 id="teamLeagueChartTitle" class="text-sm font-black uppercase tracking-wide text-red-400">League standings</h3>
+                            <p id="teamLeagueChartHint" class="text-xs text-slate-400 mt-1">All teams · best ranked first</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="teamChartHighlightSelect" class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Highlight team</label>
+                            <select id="teamChartHighlightSelect" class="bg-slate-950 border border-slate-700 text-sm text-white rounded-lg px-3 py-2" onchange="setTeamChartHighlight(this.value)">
+                                <option value="">No highlight</option>
+                            </select>
+                        </div>
                     </div>
-                    <div class="flex items-center gap-2">
-                        <label for="teamChartHighlightSelect" class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Highlight team</label>
-                        <select id="teamChartHighlightSelect" class="bg-slate-950 border border-slate-700 text-sm text-white rounded-lg px-3 py-2" onchange="setTeamChartHighlight(this.value)">
-                            <option value="">No highlight</option>
-                        </select>
-                    </div>
+                    <div class="relative h-[430px]"><canvas id="teamChart1"></canvas></div>
                 </div>
-                <div class="relative h-[430px]"><canvas id="teamChart1"></canvas></div>
             </div>
         </section>
 
@@ -629,7 +646,8 @@
             </div>
         </div>
 
-    </main>
+        </main>
+    </div>
 
     <!-- Player / Category Game History Modal -->
     <div id="playerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
@@ -3003,7 +3021,7 @@
             tabs.forEach(t => {
                 const btn = document.getElementById('tab' + t.charAt(0).toUpperCase() + t.slice(1));
                 if (btn) {
-                    btn.className = `px-4 py-1.5 text-xs font-bold uppercase rounded transition whitespace-nowrap ${tabName === t ? 'bg-red-900 text-white' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'}`;
+                    btn.className = `w-full text-left px-3 py-3 text-xs font-bold uppercase rounded transition ${tabName === t ? 'bg-red-900 text-white' : 'bg-slate-950 text-slate-300 hover:bg-slate-800'}`;
                 }
             });
 
@@ -5061,13 +5079,10 @@
                 select.value = teamsData.some(r=>String(r.Team||r.TEAM||'')===current) ? current : '';
                 teamChartHighlight = select.value;
             }
-            const cards = document.getElementById('teamMetricCards');
-            if (cards) cards.innerHTML = TEAM_CHART_METRICS.filter(m=>m.key==='Standings' || teamsData.some(r=>m.key==='Goal Difference' || Object.prototype.hasOwnProperty.call(r,m.key))).map(m=>{
-                const rankRows = teamsData.map(r=>({name:String(r.Team||r.TEAM||''),value:m.value(r)})).sort((a,b)=>m.direction==='asc'?a.value-b.value:b.value-a.value);
-                const rank = rankRows.findIndex(x=>teamChartHighlight && teamStatsCanonicalKey(x.name)===teamStatsCanonicalKey(teamChartHighlight))+1;
+            const menu = document.getElementById('teamMetricMenu');
+            if (menu) menu.innerHTML = TEAM_CHART_METRICS.filter(m=>m.key==='Standings' || teamsData.some(r=>m.key==='Goal Difference' || Object.prototype.hasOwnProperty.call(r,m.key))).map(m=>{
                 const active = teamChartMetric===m.key;
-                const best = rankRows[0];
-                return `<button type="button" onclick="setTeamChartMetric('${m.key}')" class="text-left rounded-xl border ${active?'border-red-400 bg-red-950/40':'border-slate-700 bg-slate-900 hover:border-slate-500'} px-3 py-3 transition"><div class="text-[10px] uppercase tracking-wide font-bold text-slate-400">${escapeCardHtml(m.label)}</div><div class="mt-1 text-sm font-black text-white">${escapeCardHtml(best ? best.name : '—')}</div><div class="text-[10px] text-slate-300 mt-1">${best ? escapeCardHtml(m.format(best.value)) : '—'} · Best in league</div><div class="text-[10px] ${active?'text-red-300':'text-slate-500'} mt-1">${active?'Selected metric':'Click to view ranking'}${rank?` · Selected team rank ${rank}`:''}</div></button>`;
+                return `<button type="button" onclick="setTeamChartMetric('${m.key}')" aria-pressed="${active}" class="w-full text-left rounded-lg border ${active?'border-red-400 bg-red-950/50 text-white':'border-slate-700 bg-slate-950/60 text-slate-300 hover:bg-slate-800 hover:border-slate-500'} px-3 py-3 transition"><span class="block text-xs font-bold uppercase tracking-wide">${escapeCardHtml(m.label)}</span><span class="block text-[10px] mt-1 ${active?'text-red-200':'text-slate-500'}">${active?'Showing in chart':'View league ranking'}</span></button>`;
             }).join('');
             const title = document.getElementById('teamLeagueChartTitle');
             const hint = document.getElementById('teamLeagueChartHint');
