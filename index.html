@@ -5,18 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SDHL Game Stats Dashboard</title>
     <!-- Tailwind CSS -->
-    
-    <!-- Team / Goalie detail modal -->
-    <div id="detailCardModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/80 p-4" onclick="if(event.target===this) closeDetailCard()">
-        <div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 p-5 shadow-2xl">
-            <div class="flex items-start justify-between gap-4 mb-4">
-                <div><div id="detailCardEyebrow" class="text-[10px] uppercase tracking-widest font-bold text-red-400 mb-1"></div><h2 id="detailCardTitle" class="text-xl font-black text-white"></h2><div id="detailCardSubtitle" class="text-xs text-slate-400 mt-1"></div></div>
-                <button onclick="closeDetailCard()" class="rounded bg-slate-800 px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-slate-700">Close ✕</button>
-            </div>
-            <div id="detailCardContent"></div>
-        </div>
-    </div>
-<script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <!-- SheetJS Excel reader -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
     <!-- Chart.js for graphs -->
@@ -30,269 +19,38 @@
         
         .sticky-col-team { position: sticky; left: 0px; z-index: 20; background-color: #0f172a; }
         .sticky-col-shirt { position: sticky; left: 65px; z-index: 20; background-color: #0f172a; }
-        .sticky-col-player { position: sticky; left: 130px; z-index: 20; min-width: 175px; width: 175px; background-color: #0f172a; box-shadow: 4px 0 6px -2px rgba(0, 0, 0, 0.5); white-space: nowrap; }
+        .sticky-col-player { position: sticky; left: 130px; z-index: 20; background-color: #0f172a; box-shadow: 4px 0 6px -2px rgba(0, 0, 0, 0.5); }
         
         thead .sticky-col-team, thead .sticky-col-shirt, thead .sticky-col-player { background-color: #020617; }
-    
-        #tableBody tr.chart-row-selected { outline: 2px solid rgba(56,189,248,.85); outline-offset: -2px; background: rgba(14,165,233,.12) !important; }
-        #tableBody tr[data-chart-kind] { cursor: pointer; }
-</style>
 
-<style id="visual-theme-scandinavian-light">
-:root{color-scheme:light}
-body{background:#edf1f5!important;color:#17212d!important;font-family:Inter,ui-sans-serif,system-ui,sans-serif!important}
-header{background:linear-gradient(100deg,#8e1c28,#5e111b)!important;border-bottom:1px solid #b7c1cc!important;box-shadow:0 4px 18px #17212d18!important}
-header h1{color:#fff!important;letter-spacing:.08em!important}
-header p,header label{color:#f4dce0!important}
-.bg-slate-900{background:#fff!important;border-color:#d6dde5!important;color:#1b2735!important;box-shadow:0 3px 12px #2030470c!important}
-.bg-slate-950{background:#f5f7fa!important;color:#17212d!important}
-.border-slate-800,.border-slate-700{border-color:#d8e0e8!important}
-.text-slate-100,.text-slate-200{color:#1d2937!important}
-.text-slate-300,.text-slate-400{color:#657386!important}
-.rounded-lg,.rounded-xl{border-radius:11px!important}
-.shadow-lg{box-shadow:0 5px 18px #26364a12!important}
-button,select,input{border-radius:7px!important}
-button{box-shadow:0 1px 2px #17212d12!important}
-h2,h3{letter-spacing:.045em!important}
-thead th{background:#f0f3f7!important;color:#536174!important;border-bottom:1px solid #cbd5df!important}
-tbody td{color:#263445!important;border-bottom:1px solid #e5eaf0!important}
-tbody tr:hover{background:#f1f5f9!important}
-#tableBody tr.chart-row-selected{background:#fff0f1!important;outline:2px solid #b42332!important}
-.sticky-col-team,.sticky-col-shirt,.sticky-col-player{background:#fff!important}
-thead .sticky-col-team,thead .sticky-col-shirt,thead .sticky-col-player{background:#f0f3f7!important}
-</style>
-
-
-<style id="scandinavian-sidebar-refinement">
-/* Left-side navigation */
-#dashboardTabs{
-  position:fixed!important;left:0;top:0;bottom:0;width:224px;z-index:90;
-  display:flex!important;flex-direction:column!important;align-items:stretch!important;
-  gap:7px!important;padding:24px 13px!important;margin:0!important;
-  overflow-y:auto!important;overflow-x:hidden!important;
-  background:linear-gradient(180deg,#ffffff 0%,#f3f6f9 100%)!important;
-  border-right:1px solid #cbd5df!important;border-top:0!important;
-  box-shadow:5px 0 24px rgba(25,40,58,.08)!important;
-}
-#dashboardTabs::before{
-  content:"SDHL\\A ANALYTICS";white-space:pre;display:block;
-  color:#7f1d2b;font-size:17px;font-weight:900;letter-spacing:.11em;
-  line-height:1.55;padding:0 10px 18px;margin-bottom:8px;
-  border-bottom:1px solid #dce3ea;
-}
-#dashboardTabs button{
-  width:100%!important;text-align:left!important;padding:12px 13px!important;
-  border-radius:8px!important;background:transparent!important;
-  color:#475569!important;border:1px solid transparent!important;
-  font-size:11px!important;letter-spacing:.045em!important;
-}
-#dashboardTabs button:hover{background:#e8edf3!important;color:#111827!important;transform:none!important}
-#dashboardTabs button.bg-red-900{
-  background:#8e1c28!important;color:#fff!important;
-  box-shadow:0 4px 10px rgba(142,28,40,.18)!important;
-}
-.dashboard-topbar-inner{margin-left:224px!important;max-width:calc(100% - 224px)!important}
-body>main{margin-left:224px!important;max-width:calc(100% - 224px)!important}
-body{overflow-x:hidden}
-@media(max-width:900px){
-  #dashboardTabs{width:180px;padding:17px 9px!important}
-  .dashboard-topbar-inner{margin-left:180px!important;max-width:calc(100% - 180px)!important}
-  body>main{margin-left:180px!important;max-width:calc(100% - 180px)!important}
-}
-@media(max-width:640px){
-  #dashboardTabs{width:145px;padding:12px 6px!important}
-  #dashboardTabs button{font-size:9px!important;padding:10px 7px!important}
-  #dashboardTabs::before{font-size:13px;padding-left:6px}
-  .dashboard-topbar-inner{margin-left:145px!important;max-width:calc(100% - 145px)!important;padding-left:8px!important;padding-right:8px!important}
-  body>main{margin-left:145px!important;max-width:calc(100% - 145px)!important}
-}
-/* Black, readable values on the light surface */
-tbody td{color:#111827!important;font-weight:550}
-tbody td a,tbody td span{color:#111827!important}
-table thead th{color:#475569!important}
-#tableBody tr.chart-row-selected{color:#111827!important}
-.bg-slate-900 .text-2xl,.bg-slate-900 .text-3xl,.bg-slate-900 .text-xl,
-.bg-slate-900 .font-black,.bg-slate-900 .font-extrabold{color:#111827!important}
-</style>
-<script id="scandinavian-chart-number-contrast">
-if (window.Chart) {
-  Chart.defaults.color = '#111827';
-  Chart.defaults.borderColor = '#d7dee7';
-  Chart.defaults.plugins = Chart.defaults.plugins || {};
-  Chart.defaults.plugins.legend = Chart.defaults.plugins.legend || {};
-  Chart.defaults.plugins.legend.labels = Chart.defaults.plugins.legend.labels || {};
-  Chart.defaults.plugins.legend.labels.color = '#111827';
-}
-</script>
-
-
-<style id="fivevfive-light-profile-contrast-fix">
-/* 5v5 player profile: keep the light theme consistent and all text readable */
-#fiveVFivePlayerHeader{
-  background:linear-gradient(105deg,#fff1f2 0%,#f8fafc 58%,#eaf0f6 100%)!important;
-  border-color:#cbd5df!important;
-  color:#111827!important;
-}
-#fiveVFivePlayerHeader .text-white,
-#fiveVFivePlayerHeader .text-slate-100,
-#fiveVFivePlayerHeader .text-slate-200,
-#fiveVFivePlayerHeader .text-slate-300,
-#fiveVFivePlayerHeader .text-slate-400{color:#111827!important}
-#fiveVFivePlayerHeader .text-red-400{color:#9f1239!important}
-#fiveVFivePlayerHeader .bg-gradient-to-br{background:linear-gradient(135deg,#881b2b,#263449)!important}
-#fiveVFivePlayerKpis>div,
-#fiveVFiveProfile>div{
-  background:#ffffff!important;
-  border:1px solid #d5dde6!important;
-  box-shadow:0 3px 12px rgba(15,23,42,.06)!important;
-  color:#111827!important;
-}
-#fiveVFivePlayerKpis .text-white,
-#fiveVFivePlayerKpis .text-slate-100,
-#fiveVFivePlayerKpis .text-slate-200,
-#fiveVFivePlayerKpis .text-slate-300,
-#fiveVFivePlayerKpis .text-slate-400,
-#fiveVFiveProfile .text-white,
-#fiveVFiveProfile .text-slate-100,
-#fiveVFiveProfile .text-slate-200,
-#fiveVFiveProfile .text-slate-300,
-#fiveVFiveProfile .text-slate-400,
-#fiveVFiveProfile .text-slate-500{
-  color:#111827!important;
-}
-#fiveVFiveProfile h4{color:#8e1c28!important;border-color:#dbe2e9!important}
-#fiveVFiveProfile .bg-slate-800{background:#dce3eb!important}
-#fiveVFivePlayerKpis .bg-slate-950\/80{background:#fff!important}
-#fiveVFivePlayerHeader .border-slate-700,
-#fiveVFivePlayerKpis .border-slate-700,
-#fiveVFiveProfile .border-slate-800{border-color:#d5dde6!important}
-#fiveVFivePlayerHeader .text-red-300{color:#8e1c28!important}
-#fiveVFivePlayerHeader .text-slate-300{color:#475569!important}
-#fiveVFivePlayerHeader .text-xl,
-#fiveVFivePlayerHeader .text-2xl,
-#fiveVFivePlayerHeader .text-3xl{color:#111827!important}
-</style>
-
-
-<style id="sidebar-modal-stacking-fix">
-#dashboardTabs{z-index:90!important}
-#playerModal{z-index:120!important}
-</style>
-
-
-<style id="nhl-inspired-full-site-theme">
-:root{color-scheme:dark}
-html,body{background:#0d1116!important;color:#edf1f5!important;font-family:Inter,Arial,Helvetica,sans-serif!important}
-body{letter-spacing:0!important}
-header{
-  background:#080a0d!important;
-  border-bottom:1px solid #303940!important;
-  box-shadow:0 3px 14px rgba(0,0,0,.35)!important;
-}
-header h1{color:#f5f7fa!important;letter-spacing:.045em!important}
-header p,header label{color:#aeb8c2!important}
-#dashboardTabs{
-  background:#10151a!important;
-  border-right:1px solid #343d45!important;
-  box-shadow:4px 0 18px rgba(0,0,0,.25)!important;
-}
-#dashboardTabs::before{color:#f1f4f7!important;border-bottom-color:#303940!important}
-#dashboardTabs button{
-  color:#c2cbd4!important;background:transparent!important;
-  border:1px solid transparent!important;border-radius:4px!important;
-  font-weight:650!important;letter-spacing:.035em!important;
-}
-#dashboardTabs button:hover{background:#242b31!important;color:#fff!important}
-#dashboardTabs button.bg-red-900,
-#dashboardTabs button[aria-current="page"]{
-  background:#28333d!important;color:#fff!important;
-  border-left:3px solid #60a5fa!important;border-radius:4px!important;
-  box-shadow:none!important;
-}
-main{color:#edf1f5!important}
-.bg-slate-900,.bg-slate-800{
-  background:#151b21!important;color:#edf1f5!important;
-  border-color:#3a444d!important;
-}
-.bg-slate-950{background:#0d1116!important;color:#edf1f5!important}
-.bg-slate-700{background:#303940!important}
-.border-slate-800,.border-slate-700,.border-slate-600{
-  border-color:#3a444d!important;
-}
-.rounded-lg,.rounded-xl{border-radius:7px!important}
-.shadow-lg,.shadow-xl,.shadow-2xl{box-shadow:0 4px 14px rgba(0,0,0,.22)!important}
-h1,h2,h3,h4{color:#f1f4f7!important}
-.text-slate-50,.text-slate-100,.text-slate-200{color:#edf1f5!important}
-.text-slate-300{color:#c3ccd5!important}
-.text-slate-400,.text-slate-500{color:#98a4af!important}
-.text-red-400,.text-red-300{color:#e06a76!important}
-.text-blue-400,.text-blue-300{color:#75aef5!important}
-a{color:#75aef5}
-a:hover{color:#a6cbff}
-button,select,input,textarea{
-  background-color:#11171d!important;color:#edf1f5!important;
-  border-color:#3a444d!important;border-radius:5px!important;
-}
-button:hover{filter:brightness(1.15)}
-input::placeholder,textarea::placeholder{color:#8995a0!important}
-table{border-collapse:separate!important;border-spacing:0!important;color:#edf1f5!important}
-thead th{
-  background:#151b21!important;color:#e3e9ee!important;
-  border-bottom:1px solid #4a555f!important;
-  font-weight:750!important;
-}
-tbody tr:nth-child(odd){background:#1b2228!important}
-tbody tr:nth-child(even){background:#11171c!important}
-tbody td{color:#edf1f5!important;border-bottom:1px solid #252e36!important}
-tbody tr:hover{background:#29333c!important}
-#tableBody tr.chart-row-selected{
-  background:#20364a!important;outline:2px solid #60a5fa!important;
-}
-canvas{filter:none!important}
-#playerModal{
-  background:rgba(0,0,0,.82)!important;
-}
-#playerModal>div{
-  background:#151b21!important;border-color:#3a444d!important;
-}
-#playerModal .bg-slate-950{background:#0d1116!important}
-#playerModal .bg-slate-900{background:#151b21!important}
-#playerModal .text-white,#playerModal .text-slate-100{color:#f3f6f8!important}
-#playerModal .text-slate-300{color:#c3ccd5!important}
-#playerModal .text-slate-400{color:#98a4af!important}
-#fiveVFivePlayerHeader{
-  background:linear-gradient(105deg,#242b31 0%,#151b21 58%,#10151a 100%)!important;
-  border-color:#46515b!important;color:#f3f6f8!important;
-}
-#fiveVFivePlayerHeader .text-white,
-#fiveVFivePlayerHeader .text-slate-100,
-#fiveVFivePlayerHeader .text-slate-200,
-#fiveVFivePlayerHeader .text-slate-300,
-#fiveVFivePlayerHeader .text-slate-400{color:#edf1f5!important}
-#fiveVFivePlayerKpis>div,#fiveVFiveProfile>div{
-  background:#151b21!important;border:1px solid #3a444d!important;
-  color:#edf1f5!important;box-shadow:0 3px 12px rgba(0,0,0,.2)!important;
-}
-#fiveVFivePlayerKpis .text-white,#fiveVFivePlayerKpis .text-slate-100,
-#fiveVFivePlayerKpis .text-slate-200,#fiveVFivePlayerKpis .text-slate-300,
-#fiveVFivePlayerKpis .text-slate-400,#fiveVFiveProfile .text-white,
-#fiveVFiveProfile .text-slate-100,#fiveVFiveProfile .text-slate-200,
-#fiveVFiveProfile .text-slate-300,#fiveVFiveProfile .text-slate-400,
-#fiveVFiveProfile .text-slate-500{color:#edf1f5!important}
-#fiveVFiveProfile h4{color:#e06a76!important;border-color:#3a444d!important}
-#fiveVFiveProfile .bg-slate-800{background:#303940!important}
-#fiveVFivePlayerHeader .text-red-300{color:#e06a76!important}
-#fiveVFivePlayerHeader .text-slate-300{color:#c3ccd5!important}
-#fiveVFivePlayerHeader .text-xl,#fiveVFivePlayerHeader .text-2xl,
-#fiveVFivePlayerHeader .text-3xl{color:#f3f6f8!important}
-</style>
-
+        /* Unified NHL-inspired dark theme: keep every number and label readable. */
+        :root { color-scheme: dark; }
+        body { background:#0b0f13 !important; color:#f1f5f9 !important; }
+        .bg-white, .bg-gray-50, .bg-gray-100 { background-color:#202830 !important; color:#f1f5f9 !important; }
+        .text-gray-900, .text-gray-800, .text-slate-950 { color:#f8fafc !important; }
+        .text-gray-700, .text-gray-600, .text-slate-600, .text-slate-700 { color:#cbd5e1 !important; }
+        .text-gray-500, .text-slate-500 { color:#9caab7 !important; }
+        input, select, textarea { color:#f8fafc; }
+        #playerModal > div { max-height:calc(100vh - 32px); overflow-y:auto; overscroll-behavior:contain; }
+        #playerModal { align-items:flex-start; overflow-y:auto; }
+        #playerModal .bg-white, #playerModal .bg-gray-50 { background:#202830 !important; }
+        .team-metric-card { background:#202830; border:1px solid #39434c; border-radius:12px; padding:14px 16px; text-align:left; color:#f8fafc; transition:border-color .15s, background .15s, transform .15s; min-height:88px; }
+        .team-metric-card:hover { border-color:#e47782; background:#27313a; transform:translateY(-1px); }
+        .team-metric-card.active { border:2px solid #e47782; background:#2a3038; box-shadow:0 0 0 1px rgba(228,119,130,.12); }
+        .team-metric-card .metric-label { display:block; color:#aebbc7; font-size:10px; font-weight:800; letter-spacing:.07em; text-transform:uppercase; }
+        .team-metric-card .metric-value { display:block; color:#fff; font-size:24px; line-height:1.2; font-weight:900; margin-top:7px; font-variant-numeric:tabular-nums; }
+        .team-metric-card .metric-hint { display:block; color:#9caab7; font-size:10px; margin-top:4px; }
+        #teamMetricChartPanel { background:#151b21; border:1px solid #39434c; border-radius:12px; padding:16px; }
+        #teamMetricChartTitle { color:#e47782; }
+        #teamMetricChartCanvasWrap { height:340px; position:relative; }
+        @media (max-width: 700px) { #teamMetricChartCanvasWrap { height:280px; } }
+    </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
 
     <!-- Top Bar -->
     <header class="bg-red-950 border-b border-red-900 shadow-lg">
-        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4 dashboard-topbar-inner">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-4">
             <div>
                 <h1 class="text-xl font-black tracking-wider text-white uppercase">SDHL Game Stats</h1>
                 <p class="text-xs text-red-300">Player info stays on the left • Click column header to sort table & update graphs</p>
@@ -337,7 +95,7 @@ canvas{filter:none!important}
         </div>
 
         <!-- Välilehdet (Tabs) -->
-        <div id="dashboardTabs" class="max-w-7xl mx-auto px-4 flex gap-2 border-t border-red-900/50 pt-2 pb-1 overflow-x-auto">
+        <div class="max-w-7xl mx-auto px-4 flex gap-2 border-t border-red-900/50 pt-2 pb-1 overflow-x-auto">
             <button onclick="switchTab('players')" id="tabPlayers" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-red-900 text-white transition whitespace-nowrap">Player Stats</button>
             <button onclick="switchTab('goalies')" id="tabGoalies" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Goalies</button>
             <button onclick="switchTab('games')" id="tabGames" class="px-4 py-1.5 text-xs font-bold uppercase rounded bg-slate-900 text-slate-300 hover:bg-slate-800 transition whitespace-nowrap">Games</button>
@@ -370,7 +128,7 @@ canvas{filter:none!important}
                 </div>
             </div>
             <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                <h3 id="goalieChart3Title" class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Goalies: GAA (Goals Against / 60 min)</h3>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Goalies: GAA (Goals Against / 60 min)</h3>
                 <div class="relative h-72">
                     <canvas id="goalieChart3"></canvas>
                 </div>
@@ -643,25 +401,27 @@ canvas{filter:none!important}
             </div>
         </div>
 
-        <!-- Team Charts Container (Team Stats) -->
-        <div id="teamChartsContainer" class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8" style="display: none;">
-            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Teams: Goals For vs Goals Against</h3>
-                <div class="relative h-80">
-                    <canvas id="teamChart1"></canvas>
+        <!-- Team Stats: selectable metric cards + league comparison chart -->
+        <div id="teamChartsContainer" class="mb-8 space-y-4" style="display: none;">
+            <div>
+                <div class="flex flex-wrap items-end justify-between gap-2 mb-3">
+                    <div>
+                        <h3 class="text-sm font-black uppercase tracking-wider text-red-400">Team comparison</h3>
+                        <p class="text-xs text-slate-400 mt-1">Valitse tilastokortti nähdäksesi kaikkien joukkueiden vertailun. Yläosan Teams-suodatus korostaa valitut joukkueet.</p>
+                    </div>
+                    <span class="text-[10px] text-slate-500">League-wide comparison</span>
                 </div>
+                <div id="teamMetricCards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-3"></div>
             </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                <h3 class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Teams: Shots For vs Shots Against</h3>
-                <div class="relative h-80">
-                    <canvas id="teamChart2"></canvas>
+            <div id="teamMetricChartPanel">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div>
+                        <h3 id="teamMetricChartTitle" class="text-sm font-black uppercase tracking-wider">Goals For · League comparison</h3>
+                        <p id="teamMetricChartSubtitle" class="text-xs text-slate-400 mt-1">Kaikki joukkueet, valitut joukkueet korostettuina.</p>
+                    </div>
+                    <span class="text-[10px] text-slate-500">Click another metric card to change chart</span>
                 </div>
-            </div>
-            <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                <h3 id="teamChart3Title" class="text-xs font-bold uppercase tracking-wider text-red-400 mb-3">Teams: PP% vs PK% vs Faceoff%</h3>
-                <div class="relative h-80">
-                    <canvas id="teamChart3"></canvas>
-                </div>
+                <div id="teamMetricChartCanvasWrap"><canvas id="teamMetricChart"></canvas></div>
             </div>
         </div>
 
@@ -887,7 +647,7 @@ canvas{filter:none!important}
     </main>
 
     <!-- Player / Category Game History Modal -->
-    <div id="playerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[120] hidden flex items-center justify-center p-4">
+    <div id="playerModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-[1600px] w-full max-h-[94vh] flex flex-col shadow-2xl overflow-y-auto custom-scrollbar p-4 md:p-5 space-y-4">
             
             <!-- Modal Header Card -->
@@ -1031,13 +791,13 @@ canvas{filter:none!important}
         let chart2Instance = null;
         let chart3Instance = null;
         let goalieChart1Instance = null;
-        let selectedGoalieChartName = null;
-        let selectedTeamChartName = null;
         let goalieChart2Instance = null;
         let goalieChart3Instance = null;
         let teamChart1Instance = null;
         let teamChart2Instance = null;
         let teamChart3Instance = null;
+        let teamMetricChartInstance = null;
+        let selectedTeamMetric = 'Goals For';
         let compareChartInstance = null;
         let chanceChart1Instance = null;
         let chanceChart2Instance = null;
@@ -1302,85 +1062,18 @@ canvas{filter:none!important}
                 });
         }
 
-
-        function aggregateGoalieSeasonRows(gameRows) {
-            const groups = new Map();
-            const keyFor = r => `${normalizeNameKey(r.Name || r.Player || r.Goalie || '')}|${normalizeTeamName(r.Team || '')}`;
-            (gameRows || []).forEach(r => {
-                const name = r.Name || r.Player || r.Goalie || '';
-                if (!String(name).trim() || String(name).trim() === '-') return;
-                const key = keyFor(r);
-                if (!groups.has(key)) groups.set(key, {
-                    Name: name, Team: normalizeTeamName(r.Team || ''), GP: 0,
-                    'Time on ice': 0, 'Goals against': 0, 'Shots on goal': 0, Saves: 0,
-                    'xG conceded': 0, 'Shootout saves': 0, 'Shootouts allowed': 0,
-                    'Penalty time': 0, 'Penalties drawn': 0, Passes: 0, 'Accurate passes': 0,
-                    _games: []
-                });
-                const a = groups.get(key);
-                const toi = timeToSecs(r['Time on ice']);
-                const ga = parseNum(r['Goals against']);
-                const sog = parseNum(r['Shots on goal']);
-                const saves = r.Saves !== undefined && r.Saves !== '-' ? parseNum(r.Saves) : Math.max(0, sog-ga);
-                a.GP += 1; a['Time on ice'] += toi; a['Goals against'] += ga;
-                a['Shots on goal'] += sog; a.Saves += saves;
-                a['xG conceded'] += parseNum(r['xG conceded']);
-                a['Shootout saves'] += parseNum(r['Shootout saves']);
-                a['Shootouts allowed'] += parseNum(r['Shootouts allowed']);
-                a['Penalty time'] += timeToSecs(r['Penalty time']);
-                a['Penalties drawn'] += parseNum(r['Penalties drawn']);
-                a.Passes += parseNum(r.Passes); a['Accurate passes'] += parseNum(r['Accurate passes']);
-                a._games.push(r);
-            });
-            return [...groups.values()].map(a => {
-                const sv = a['Shots on goal'] > 0 ? 100*a.Saves/a['Shots on goal'] : 0;
-                const gaa = a['Time on ice'] > 0 ? 60*a['Goals against']/(a['Time on ice']/60) : 0;
-                const gsax = a['xG conceded'] - a['Goals against'];
-                return {
-                    ...a,
-                    'Time on ice': `${Math.floor(a['Time on ice']/3600)}:${String(Math.floor((a['Time on ice']%3600)/60)).padStart(2,'0')}:${String(a['Time on ice']%60).padStart(2,'0')}`,
-                    'Saves, %': `${sv.toFixed(1)}%`,
-                    GAA: gaa.toFixed(2),
-                    GSAx: `${gsax>=0?'+':''}${gsax.toFixed(2)}`,
-                    'xG conceded': Number(a['xG conceded'].toFixed(2)),
-                    '_rawSvPct': sv, '_rawGaa': gaa, '_rawGsax': gsax,
-                    '_rawToiSecs': a['Time on ice'],
-                    '_gamesCount': a.GP,
-                    '_games': a._games
-                };
-            });
-        }
-
-        function selectGoalieForCharts(name) {
-            selectedGoalieChartName = String(name || '').trim() || null;
-            renderGoalieCharts();
-        }
-        function selectTeamForCharts(name) {
-            selectedTeamChartName = String(name || '').trim() || null;
-            renderTeamCharts();
-        }
-
-        function renderGoalieCharts(sortCol = currentSortColumn) {
+        function renderGoalieCharts() {
             if (goalieChart1Instance) goalieChart1Instance.destroy();
             if (goalieChart2Instance) goalieChart2Instance.destroy();
             if (goalieChart3Instance) goalieChart3Instance.destroy();
 
             const rows = getSearchFilteredRows();
-            if (!rows || rows.length === 0) {
-                [goalieChart1Instance, goalieChart2Instance, goalieChart3Instance].forEach(ch => { if (ch) ch.destroy(); });
-                goalieChart1Instance = goalieChart2Instance = goalieChart3Instance = null;
-                return;
-            }
+            if (!rows || rows.length === 0) return;
 
-            const nameKey = ['Name','Player','Goalie'].find(k => Object.prototype.hasOwnProperty.call(rows[0], k)) || 'Name';
-            if (selectedGoalieChartName && !rows.some(r => String(r[nameKey] || '').trim().toLowerCase() === String(selectedGoalieChartName).trim().toLowerCase())) selectedGoalieChartName = null;
-            const chartRows = selectedGoalieChartName
-                ? rows.filter(r => String(r[nameKey] || '').trim().toLowerCase() === String(selectedGoalieChartName).trim().toLowerCase())
-                : rows;
-
+            const nameKey = findKey(rows[0], ['player', 'name', 'goalie']) || 'Player';
             const teamKey = findKey(rows[0], ['team']) || 'Team';
 
-            const topSv = [...chartRows].sort((a, b) => (b._rawSvPct || 0) - (a._rawSvPct || 0)).slice(0, 10);
+            const topSv = [...rows].sort((a, b) => (b._rawSvPct || 0) - (a._rawSvPct || 0)).slice(0, 10);
             goalieChart1Instance = new Chart(document.getElementById('goalieChart1').getContext('2d'), {
                 type: 'bar',
                 plugins: [ChartDataLabels],
@@ -1405,7 +1098,7 @@ canvas{filter:none!important}
                 }
             });
 
-            const topGsax = [...chartRows].sort((a, b) => (b._rawGsax || 0) - (a._rawGsax || 0)).slice(0, 10);
+            const topGsax = [...rows].sort((a, b) => (b._rawGsax || 0) - (a._rawGsax || 0)).slice(0, 10);
             const gsaxVals = topGsax.map(r => Number((r._rawGsax || 0).toFixed(2)));
             goalieChart2Instance = new Chart(document.getElementById('goalieChart2').getContext('2d'), {
                 type: 'bar',
@@ -1436,34 +1129,19 @@ canvas{filter:none!important}
                 }
             });
 
-            const goalieMetricKey = sortCol && chartRows.some(r => Object.prototype.hasOwnProperty.call(r, sortCol))
-                ? sortCol : 'GAA';
-            const goalieMetricValue = row => {
-                if (goalieMetricKey === 'GAA') return Number(row._rawGaa || 0);
-                if (goalieMetricKey === 'GSAx') return Number(row._rawGsax || 0);
-                if (goalieMetricKey === 'Saves, %' || goalieMetricKey === 'Saves %') return Number(row._rawSvPct || 0);
-                const raw = row[goalieMetricKey];
-                if (typeof raw === 'number') return raw;
-                const parsed = Number(String(raw ?? '').replace('%','').replace(',','.').trim());
-                return Number.isFinite(parsed) ? parsed : 0;
-            };
-            const goalieMetricRows = [...chartRows]
-                .filter(r => (goalieMetricKey !== 'GAA' || (r._rawToiSecs || 0) > 0))
-                .sort((a,b) => isAscending ? goalieMetricValue(a) - goalieMetricValue(b) : goalieMetricValue(b) - goalieMetricValue(a))
-                .slice(0,10);
-            const goalieMetricValues = goalieMetricRows.map(goalieMetricValue);
-            const goalieMetricCanvas = document.getElementById('goalieChart3');
-            const goalieMetricTitle = document.getElementById('goalieChart3Title');
-            if (goalieMetricTitle) goalieMetricTitle.textContent = `GOALIES: ${goalieMetricKey.toUpperCase()} (SORTED)`;
-            goalieChart3Instance = new Chart(goalieMetricCanvas.getContext('2d'), {
+            const topGaa = [...rows]
+                .filter(r => (r._rawToiSecs || 0) > 0)
+                .sort((a, b) => (a._rawGaa || 99) - (b._rawGaa || 99))
+                .slice(0, 10);
+            goalieChart3Instance = new Chart(document.getElementById('goalieChart3').getContext('2d'), {
                 type: 'bar',
                 plugins: [ChartDataLabels],
                 data: {
-                    labels: goalieMetricRows.map(r => `${r[nameKey]} (${r[teamKey]})`),
+                    labels: topGaa.map(r => `${r[nameKey]} (${r[teamKey]})`),
                     datasets: [{
-                        label: goalieMetricKey,
-                        data: goalieMetricValues,
-                        backgroundColor: goalieMetricValues.map(v => v >= 0 ? '#f59e0b' : '#ef4444')
+                        label: 'GAA',
+                        data: topGaa.map(r => Number((r._rawGaa || 0).toFixed(2))),
+                        backgroundColor: '#f59e0b'
                     }]
                 },
                 options: {
@@ -2872,12 +2550,11 @@ canvas{filter:none!important}
                 });
             }
 
-            const gameDataSheetName = workbook.SheetNames.find(n => ['game data', 'lulea game data', 'luleå game data'].includes(n.trim().toLowerCase()));
+            const gameDataSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'game data');
             if (gameDataSheetName) {
-                const rawGd = sheetToObjectsSmart(workbook.Sheets[gameDataSheetName], ['Date', 'Opponent', 'Score', 'Goals', 'Faceoffs', 'Shots', 'xG (Expected goals)']);
+                const rawGd = sheetToObjectsSmart(workbook.Sheets[gameDataSheetName], ['Date', 'Opponent', 'Score', 'Goals', 'Faceoffs', 'Shots', 'xG']);
                 workbookData.gameDataRaw = rawGd;
                 workbookData.gameDataProcessed = buildGameDataRows(rawGd);
-                console.info('Loaded Luleå game data:', gameDataSheetName, rawGd.length, 'rows ->', workbookData.gameDataProcessed.length, 'games');
             }
             
             const fiveVFiveSheetName = workbook.SheetNames.find(n => normalizeNameKey(n) === 'sdhl player metrics');
@@ -2934,7 +2611,7 @@ canvas{filter:none!important}
             if (playerSheet) {
                 workbookData.chancesPlayersRaw = sheetToObjectsSmart(playerSheet, ['Date', 'Opponent', 'Number', 'Goal For']);
                 workbookData.chancesPlayersRaw.forEach(row => {
-                    if (row['Date']) row['Date'] = ltoCanonicalDateKey(row['Date']);
+                    if (row['Date']) row['Date'] = formatExcelDate(row['Date']);
                     if (row['Opponent']) row['Opponent'] = normalizeTeamName(row['Opponent']);
                 });
             }
@@ -2942,7 +2619,7 @@ canvas{filter:none!important}
             if (workbook.Sheets['Team']) {
                 workbookData.chancesTeamRaw = sheetToObjectsSmart(workbook.Sheets['Team'], ['Date', 'Opponent', 'Descriptor', 'Goal For']);
                 workbookData.chancesTeamRaw.forEach(row => {
-                    if (row['Date']) row['Date'] = ltoCanonicalDateKey(row['Date']);
+                    if (row['Date']) row['Date'] = formatExcelDate(row['Date']);
                     if (row['Opponent']) row['Opponent'] = normalizeTeamName(row['Opponent']);
                 });
             }
@@ -3083,20 +2760,8 @@ canvas{filter:none!important}
             if (workbookData.chancesPlayersRaw.length === 0) return;
 
             const numToPlayer = {};
-            const normalizeJerseyNumber = value => {
-                if (value === undefined || value === null || String(value).trim() === '') return '';
-                const raw = String(value).trim();
-                const numeric = Number(raw.replace(',', '.'));
-                return Number.isFinite(numeric) ? String(Math.trunc(numeric)) : raw.replace(/^0+(?=\\d)/, '');
-            };
-            (workbookData.playersRaw || []).filter(p =>
-                normalizeTeamName(String(p['Team'] || '')) === 'Lulea'
-            ).forEach(p => {
-                const jersey = normalizeJerseyNumber(p['Shirt number']);
-                const player = String(p['Player'] || '').trim();
-                if (jersey && player && !/^player\\s*#?\\d+$/i.test(player)) {
-                    numToPlayer[jersey] = player;
-                }
+            workbookData.playersRaw.filter(p => p['Team'] === 'Lulea').forEach(p => {
+                numToPlayer[String(p['Shirt number']).trim()] = p['Player'];
             });
 
             const gameInfoMap = {};
@@ -3157,14 +2822,10 @@ canvas{filter:none!important}
 
             const aggregated = {};
             rawFiltered.forEach(row => {
-                const num = normalizeJerseyNumber(row['Number']);
+                const num = String(row['Number']).trim();
                 if (!num || num === '0') return;
 
-                // Exclude scoring-chance rows whose jersey number cannot be matched
-                // to a named Luleå player in the player roster workbook.
-                const playerName = numToPlayer[num];
-                if (!playerName) return;
-
+                const playerName = numToPlayer[num] || `Player #${num}`;
                 const cfAB = getChanceForAB(row);
                 const caAB = getChanceAgainstAB(row);
                 const ppAB = getPpChanceForAB(row);
@@ -3741,9 +3402,10 @@ canvas{filter:none!important}
                 document.getElementById('tableTitle').innerText = selectedTeams.length > 0
                     ? `Goalie Statistics (${selectedTeams.join(', ')})`
                     : "Goalie Statistics";
-                let data = aggregateGoalieSeasonRows(workbookData.goaliesRaw || []);
+                let data = [...workbookData.goaliesRaw];
                 if (selectedTeams.length > 0) {
-                    data = data.filter(row => selectedTeams.includes(String(row.Team)));
+                    const tKey = findKey(data[0] || {}, ['team']) || 'Team';
+                    data = data.filter(row => selectedTeams.includes(String(row[tKey])));
                 }
                 currentFilteredData = data;
                 renderTable();
@@ -3969,48 +3631,11 @@ canvas{filter:none!important}
             [luleaTrendXgInstance,luleaTrendChancesInstance,luleaTrendPlayerInstance].forEach(c=>{ if(c) c.destroy(); });
             luleaTrendXgInstance=luleaTrendChancesInstance=luleaTrendPlayerInstance=null;
         }
-
-        function ltoCanonicalDateKey(value) {
-            if (value === undefined || value === null || value === '' || value === '-') return '';
-            if (value instanceof Date && !isNaN(value.getTime())) {
-                return `${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
-            }
-            if (typeof value === 'number' && Number.isFinite(value)) {
-                const d = new Date(Date.UTC(1899, 11, 30) + value * 86400000);
-                return `${String(d.getUTCMonth()+1).padStart(2,'0')}-${String(d.getUTCDate()).padStart(2,'0')}`;
-            }
-            const s = String(value).trim().split(' ')[0];
-            let m = s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
-            if (m) return `${String(Number(m[2])).padStart(2,'0')}-${String(Number(m[3])).padStart(2,'0')}`;
-            m = s.match(/^(\d{1,2})[/.](\d{1,2})(?:[/.](\d{2,4}))?$/);
-            if (m) return `${String(Number(m[2])).padStart(2,'0')}-${String(Number(m[1])).padStart(2,'0')}`;
-            const d = new Date(s);
-            return isNaN(d.getTime()) ? '' : `${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-        }
-        function ltoCanonicalOpponentKey(value) {
-            let s = String(value || '').trim().toLowerCase();
-            s = s.replace(/^@\s*/, '').replace(/^vs\.?\s*/, '');
-            s = s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-            s = s.replace(/[^a-z0-9 ]/g, ' ').replace(/\b(if|hc|hockey|women|dam)\b/g, ' ');
-            s = s.replace(/\s+/g, ' ').trim();
-            // Normalize common SDHL opponent naming variants.
-            if (s === 'djurgardens') s = 'djurgarden';
-            if (s === 'linkoping hc') s = 'linkoping';
-            if (s === 'modo hockey') s = 'modo';
-            if (s === 'frolunda hc') s = 'frolunda';
-            if (s === 'skelleftea aik') s = 'skelleftea';
-            if (s === 'brynas if') s = 'brynas';
-            return s;
-        }
-        function ltoIsPeriodRow(descriptor) {
-            return /^period\\s*[123]$/i.test(String(descriptor || '').trim());
-        }
-
         function renderLuleaTrendOverview() {
             const status = document.getElementById('luleaTrendStatus');
             const period = document.getElementById('luleaTrendPeriod')?.value || '5';
             const metric = document.getElementById('luleaPlayerMetric')?.value || 'Points';
-            const gameRows = [...(workbookData.gameDataProcessed || [])].filter(r => r && r.Date && r.Date !== '-' && (r._venueCode || r._opponentClean)).sort((a,b)=>parseGameDateTimestamp(a.Date)-parseGameDateTimestamp(b.Date));
+            const gameRows = [...(workbookData.gameDataProcessed || [])].filter(r => r && r.Date && r.Date !== '-').sort((a,b)=>ltoDateValue(a.Date)-ltoDateValue(b.Date));
             const chanceRows = workbookData.chancesTeamRaw || [];
             const luleaPlayers = (workbookData.playersRaw || []).filter(r => normalizeTeamName(String(r.Team||'')) === 'Lulea' && r.Player && r.Player !== '-');
             const ppRows = (workbookData.powerplayRaw || []).filter(r => normalizeTeamName(String(r.Team||'')) === 'Lulea');
@@ -4025,30 +3650,42 @@ canvas{filter:none!important}
                 const d=now-prev; const better=lowerBetter?d<0:d>0;
                 return `${d>0?'+':''}${d.toFixed(2)} vs previous ${lastN} (${better?'positive':d<0?'negative':'no change'})`;
             };
-            // Use ONLY the scoring workbook's pre-aggregated period rows (Periods 1-3).
-            // Other descriptors (Rush, OZ, Takeaway, PP, PK, etc.) are situation tags
-            // and must never be added to the per-game totals.
+            // Robust game matching: normalize date formats and opponent suffixes/accents.
+            // Canonical date key: compare month/day because Game Data stores DD/MM
+            // while the scoring-chances workbook stores full Excel dates (YYYY-MM-DD).
+            const ltoDateKey = value => {
+                if (value instanceof Date && !isNaN(value.getTime())) {
+                    return `${String(value.getMonth()+1).padStart(2,'0')}-${String(value.getDate()).padStart(2,'0')}`;
+                }
+                const s=String(value||'').trim();
+                if (!s || s==='-') return '';
+                let m=s.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+                if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[3]).padStart(2,'0')}`;
+                // SDHL Game Data uses DD/MM (without year).
+                m=s.match(/^(\d{1,2})[-/.](\d{1,2})(?:[-/.](\d{2,4}))?$/);
+                if (m) return `${String(m[2]).padStart(2,'0')}-${String(m[1]).padStart(2,'0')}`;
+                const d=new Date(s);
+                return isNaN(d.getTime())?'':`${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            };
+            const ltoOpponentKey = value => normalizeNameKey(parseOpponentVenue(value||'').opponentClean || value)
+                .replace(/\b(if|hc|hockey|women|dam)\b/g,' ')
+                .replace(/\s+/g,' ').trim()
+                .replace(/s$/,'');
             const chanceByGame = new Map();
-            chanceRows.forEach(r => {
-                if (!ltoIsPeriodRow(r.Descriptor)) return;
-                const dateKey = ltoCanonicalDateKey(r.Date);
-                const opponentKey = ltoCanonicalOpponentKey(r.Opponent);
-                if (!dateKey || !opponentKey) return;
-                const key = `${dateKey}|${opponentKey}`;
-                if (!chanceByGame.has(key)) chanceByGame.set(key,{cf:0,ca:0,has:true,periods:new Set()});
-                const c = chanceByGame.get(key);
-                const period = String(r.Descriptor).trim().toLowerCase();
-                if (c.periods.has(period)) return;
-                c.periods.add(period);
-                c.cf += parseNum(r['Chance For A']) + parseNum(r['Chance For B']);
-                c.ca += parseNum(r['Chance Against A']) + parseNum(r['Chance Against B']);
+            chanceRows.forEach(r=>{
+                if (!is5v5Descriptor(r.Descriptor)) return;
+                const key=`${ltoDateKey(r.Date)}|${ltoOpponentKey(r.Opponent)}`;
+                if (!chanceByGame.has(key)) chanceByGame.set(key,{cf:0,ca:0,has:true,rows:0});
+                const c=chanceByGame.get(key);
+                c.cf+=getChanceForAB(r).total;
+                c.ca+=getChanceAgainstAB(r).total;
+                c.rows++;
             });
             const mapChanceGame = g => {
-                const dateKey = ltoCanonicalDateKey(g.Date);
-                const opponentKey = ltoCanonicalOpponentKey(g._opponentClean || g.Opponent || '');
-                const key = `${dateKey}|${opponentKey}`;
-                const c = chanceByGame.get(key);
-                return {...g,_cf:c ? c.cf : null,_ca:c ? c.ca : null,_hasChance:!!c};
+                const opp=String(g._opponentClean||parseOpponentVenue(g.Opponent||'').opponentClean||'').trim();
+                const key=`${ltoDateKey(g.Date)}|${ltoOpponentKey(opp)}`;
+                const c=chanceByGame.get(key)||{cf:0,ca:0,has:false,rows:0};
+                return {...g,_cf:c.cf,_ca:c.ca,_hasChance:c.has};
             };
             const chanceGames=currentGames.map(mapChanceGame);
             const availableChance=chanceGames.filter(g=>g._hasChance);
@@ -4063,7 +3700,7 @@ canvas{filter:none!important}
                 kpis.push(ltoCard('Net scoring chances / game',`${(cfNow-caNow)>=0?'+':''}${fmt(cfNow-caNow)}`,previousGames.length?`${(cfNow-caNow-(cfPrev-caPrev))>=0?'+':''}${fmt((cfNow-caNow)-(cfPrev-caPrev))} vs previous period`:`${availableChance.length} games with chance data`));
             }
             document.getElementById('luleaTrendKpis').innerHTML=kpis.join('') || ltoCard('5v5 data','Not loaded','Upload Game Data workbook');
-            status.textContent = `${gameRows.length} Luleå game rows loaded · ${availableChance.length} games matched with the scoring workbook's Period 1–3 5v5 totals · ${luleaPlayers.length} player game rows loaded.`;
+            status.textContent = `${gameRows.length} Luleå game rows loaded · ${availableChance.length} games matched with 5v5 scoring-chance data · ${luleaPlayers.length} player game rows loaded.`;
             // Team xG chart
             const chartOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,minRotation:45},grid:{color:'rgba(148,163,184,.08)'}},y:{ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.12)'}}}};
             ltoDestroyCharts();
@@ -4093,7 +3730,7 @@ canvas{filter:none!important}
             const ppPct=ppShots?ppGoals/ppShots*100:0;
             document.getElementById('luleaTrendPpKpis').innerHTML=[ltoCard('PP Goals',ppGoals,'Season total'),ltoCard('PP xG',ppXg.toFixed(1),'Season total'),ltoCard('PP Shooting %',`${ppPct.toFixed(1)}%`,`${ppShots} shots`)].join('') || '<div class="text-xs text-slate-500">Power-play worksheet not loaded.</div>';
             const trendText=gameRows.length>=2?`5v5 Net xG is ${netNow>netPrev?'higher':netNow<netPrev?'lower':'unchanged'} than the previous comparison period (${fmt(netPrev)} → ${fmt(netNow)} per game).`:'More game data is needed to calculate a period-over-period trend.';
-            const chanceText=availableChance.length?`5v5 scoring chances from the scoring workbook's Period 1–3 totals: For ${fmt(cfNow)} / Against ${fmt(caNow)} per matched game.`:'No matching Period 1–3 scoring-chance rows found. Check that the latest scoring-chances workbook is uploaded.';
+            const chanceText=availableChance.length?`Scoring chances: For ${fmt(cfNow)} / Against ${fmt(caNow)} per game in the selected period.`:'No matching 5v5 scoring-chance rows found. Check that the scoring-chances workbook is uploaded.';
             const ppText=ppRows.length?`Power play season snapshot: ${ppGoals} goals from ${ppShots} shots (${ppPct.toFixed(1)}%). This sheet does not contain game dates, so no PP trend line is inferred.`:'Power-play data is not loaded.';
             document.getElementById('luleaTrendSummary').innerHTML=`<div class="text-xs text-slate-300">${trendText}</div><div class="text-xs text-slate-300">${chanceText}</div><div class="text-xs text-slate-300">${ppText}</div>`;
         }
@@ -4336,8 +3973,6 @@ canvas{filter:none!important}
                     renderGameDataView();
                 } else if (currentTab === 'goalies') {
                     renderGoalieCharts();
-                } else if (currentTab === 'teams') {
-                    renderTeamCharts();
                 }
             });
         }
@@ -4462,7 +4097,7 @@ canvas{filter:none!important}
             if (currentTab === 'players') {
                 renderCharts(document.getElementById('gameFilter').value, getSelectedTeams(), column);
             } else if (currentTab === 'goalies') {
-                renderGoalieCharts(column);
+                renderGoalieCharts();
             } else if (currentTab === 'teams') {
                 renderTeamCharts(column);
             } else if (currentTab === 'chances' && chancesSub === 'players') {
@@ -4475,123 +4110,6 @@ canvas{filter:none!important}
             const searchTerm = (document.getElementById('playerSearch').value || '').toLowerCase();
             if (!searchTerm) return currentFilteredData;
             return currentFilteredData.filter(row => Object.values(row).join(' ').toLowerCase().includes(searchTerm));
-        }
-
-
-        function closeDetailCard() {
-            const modal = document.getElementById('detailCardModal');
-            if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
-        }
-        function showDetailCard(kind, title, subtitle, content) {
-            document.getElementById('detailCardEyebrow').textContent = kind;
-            document.getElementById('detailCardTitle').textContent = title || 'Details';
-            document.getElementById('detailCardSubtitle').textContent = subtitle || '';
-            document.getElementById('detailCardContent').innerHTML = content;
-            const modal = document.getElementById('detailCardModal');
-            modal.classList.remove('hidden'); modal.classList.add('flex');
-        }
-        function escapeCardHtml(value) {
-            return String(value === undefined || value === null || value === '' ? '—' : value)
-                .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-                .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
-        }
-        function teamRank(key, value, higherIsBetter=true) {
-            const rows = workbookData.teamsRaw || [];
-            const valid = rows.map(r => Number(r[key])).filter(v => Number.isFinite(v));
-            if (!Number.isFinite(Number(value)) || !valid.length) return '—';
-            const sorted = [...valid].sort((a,b) => higherIsBetter ? b-a : a-b);
-            const rank = sorted.findIndex(v => v === Number(value)) + 1;
-            return rank ? `${rank}. / ${valid.length}` : '—';
-        }
-
-        function profileStatTile(label, value, rank='') {
-            return `<div class="group relative overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/85 p-3 shadow-lg">
-                <div class="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-red-500/80 via-red-300/30 to-transparent"></div>
-                <div class="text-[9px] font-black uppercase tracking-[0.16em] text-slate-500">${escapeCardHtml(label)}</div>
-                <div class="mt-1 text-xl font-black tracking-tight text-white">${escapeCardHtml(value)}</div>
-                ${rank ? `<div class="mt-1 text-[9px] font-bold uppercase tracking-wider text-slate-400">${escapeCardHtml(rank)}</div>` : ''}
-            </div>`;
-        }
-        function profileHeader(teamName, eyebrow, title, subtitle, rightHtml='') {
-            return `<div class="relative mb-4 overflow-hidden rounded-2xl border border-slate-700 bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 p-4 md:p-5">
-                <div class="absolute -right-10 -top-14 h-44 w-44 rounded-full bg-red-600/10 blur-2xl"></div>
-                <div class="relative flex flex-wrap items-center gap-4">
-                    <div class="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-white/10 bg-slate-950/80 p-3 shadow-xl">${teamLogoHtml(teamName,'h-full w-full') || `<span class="text-2xl font-black text-white">${escapeCardHtml(String(teamName||'').slice(0,2).toUpperCase())}</span>`}</div>
-                    <div class="min-w-0 flex-1">
-                        <div class="text-[9px] font-black uppercase tracking-[0.22em] text-red-400">${escapeCardHtml(eyebrow)}</div>
-                        <div class="mt-1 text-2xl font-black tracking-tight text-white md:text-3xl">${escapeCardHtml(title)}</div>
-                        <div class="mt-1 text-xs font-medium text-slate-400">${escapeCardHtml(subtitle)}</div>
-                    </div>
-                    ${rightHtml}
-                </div>
-            </div>`;
-        }
-
-        function openTeamDetail(teamName) {
-            const row = (workbookData.teamsRaw || []).find(r => teamStatsCanonicalKey(r.Team || r.TEAM) === teamStatsCanonicalKey(teamName));
-            if (!row) return;
-            const metrics = [
-                ['GP','GP',true],['W','W',true],['Goals For','Goals For',true],['Goals Against','Goals Against',false],
-                ['PP%','PP%',true],['PK%','PK%',true],['Shots For','Shots For',true],['Shots Against','Shots Against',false],
-                ['SVS%','SVS%',true],['Faceoff%','Faceoff%',true],['PIM','PIM',false],['Maaliero','Goal Difference',true]
-            ];
-            const goalsFor = Number(row['Goals For'] || 0), goalsAgainst = Number(row['Goals Against'] || 0);
-            const values = metrics.map(([label,key,high]) => {
-                const v = key === 'Goal Difference' ? goalsFor-goalsAgainst : row[key];
-                if (v === undefined || v === null || v === '') return '';
-                const display = (key.includes('%') || key === 'SVS%') ? `${Number(v).toFixed(1)}%` : (typeof v === 'number' ? (Number.isInteger(v)?v:v.toFixed(2)) : v);
-                const rank = key === 'Goal Difference' ? '' : `${teamRank(key, v, high)} in league`;
-                return profileStatTile(label, display, rank);
-            }).filter(Boolean).join('');
-            const content = `${profileHeader(row.Team || teamName,'TEAM PROFILE',row.Team || teamName,`League team overview · ${row.GP ?? '—'} games played`, `<div class="rounded-xl border border-red-500/30 bg-red-950/30 px-4 py-2 text-center"><div class="text-[9px] uppercase tracking-wider text-red-300">Wins</div><div class="text-2xl font-black text-white">${escapeCardHtml(row.W ?? '—')}</div></div>`)}
-                <div class="mb-3 flex items-center justify-between"><h3 class="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Team performance</h3><span class="text-[9px] text-slate-500">Value · league rank</span></div>
-                <div class="grid grid-cols-2 gap-2 sm:grid-cols-3">${values}</div>`;
-            showDetailCard('TEAM PROFILE', row.Team || teamName, 'Team statistics and league ranking by category', content);
-        }
-        function openGoalieDetail(playerName) {
-            const all = (workbookData.goaliesRaw || []).filter(r =>
-                String(r.Name || r.Player || r.Goalie || '').trim() === String(playerName).trim());
-            if (!all.length) return;
-            const summary = aggregateGoalieSeasonRows(all)[0];
-            const games = summary._games || [];
-            const fields = [
-                ['Games played', summary.GP], ['Time on ice', summary['Time on ice']],
-                ['Saves, %', summary['Saves, %']], ['GAA', summary.GAA],
-                ['GSAx', summary.GSAx], ['xG conceded', summary['xG conceded']],
-                ['Goals against', summary['Goals against']], ['Shots on goal', summary['Shots on goal']],
-                ['Saves', summary.Saves], ['Shootout saves', summary['Shootout saves']]
-            ];
-            const cards = fields.map(([label,value]) => profileStatTile(label,value)).join('');
-            const gameRows = games.slice().sort((a,b)=>String(b.Date||'').localeCompare(String(a.Date||''))).map(g =>
-                `<tr class="border-b border-slate-800/80 hover:bg-slate-800/50"><td class="p-2.5">${escapeCardHtml(g.Date)}</td><td class="p-2.5">${escapeCardHtml(g.Opponent)}</td><td class="p-2.5 font-bold">${escapeCardHtml(g.Score)}</td><td class="p-2.5 font-bold">${escapeCardHtml(g['Saves, %'])}</td><td class="p-2.5">${escapeCardHtml(g['xG conceded'])}</td></tr>`).join('');
-            const content = `${profileHeader(summary.Team,'GOALIE SEASON PROFILE',playerName,`${summary.Team} · ${summary.GP} appearances`, `<div class="rounded-xl border border-red-500/30 bg-red-950/30 px-4 py-2 text-center"><div class="text-[9px] uppercase tracking-wider text-red-300">SV%</div><div class="text-2xl font-black text-white">${escapeCardHtml(summary['Saves, %'])}</div></div>`)}
-                <div class="mb-3 flex items-center justify-between"><h3 class="text-[10px] font-black uppercase tracking-[0.18em] text-slate-400">Season statistics</h3><span class="text-[9px] text-slate-500">Regular season totals and rates</span></div>
-                <div class="mb-5 grid grid-cols-2 gap-2 sm:grid-cols-3">${cards}</div>
-                <div class="overflow-hidden rounded-xl border border-slate-700/80 bg-slate-950/60">
-                    <div class="border-b border-slate-700 px-3 py-3"><h3 class="text-[10px] font-black uppercase tracking-[0.18em] text-slate-300">Game log</h3></div>
-                    <div class="max-h-72 overflow-auto"><table class="w-full min-w-[520px] text-xs text-slate-200"><thead class="sticky top-0 bg-slate-950 text-[9px] uppercase tracking-wider text-slate-500"><tr><th class="p-2.5 text-left">Date</th><th class="p-2.5 text-left">Opponent</th><th class="p-2.5 text-left">Score</th><th class="p-2.5 text-left">SV%</th><th class="p-2.5 text-left">xG</th></tr></thead><tbody>${gameRows}</tbody></table></div>
-                </div>`;
-            showDetailCard('GOALIE SEASON PROFILE', playerName, `${summary.Team} · ${summary.GP} appearances`, content);
-        }
-
-        function bindTableChartSelection() {
-            const tbody = document.getElementById('tableBody');
-            if (!tbody || tbody.dataset.chartSelectionBound === '1') return;
-            tbody.dataset.chartSelectionBound = '1';
-            tbody.addEventListener('click', event => {
-                if (currentTab !== 'goalies' && currentTab !== 'teams') return;
-                const tr = event.target.closest('tr[data-chart-kind][data-chart-name]');
-                if (!tr || !tbody.contains(tr)) return;
-                const name = tr.dataset.chartName || '';
-                if (!name) return;
-                if (tr.dataset.chartKind === 'goalies') {
-                    selectGoalieForCharts(name);
-                } else if (tr.dataset.chartKind === 'teams') {
-                    selectTeamForCharts(name);
-                }
-                tbody.querySelectorAll('tr.chart-row-selected').forEach(row => row.classList.remove('chart-row-selected'));
-                tr.classList.add('chart-row-selected');
-            });
         }
 
         function renderTable() {
@@ -4633,12 +4151,7 @@ canvas{filter:none!important}
                 const isHighlightedTeam = currentTab === 'teams' && selectedTeams.length > 0 && selectedTeams.includes(rowTeam);
                 const trClass = isHighlightedTeam ? 'bg-red-950/35 hover:bg-red-950/50 transition' : 'hover:bg-slate-800/50 transition';
 
-                const rowEntityName = currentTab === 'goalies' ? (row.Name || row.Player || '') : (currentTab === 'teams' ? (row.Team || row.TEAM || '') : '');
-                const chartKind = currentTab === 'goalies' ? 'goalies' : (currentTab === 'teams' ? 'teams' : '');
-                const chartAttrs = chartKind && rowEntityName
-                    ? ` data-chart-kind="${chartKind}" data-chart-name="${escapeCardHtml(rowEntityName)}"`
-                    : '';
-                return `<tr class="${trClass} cursor-pointer"${chartAttrs}>` + 
+                return `<tr class="${trClass}">` + 
                     headers.map((h) => {
                         let val = row[h] !== undefined ? row[h] : '-';
                         if (typeof val === 'number' && !Number.isInteger(val)) {
@@ -4657,9 +4170,9 @@ canvas{filter:none!important}
                                 stickyClass = 'text-slate-400 font-mono';
                             }
                         } else if (currentTab === 'goalies') {
-                            if (h === 'Team') stickyClass = '';
+                            if (h === 'Team') stickyClass = 'sticky-col-team';
                             else if (h === 'Shirt number') stickyClass = 'sticky-col-shirt';
-                            else if (h === 'Player' || h === 'Name') { stickyClass = 'text-red-400 font-bold cursor-pointer hover:underline whitespace-nowrap'; return `<td style="min-width:220px;width:220px" class="px-3 py-2 ${stickyClass}" onclick="openGoalieDetail('${String(val).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeCardHtml(val)}</td>`; }
+                            else if (h === 'Player') stickyClass = 'sticky-col-player text-red-400 font-bold';
                             else if (h === 'GSAx') {
                                 const gNum = parseFloat(val);
                                 stickyClass = gNum > 0 ? 'text-emerald-400 font-bold' : (gNum < 0 ? 'text-rose-400 font-bold' : '');
@@ -4685,7 +4198,7 @@ canvas{filter:none!important}
                                 stickyClass = 'font-bold text-white';
                             }
                         } else if (currentTab === 'teams' || currentTab === 'lines') {
-                            if (h === 'Team') { stickyClass = isHighlightedTeam ? 'sticky-col-team text-amber-300 font-black' : 'sticky-col-team text-red-400 font-bold'; return `<td class="px-3 py-2 ${stickyClass} cursor-pointer hover:underline" onclick="openTeamDetail('${String(val).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeCardHtml(val)}</td>`; }
+                            if (h === 'Team') stickyClass = isHighlightedTeam ? 'sticky-col-team text-amber-300 font-black' : 'sticky-col-team text-red-400 font-bold';
                         } else if (currentTab === 'gamedata') {
                             if (h === 'Date') stickyClass = 'sticky-col-team font-bold text-white';
                             else if (h === 'Venue') {
@@ -4704,7 +4217,6 @@ canvas{filter:none!important}
                     }).join('') +
                     `</tr>`;
             }).join('');
-            bindTableChartSelection();
         }
 
         function computePlayerPer60Profile(aggRow) {
@@ -5376,88 +4888,94 @@ canvas{filter:none!important}
         }
 
         function renderTeamCharts(sortCol = null) {
-            if (teamChart1Instance) teamChart1Instance.destroy();
-            if (teamChart2Instance) teamChart2Instance.destroy();
-            if (teamChart3Instance) teamChart3Instance.destroy();
-
-            let teamsData = [...(currentFilteredData || [])];
-            if (!teamsData.length) teamsData = [...(workbookData.teamsRaw || [])];
-            if (!teamsData.length) return;
-            const search = (document.getElementById('playerSearch')?.value || '').trim().toLowerCase();
-            if (search) teamsData = teamsData.filter(r => String(r.Team || r.TEAM || '').toLowerCase().includes(search));
-            const selectedTeams = getSelectedTeams();
-            if (selectedTeamChartName) {
-                const picked = teamsData.find(r => teamStatsCanonicalKey(r.Team || r.TEAM) === teamStatsCanonicalKey(selectedTeamChartName));
-                if (picked) teamsData = [picked];
-                else selectedTeamChartName = null;
+            const teamsData = [...(workbookData.teamsRaw || [])].filter(r => String(r.Team || r.TEAM || '').trim());
+            const cardsHost = document.getElementById('teamMetricCards');
+            if (!cardsHost) return;
+            if (!teamsData.length) {
+                cardsHost.innerHTML = '<div class="text-sm text-slate-400">No team data loaded.</div>';
+                if (teamMetricChartInstance) { teamMetricChartInstance.destroy(); teamMetricChartInstance = null; }
+                return;
             }
-            const isSelected = name => selectedTeams.length === 0 || selectedTeams.some(t => teamStatsCanonicalKey(t) === teamStatsCanonicalKey(name));
-            const labels = teamsData.map(d => d.Team || d.TEAM || 'Unknown');
-            const val = (row, key) => Number(row[key] || 0);
-            const highlight = (name, color) => isSelected(name) ? color : color + '55';
 
-            const goalsFor = teamsData.map(r => val(r, 'Goals For'));
-            const goalsAgainst = teamsData.map(r => val(r, 'Goals Against'));
-            teamChart1Instance = new Chart(document.getElementById('teamChart1').getContext('2d'), {
-                type: 'bar',
-                plugins: [ChartDataLabels],
-                data: { labels, datasets: [
-                    { label: 'Goals For', data: goalsFor, backgroundColor: labels.map(n => highlight(n, '#38bdf8')) },
-                    { label: 'Goals Against', data: goalsAgainst, backgroundColor: labels.map(n => highlight(n, '#fb7185')) }
-                ]},
-                options: { responsive:true, maintainAspectRatio:false,
-                    plugins:{ legend:{labels:{color:'#cbd5e1',font:{size:10}}}, datalabels:{color:'#e2e8f0',anchor:'end',align:'top',font:{size:9,weight:'bold'}} },
-                    scales:{ x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,minRotation:45}}, y:{beginAtZero:true,ticks:{color:'#94a3b8'}}}
+            const metricDefs = [
+                { key:'Goals For', label:'Goals For', format:v => Math.round(v).toString(), color:'#38bdf8' },
+                { key:'Goals Against', label:'Goals Against', format:v => Math.round(v).toString(), color:'#fb7185' },
+                { key:'Shots For', label:'Shots For', format:v => Math.round(v).toString(), color:'#10b981' },
+                { key:'Shots Against', label:'Shots Against', format:v => Math.round(v).toString(), color:'#f59e0b' },
+                { key:'PP%', label:'Power Play %', format:v => `${v.toFixed(2)}%`, color:'#38bdf8' },
+                { key:'PK%', label:'Penalty Kill %', format:v => `${v.toFixed(2)}%`, color:'#f472b6' },
+                { key:'Faceoff%', label:'Faceoff %', format:v => `${v.toFixed(2)}%`, color:'#fbbf24' }
+            ];
+            const aliases = {
+                'Goals For':['Goals For','Goals for','G'],
+                'Goals Against':['Goals Against','Goals against','GA'],
+                'Shots For':['Shots For','Shots for'],
+                'Shots Against':['Shots Against','Shots against'],
+                'PP%':['PP%','PP %'],
+                'PK%':['PK%','PK %'],
+                'Faceoff%':['Faceoff%','Faceoff %','FO%']
+            };
+            const getValue = (row, key) => {
+                const names = aliases[key] || [key];
+                for (const name of names) {
+                    const raw = row[name];
+                    if (raw !== undefined && raw !== null && raw !== '') {
+                        const n = Number(String(raw).replace('%','').replace(',','.'));
+                        if (Number.isFinite(n)) return n;
+                    }
                 }
+                return 0;
+            };
+            const selectedTeams = getSelectedTeams();
+            const isSelected = name => selectedTeams.some(t => teamStatsCanonicalKey(t) === teamStatsCanonicalKey(name));
+            if (!metricDefs.some(m => m.key === selectedTeamMetric)) selectedTeamMetric = 'Goals For';
+
+            cardsHost.innerHTML = metricDefs.map(metric => {
+                const vals = teamsData.map(row => getValue(row, metric.key));
+                const avg = vals.reduce((a,b) => a+b,0) / Math.max(vals.length,1);
+                return `<button type="button" class="team-metric-card ${selectedTeamMetric === metric.key ? 'active' : ''}" data-team-metric="${metric.key}">
+                    <span class="metric-label">${metric.label}</span>
+                    <span class="metric-value">${metric.format(avg)}</span>
+                    <span class="metric-hint">League average · ${teamsData.length} teams</span>
+                </button>`;
+            }).join('');
+            cardsHost.querySelectorAll('[data-team-metric]').forEach(button => {
+                button.addEventListener('click', () => {
+                    selectedTeamMetric = button.getAttribute('data-team-metric');
+                    renderTeamCharts();
+                });
             });
 
-            const shotsFor = teamsData.map(r => val(r, 'Shots For'));
-            const shotsAgainst = teamsData.map(r => val(r, 'Shots Against'));
-            teamChart2Instance = new Chart(document.getElementById('teamChart2').getContext('2d'), {
-                type: 'bar',
-                plugins: [ChartDataLabels],
-                data: { labels, datasets: [
-                    { label: 'Shots For', data: shotsFor, backgroundColor: labels.map(n => highlight(n, '#10b981')) },
-                    { label: 'Shots Against', data: shotsAgainst, backgroundColor: labels.map(n => highlight(n, '#f59e0b')) }
-                ]},
-                options: { responsive:true, maintainAspectRatio:false,
-                    plugins:{ legend:{labels:{color:'#cbd5e1',font:{size:10}}}, datalabels:{color:'#e2e8f0',anchor:'end',align:'top',font:{size:9,weight:'bold'}} },
-                    scales:{ x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,minRotation:45}}, y:{beginAtZero:true,ticks:{color:'#94a3b8'}}}
-                }
-            });
+            const metric = metricDefs.find(m => m.key === selectedTeamMetric) || metricDefs[0];
+            document.getElementById('teamMetricChartTitle').innerText = `${metric.label} · League comparison`;
+            document.getElementById('teamMetricChartSubtitle').innerText = selectedTeams.length
+                ? `Highlighted: ${selectedTeams.join(', ')} · Other teams shown for comparison.`
+                : 'All teams shown. Select a team in the Teams (Multi) filter above to highlight it.';
 
-            const teamMetricKey = sortCol && teamsData.some(r => Object.prototype.hasOwnProperty.call(r, sortCol))
-                ? sortCol : null;
-            const teamMetricDefs = {
-                'Goals For': ['Goals For', '#38bdf8'],
-                'Goals Against': ['Goals Against', '#fb7185'],
-                'Shots For': ['Shots For', '#10b981'],
-                'Shots Against': ['Shots Against', '#f59e0b'],
-                'PP%': ['PP%', '#38bdf8'],
-                'PK%': ['PK%', '#f472b6'],
-                'Faceoff%': ['Faceoff%', '#fbbf24']
-            };
-            const activeTeamMetric = teamMetricKey && teamsData.some(r => r[teamMetricKey] !== undefined) ? teamMetricKey : 'PP%';
-            const teamMetricColor = teamMetricDefs[activeTeamMetric]?.[1] || '#fbbf24';
-            const teamMetricValue = r => {
-                const raw = r[activeTeamMetric];
-                const v = typeof raw === 'number' ? raw : Number(String(raw ?? '').replace('%','').replace(',','.').trim());
-                return Number.isFinite(v) ? v : 0;
-            };
-            const teamMetricRows = [...teamsData].sort((a,b) => isAscending ? teamMetricValue(a)-teamMetricValue(b) : teamMetricValue(b)-teamMetricValue(a));
-            const teamMetricValues = teamMetricRows.map(teamMetricValue);
-            const teamMetricTitle = document.getElementById('teamChart3Title');
-            if (teamMetricTitle) teamMetricTitle.textContent = `TEAMS: ${activeTeamMetric.toUpperCase()} (SORTED)`;
-            teamChart3Instance = new Chart(document.getElementById('teamChart3').getContext('2d'), {
-                type: 'bar',
-                plugins: [ChartDataLabels],
-                data: { labels: teamMetricRows.map(r => r.Team || r.TEAM || 'Unknown'), datasets: [{
-                    label: activeTeamMetric, data: teamMetricValues,
-                    backgroundColor: teamMetricRows.map(r => highlight(r.Team || r.TEAM || 'Unknown', teamMetricColor))
-                }]},
-                options: { responsive:true, maintainAspectRatio:false,
-                    plugins:{ legend:{labels:{color:'#cbd5e1',font:{size:10}}}, datalabels:{color:'#e2e8f0',anchor:'end',align:'top',font:{size:8,weight:'bold'},formatter:v=>activeTeamMetric.includes('%')?Number(v).toFixed(1)+'%':v} },
-                    scales:{ x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,minRotation:45}}, y:{beginAtZero:true,max:activeTeamMetric.includes('%')?100:undefined,ticks:{color:'#94a3b8',callback:v=>activeTeamMetric.includes('%')?v+'%':v}}}
+            if (teamMetricChartInstance) teamMetricChartInstance.destroy();
+            const labels = teamsData.map(row => String(row.Team || row.TEAM || 'Unknown'));
+            const values = teamsData.map(row => getValue(row, metric.key));
+            const backgrounds = labels.map(name => {
+                if (!selectedTeams.length) return metric.color;
+                return isSelected(name) ? metric.color : '#56616b';
+            });
+            const borders = labels.map(name => selectedTeams.length && isSelected(name) ? '#ffffff' : metric.color);
+            const percentMetric = ['PP%','PK%','Faceoff%'].includes(metric.key);
+            teamMetricChartInstance = new Chart(document.getElementById('teamMetricChart').getContext('2d'), {
+                type:'bar',
+                plugins: typeof ChartDataLabels !== 'undefined' ? [ChartDataLabels] : [],
+                data:{ labels, datasets:[{ label:metric.label, data:values, backgroundColor:backgrounds, borderColor:borders, borderWidth:labels.map(n => selectedTeams.length && isSelected(n) ? 2 : 0), borderRadius:4, maxBarThickness:54 }] },
+                options:{
+                    responsive:true, maintainAspectRatio:false,
+                    plugins:{
+                        legend:{display:false},
+                        tooltip:{callbacks:{label:ctx => `${metric.label}: ${metric.format(Number(ctx.raw)||0)}`}},
+                        datalabels:{display:true,anchor:'end',align:'top',color:'#f8fafc',font:{size:10,weight:'bold'},formatter:v => metric.format(Number(v)||0)}
+                    },
+                    scales:{
+                        x:{ticks:{color:'#cbd5e1',font:{size:10},maxRotation:45,minRotation:35},grid:{display:false}},
+                        y:{beginAtZero:true,max:percentMetric ? 100 : undefined,ticks:{color:'#aebbc7',callback:v => percentMetric ? `${v}%` : v},grid:{color:'rgba(174,187,199,.16)'}}
+                    }
                 }
             });
         }
@@ -5821,103 +5339,5 @@ canvas{filter:none!important}
             document.body.removeChild(link);
         }
     </script>
-
-<style id="nhl-theme-readability-and-flat-stats-fix">
-/* Keep the dark NHL-inspired theme, but remove the light statistic tiles. */
-#fiveVFivePlayerKpis{
-  display:grid!important;
-  grid-template-columns:repeat(5,minmax(0,1fr))!important;
-  gap:0!important;
-  padding:18px 22px!important;
-  background:#151b21!important;
-  border-top:1px solid #39434c!important;
-  border-bottom:1px solid #39434c!important;
-}
-#fiveVFivePlayerKpis>div{
-  min-width:0!important;
-  background:transparent!important;
-  border:0!important;
-  border-right:1px solid #39434c!important;
-  border-radius:0!important;
-  box-shadow:none!important;
-  padding:10px 16px!important;
-  color:#f3f6f8!important;
-}
-#fiveVFivePlayerKpis>div:last-child{border-right:0!important}
-#fiveVFivePlayerKpis *{color:#e8edf2!important}
-#fiveVFivePlayerKpis .text-2xl,
-#fiveVFivePlayerKpis .text-3xl,
-#fiveVFivePlayerKpis .text-xl,
-#fiveVFivePlayerKpis .font-black,
-#fiveVFivePlayerKpis .font-extrabold{color:#fff!important}
-#fiveVFiveProfile>div{
-  background:#151b21!important;
-  border:1px solid #39434c!important;
-  border-radius:6px!important;
-  box-shadow:none!important;
-  color:#edf1f5!important;
-}
-#fiveVFiveProfile>div *{color:#e7edf2}
-#fiveVFiveProfile>div h4{color:#e47782!important}
-#fiveVFiveProfile>div .text-2xl,
-#fiveVFiveProfile>div .text-xl,
-#fiveVFiveProfile>div .font-black,
-#fiveVFiveProfile>div .font-extrabold{color:#fff!important}
-#fiveVFivePlayerHeader{
-  background:linear-gradient(100deg,#252d34 0%,#171e24 58%,#11171d 100%)!important;
-  border-color:#39434c!important;
-}
-#fiveVFivePlayerHeader,
-#fiveVFivePlayerHeader *{color:#edf2f6!important}
-#fiveVFivePlayerHeader h1,#fiveVFivePlayerHeader h2,
-#fiveVFivePlayerHeader .text-3xl,#fiveVFivePlayerHeader .text-4xl{
-  color:#fff!important;
-}
-#fiveVFivePlayerHeader .text-red-300,
-#fiveVFivePlayerHeader .text-red-400{color:#ef7c87!important}
-#fiveVFivePlayerHeader .bg-gradient-to-br{
-  background:linear-gradient(135deg,#7f1d2d,#263746)!important;
-}
-#fiveVFiveProfile .bg-white,#fiveVFivePlayerKpis .bg-white{
-  background:transparent!important;
-}
-#fiveVFiveProfile .text-slate-900,
-#fiveVFiveProfile .text-gray-900,
-#fiveVFivePlayerHeader .text-slate-900,
-#fiveVFivePlayerKpis .text-slate-900{color:#f3f6f8!important}
-#playerModal .text-slate-900{color:#edf1f5!important}
-#playerModal .text-black{color:#edf1f5!important}
-.sticky-col-team,.sticky-col-shirt,.sticky-col-player{
-  background:#151b21!important;color:#edf1f5!important;
-}
-thead .sticky-col-team,thead .sticky-col-shirt,thead .sticky-col-player{
-  background:#202830!important;color:#edf1f5!important;
-}
-/* Make all chart axes, legends and data labels readable on dark chart panels. */
-canvas{color:#dce4eb!important}
-</style>
-<script id="nhl-theme-chart-contrast-fix">
-(function(){
-  function applyChartContrast(){
-    if(!window.Chart) return;
-    Chart.defaults.color='#dce4eb';
-    Chart.defaults.borderColor='#3b4650';
-    if(Chart.defaults.plugins && Chart.defaults.plugins.legend &&
-       Chart.defaults.plugins.legend.labels){
-      Chart.defaults.plugins.legend.labels.color='#e7edf2';
-    }
-    if(Chart.defaults.scales){
-      Object.keys(Chart.defaults.scales).forEach(function(k){
-        var s=Chart.defaults.scales[k];
-        if(s.ticks) s.ticks.color='#c5ced7';
-        if(s.grid) s.grid.color='rgba(180,195,208,.16)';
-      });
-    }
-  }
-  applyChartContrast();
-  document.addEventListener('DOMContentLoaded',applyChartContrast);
-})();
-</script>
-
 </body>
 </html>
