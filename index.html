@@ -38,8 +38,21 @@
         .sticky-col-team { position: sticky; left: 0px; z-index: 20; background-color: #0f172a; }
         .sticky-col-shirt { position: sticky; left: 65px; z-index: 20; background-color: #0f172a; }
         .sticky-col-player { position: sticky; left: 130px; z-index: 20; background-color: #0f172a; box-shadow: 4px 0 6px -2px rgba(0, 0, 0, 0.5); }
-        
-        thead .sticky-col-team, thead .sticky-col-shirt, thead .sticky-col-player { background-color: #020617; }
+
+        /* Dedicated sticky columns for goalie table: Name first, Team second. */
+        .sticky-col-goalie-name {
+            position: sticky; left: 0; z-index: 21;
+            min-width: 165px; width: 165px; max-width: 165px;
+            background-color: #0f172a; white-space: nowrap;
+        }
+        .sticky-col-goalie-team {
+            position: sticky; left: 165px; z-index: 20;
+            min-width: 105px; width: 105px; max-width: 105px;
+            background-color: #0f172a; white-space: nowrap;
+            box-shadow: 4px 0 6px -2px rgba(0, 0, 0, 0.45);
+        }
+        thead .sticky-col-team, thead .sticky-col-shirt, thead .sticky-col-player,
+        thead .sticky-col-goalie-name, thead .sticky-col-goalie-team { background-color: #020617; }
     </style>
 </head>
 <body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
@@ -138,6 +151,20 @@
 
         <!-- 5v5 Game Data Summary & Charts Section -->
         <div id="gameDataSection" class="space-y-6 mb-8" style="display: none;">
+            <div class="flex flex-wrap items-end justify-between gap-3 bg-slate-900 border border-slate-800 rounded-lg p-3">
+                <div>
+                    <label for="gdGameFilter" class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">Game / Multigame filter</label>
+                    <select id="gdGameFilter" multiple size="4" onchange="renderGameDataView()"
+                        title="All games are selected by default. Use Ctrl/Cmd to select multiple games."
+                        class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-3 py-2 min-w-[250px] max-w-[360px]">
+                    </select>
+                    <div class="flex items-center gap-3 mt-1">
+                        <span id="gdGameFilterHint" class="text-[9px] text-slate-500">All games selected</span>
+                        <button type="button" onclick="selectAllGameDataGames()" class="text-[9px] font-bold uppercase text-sky-400 hover:text-sky-300">Select all</button>
+                    </div>
+                </div>
+                <div class="text-[10px] text-slate-500">Ctrl/Cmd + click to select multiple games</div>
+            </div>
             <div class="grid grid-cols-2 md:grid-cols-6 gap-4">
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
                     <div class="text-[10px] font-bold uppercase text-slate-400">5v5 Games</div>
@@ -145,29 +172,29 @@
                     <div id="gdRecordText" class="text-[11px] text-slate-400 mt-0.5">0W - 0L</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 xG vs Opp</div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 xG For / Against</div>
                     <div id="gdAvgXg" class="text-2xl font-black text-emerald-400 mt-1">0.00</div>
-                    <div id="gdAvgXgSub" class="text-[11px] text-slate-400 mt-0.5">vs 0.00 xG / game</div>
+                    <div id="gdAvgXgSub" class="text-[11px] text-slate-400 mt-0.5">Against: 0.00 / game</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
                     <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 Net xG</div>
                     <div id="gdAvgNetXg" class="text-2xl font-black text-blue-400 mt-1">0.00</div>
-                    <div id="gdAvgQualSub" class="text-[11px] text-slate-400 mt-0.5">LH xG/sh: 0.00 · Opp: 0.00</div>
+                    <div id="gdAvgQualSub" class="text-[11px] text-slate-400 mt-0.5">Per game</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 SOG & Shot %</div>
-                    <div id="gdAvgShotPct" class="text-2xl font-black text-amber-400 mt-1">0.0%</div>
-                    <div id="gdAvgSogSub" class="text-[11px] text-slate-400 mt-0.5">SOG: 0.0 vs 0.0 · FO%: 0.0%</div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 SOG For</div>
+                    <div id="gdAvgShotPct" class="text-2xl font-black text-amber-400 mt-1">0.0</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Shots on goal per game</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 PDO</div>
-                    <div id="gdAvgPdo" class="text-2xl font-black text-purple-400 mt-1">100.0</div>
-                    <div id="gdPdoSub" class="text-[11px] text-slate-400 mt-0.5">Sh% + Opp Sv%</div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 SOG Against</div>
+                    <div id="gdAvgPdo" class="text-2xl font-black text-purple-400 mt-1">0.0</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">Opponent shots on goal per game</div>
                 </div>
                 <div class="bg-slate-900 border border-slate-800 rounded-lg p-4 shadow-lg">
-                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg Penalty Time</div>
-                    <div id="gdAvgPenTime" class="text-2xl font-black text-rose-400 mt-1">00:00</div>
-                    <div id="gdPenDiffSub" class="text-[11px] text-slate-400 mt-0.5">Drawn vs Taken</div>
+                    <div class="text-[10px] font-bold uppercase text-slate-400">Avg 5v5 SOG Differential</div>
+                    <div id="gdAvgPenTime" class="text-2xl font-black text-rose-400 mt-1">0.0</div>
+                    <div class="text-[11px] text-slate-400 mt-0.5">For − Against per game</div>
                 </div>
             </div>
 
@@ -371,7 +398,16 @@
                         <h2 class="text-sm font-bold uppercase tracking-wide text-red-400">Game-by-Game 5v5 Scoring Chances (A & B) & Averages</h2>
                         <p class="text-xs text-slate-400">5v5 only (OZ, Rush, Turnovers, Takeaways, Others; excl. PP, periods & OT) with A & B trend lines and averages</p>
                     </div>
-                    <div id="trendStatsSummary" class="flex flex-wrap gap-3 text-xs font-semibold text-slate-300 bg-slate-950 px-4 py-2 rounded border border-slate-800">
+                    <div class="flex flex-wrap items-end gap-3">
+                        <div>
+                            <label for="trendGameFilter" class="block text-[10px] uppercase font-bold tracking-wide text-slate-400 mb-1">Games / Multigames</label>
+                            <select id="trendGameFilter" multiple size="4" onchange="renderTrendsView()" title="Select one or more games. Use Ctrl/Cmd to select multiple; all games are selected by default."
+                                class="bg-slate-950 border border-slate-700 text-xs text-white rounded px-2 py-2 min-w-[220px] max-w-[280px]">
+                            </select>
+                            <span id="trendGameFilterHint" class="block text-[9px] text-slate-500 mt-1">All games selected · Ctrl/Cmd to select multiple</span>
+                        </div>
+                        <div id="trendStatsSummary" class="flex flex-wrap gap-3 text-xs font-semibold text-slate-300 bg-slate-950 px-4 py-2 rounded border border-slate-800">
+                        </div>
                     </div>
                 </div>
                 <div class="relative h-[480px] w-full">
@@ -402,28 +438,29 @@
             </div>
         </div>
 
-        <!-- Team Stats: left-side metric navigation + league ranking chart -->
+        <!-- Team Stats: metric dropdown + league ranking chart -->
         <section id="teamChartsContainer" class="mb-8" style="display:none;">
-            <div class="grid grid-cols-1 lg:grid-cols-[230px_minmax(0,1fr)] gap-4 items-stretch">
-                <aside class="bg-slate-900 border border-slate-700 rounded-xl p-3 shadow-lg">
-                    <div class="text-[11px] font-black uppercase tracking-wider text-slate-400 px-2 py-2">Select statistic</div>
-                    <nav id="teamMetricMenu" class="flex flex-col gap-1" aria-label="Team statistic selector"></nav>
-                </aside>
-                <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 shadow-lg min-w-0">
-                    <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div class="bg-slate-900 border border-slate-700 rounded-xl p-4 shadow-lg min-w-0">
+                <div class="flex flex-wrap items-end justify-between gap-4 mb-4">
+                    <div>
+                        <h3 id="teamLeagueChartTitle" class="text-sm font-black uppercase tracking-wide text-red-400">League standings</h3>
+                        <p id="teamLeagueChartHint" class="text-xs text-slate-400 mt-1">All teams · best ranked first</p>
+                    </div>
+                    <div class="flex flex-wrap items-end gap-3">
                         <div>
-                            <h3 id="teamLeagueChartTitle" class="text-sm font-black uppercase tracking-wide text-red-400">League standings</h3>
-                            <p id="teamLeagueChartHint" class="text-xs text-slate-400 mt-1">All teams · best ranked first</p>
+                            <label for="teamMetricSelect" class="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">Select statistic</label>
+                            <select id="teamMetricSelect" class="bg-slate-950 border border-slate-700 text-sm text-white rounded-lg px-3 py-2 min-w-[190px]" onchange="setTeamChartMetric(this.value)"></select>
+                            <div id="teamMetricLeagueAverage" class="text-[10px] text-slate-400 mt-1">League average: —</div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <label for="teamChartHighlightSelect" class="text-[10px] font-bold uppercase tracking-wide text-slate-400">Highlight team</label>
-                            <select id="teamChartHighlightSelect" class="bg-slate-950 border border-slate-700 text-sm text-white rounded-lg px-3 py-2" onchange="setTeamChartHighlight(this.value)">
+                        <div>
+                            <label for="teamChartHighlightSelect" class="block text-[10px] font-bold uppercase tracking-wide text-slate-400 mb-1">Highlight team</label>
+                            <select id="teamChartHighlightSelect" class="bg-slate-950 border border-slate-700 text-sm text-white rounded-lg px-3 py-2 min-w-[170px]" onchange="setTeamChartHighlight(this.value)">
                                 <option value="">No highlight</option>
                             </select>
                         </div>
                     </div>
-                    <div class="relative h-[430px]"><canvas id="teamChart1"></canvas></div>
                 </div>
+                <div class="relative h-[470px]"><canvas id="teamChart1"></canvas></div>
             </div>
         </section>
 
@@ -711,7 +748,7 @@
                                     <th class="py-1.5 pr-2">Component</th>
                                     <th class="py-1.5 px-2 text-right">Player/60</th>
                                     <th class="py-1.5 px-2 text-right">Lg Avg/60</th>
-                                    <th class="py-1.5 pl-2 text-right">GS/60 Pts</th>
+                                    <th class="py-1.5 pl-2 text-right">Difference</th>
                                 </tr>
                             </thead>
                             <tbody id="gsComponentsTableBody" class="divide-y divide-slate-800/60 text-slate-300">
@@ -1454,12 +1491,51 @@
             };
         }
 
+        function selectAllGameDataGames() {
+            const select = document.getElementById('gdGameFilter');
+            if (!select) return;
+            Array.from(select.options).forEach(option => { option.selected = true; });
+            renderGameDataView();
+        }
+
         function renderGameDataView() {
             const rows = workbookData.gameDataProcessed || [];
+            const gameSelect = document.getElementById('gdGameFilter');
+            if (gameSelect) {
+                const previous = new Set(Array.from(gameSelect.selectedOptions).map(o => o.value));
+                const firstLoad = gameSelect.options.length === 0;
+                const orderedForOptions = [...rows].sort((a,b) => parseGameDateTimestamp(a.Date) - parseGameDateTimestamp(b.Date));
+                const uniqueGames = [];
+                const seenGames = new Set();
+                orderedForOptions.forEach(r => {
+                    const key = `${String(r.Date || '').trim()}|${normalizeNameKey(r.Opponent || '')}`;
+                    if (!seenGames.has(key)) {
+                        seenGames.add(key);
+                        uniqueGames.push({ key, row: r });
+                    }
+                });
+                gameSelect.innerHTML = uniqueGames.map(({key,row}) => {
+                    const selected = firstLoad || previous.has(key);
+                    const label = `${row.Date || ''} · ${row.Opponent || 'Unknown opponent'}`;
+                    const safeKey = key.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                    const safeLabel = label.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+                    return `<option value="${safeKey}" ${selected ? 'selected' : ''}>${safeLabel}</option>`;
+                }).join('');
+                const count = Array.from(gameSelect.selectedOptions).length;
+                const hint = document.getElementById('gdGameFilterHint');
+                if (hint) hint.textContent = count === uniqueGames.length
+                    ? `All ${uniqueGames.length} games selected`
+                    : `${count} of ${uniqueGames.length} games selected`;
+            }
+            const selectedGameKeys = gameSelect
+                ? new Set(Array.from(gameSelect.selectedOptions).map(o => o.value))
+                : new Set(rows.map(r => `${String(r.Date || '').trim()}|${normalizeNameKey(r.Opponent || '')}`));
+            const gameFiltered = rows.filter(r => selectedGameKeys.has(`${String(r.Date || '').trim()}|${normalizeNameKey(r.Opponent || '')}`));
+
             const selectedVenue = getSelectedVenue();
             const venueFiltered = selectedVenue === 'all'
-                ? rows
-                : rows.filter(r => r._venue === selectedVenue);
+                ? gameFiltered
+                : gameFiltered.filter(r => r._venue === selectedVenue);
 
             const searchTerm = (document.getElementById('playerSearch').value || '').toLowerCase();
             const activeRows = searchTerm
@@ -1503,32 +1579,40 @@
             document.getElementById('gdGamesCount').innerText = n;
             document.getElementById('gdRecordText').innerText = ties > 0 ? `${wins}W - ${losses}L - ${ties}T` : `${wins}W - ${losses}L`;
 
-            document.getElementById('gdAvgXg').innerText = avg(sumXg).toFixed(2);
-            document.getElementById('gdAvgXgSub').innerText = `vs ${avg(sumOppXg).toFixed(2)} xG / game`;
-
+            const avgXgFor = avg(sumXg);
+            const avgXgAgainst = avg(sumOppXg);
             const avgNet = avg(sumNetXg);
+
+            const xgForEl = document.getElementById('gdAvgXg');
+            xgForEl.innerText = avgXgFor.toFixed(2);
+            xgForEl.className = `text-2xl font-black mt-1 ${avgNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+            document.getElementById('gdAvgXgSub').innerText = `Against: ${avgXgAgainst.toFixed(2)} xG / game`;
+
+
             const netEl = document.getElementById('gdAvgNetXg');
             netEl.innerText = `${avgNet >= 0 ? '+' : ''}${avgNet.toFixed(2)}`;
             netEl.className = `text-2xl font-black mt-1 ${avgNet >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
-            document.getElementById('gdAvgQualSub').innerText = `LH xG/sh: ${avg(sumLhXgPerShot).toFixed(2)} · Opp: ${avg(sumOppXgPerShot).toFixed(2)}`;
+            document.getElementById('gdAvgQualSub').innerText = 'Net expected goals per game';
 
-            document.getElementById('gdAvgShotPct').innerText = `${avg(sumShotPct).toFixed(1)}%`;
-            document.getElementById('gdAvgSogSub').innerText = `SOG: ${avg(sumSog).toFixed(1)} vs ${avg(sumOppSog).toFixed(1)} · FO%: ${avg(sumFoPct).toFixed(1)}%`;
+            const avgSogFor = avg(sumSog);
+            const avgSogAgainst = avg(sumOppSog);
+            const avgSogDiff = avgSogFor - avgSogAgainst;
 
-            const avgPdo = n > 0 ? avg(sumPdo) : 100.0;
-            const pdoEl = document.getElementById('gdAvgPdo');
-            pdoEl.innerText = avgPdo.toFixed(1);
-            pdoEl.className = `text-2xl font-black mt-1 ${avgPdo >= 100 ? 'text-emerald-400' : 'text-rose-400'}`;
-            document.getElementById('gdPdoSub').innerText = `DZ: ${avg(sumDzPct).toFixed(0)}% · OZ: ${avg(sumOzPct).toFixed(0)}%`;
+            const sogForEl = document.getElementById('gdAvgShotPct');
+            sogForEl.innerText = avgSogFor.toFixed(1);
+            sogForEl.className = `text-2xl font-black mt-1 ${avgSogDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
-            const avgPenSecs = Math.round(avg(sumPenSecs));
-            const pm = Math.floor(avgPenSecs / 60);
-            const ps = avgPenSecs % 60;
-            document.getElementById('gdAvgPenTime').innerText = `${String(pm).padStart(2, '0')}:${String(ps).padStart(2, '0')}`;
-            document.getElementById('gdPenDiffSub').innerText = `Drawn ${avg(sumPenDrawn).toFixed(1)} vs Pen ${avg(sumPen).toFixed(1)}`;
+            const sogAgainstEl = document.getElementById('gdAvgPdo');
+            sogAgainstEl.innerText = avgSogAgainst.toFixed(1);
+            // Fewer shots against than for is positive; color follows the net shot differential.
+            sogAgainstEl.className = `text-2xl font-black mt-1 ${avgSogDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
-            const homeSplit = summarizeGameSubset(rows.filter(r => r._venue === 'Home'));
-            const awaySplit = summarizeGameSubset(rows.filter(r => r._venue === 'Away'));
+            const sogDiffEl = document.getElementById('gdAvgPenTime');
+            sogDiffEl.innerText = `${avgSogDiff >= 0 ? '+' : ''}${avgSogDiff.toFixed(1)}`;
+            sogDiffEl.className = `text-2xl font-black mt-1 ${avgSogDiff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+            const homeSplit = summarizeGameSubset(gameFiltered.filter(r => r._venue === 'Home'));
+            const awaySplit = summarizeGameSubset(gameFiltered.filter(r => r._venue === 'Away'));
             document.getElementById('gdHomeCount').innerText = `${homeSplit.count} ${homeSplit.count === 1 ? 'game' : 'games'}`;
             document.getElementById('gdHomeMetrics').innerText = homeSplit.text;
             document.getElementById('gdAwayCount').innerText = `${awaySplit.count} ${awaySplit.count === 1 ? 'game' : 'games'}`;
@@ -1551,7 +1635,9 @@
                     labels,
                     datasets: [
                         { label: '5v5 xG (LH)', data: chronoRows.map(r => r._rawXg || 0), borderColor: '#10b981', backgroundColor: '#10b981', borderWidth: 2.2, tension: 0.15 },
-                        { label: '5v5 Opp xG', data: chronoRows.map(r => r._rawOppXg || 0), borderColor: '#ef4444', backgroundColor: '#ef4444', borderWidth: 2.2, tension: 0.15 }
+                        { label: '5v5 Opp xG', data: chronoRows.map(r => r._rawOppXg || 0), borderColor: '#ef4444', backgroundColor: '#ef4444', borderWidth: 2.2, tension: 0.15 },
+                        { label: 'Season avg LH xG', data: chronoRows.map(() => avg(rows.reduce((sum,r)=>sum+(r._rawXg||0),0))), borderColor: '#6ee7b7', borderDash: [6,5], borderWidth: 1.5, pointRadius: 0, fill: false },
+                        { label: 'Season avg Opp xG', data: chronoRows.map(() => avg(rows.reduce((sum,r)=>sum+(r._rawOppXg||0),0))), borderColor: '#fca5a5', borderDash: [6,5], borderWidth: 1.5, pointRadius: 0, fill: false }
                     ]
                 },
                 options: {
@@ -1574,6 +1660,16 @@
                             label: '5v5 Net xG',
                             data: netVals,
                             backgroundColor: netVals.map(v => v >= 0 ? '#10b981' : '#ef4444')
+                        },
+                        {
+                            type: 'line',
+                            label: 'Season avg Net xG',
+                            data: chronoRows.map(() => rows.length ? rows.reduce((sum,r)=>sum+(r._rawNetXg||0),0)/rows.length : 0),
+                            borderColor: '#fbbf24',
+                            borderDash: [6,5],
+                            borderWidth: 1.8,
+                            pointRadius: 0,
+                            fill: false
                         }
                     ]
                 },
@@ -2623,7 +2719,12 @@
                 workbookData.fiveVFiveRaw = [];
             }
 
-            const ppSheetName = workbook.SheetNames.find(n => n.trim().toLowerCase() === 'sdhl powerplay');
+            // Accept both the legacy worksheet name and the actual current
+            // workbook name. The current workbook stores player-level PP data
+            // in "SDHL powerplay players".
+            const ppSheetName = workbook.SheetNames.find(n =>
+                ['sdhl powerplay players', 'sdhl powerplay'].includes(n.trim().toLowerCase())
+            );
             if (ppSheetName) {
                 const ppRows = XLSX.utils.sheet_to_json(workbook.Sheets[ppSheetName], { defval: '-' });
                 workbookData.powerplayRaw = ppRows.map(row => {
@@ -3123,9 +3224,9 @@
         function renderPowerPlayView() {
             const host = document.getElementById('ppKpis');
             if (!workbookData.powerplayRaw || workbookData.powerplayRaw.length === 0) {
-                host.innerHTML = ppMetricCard('Power Play worksheet','Not loaded','Upload the main workbook containing SDHL powerplay.');
+                host.innerHTML = ppMetricCard('Power Play worksheet','Not loaded','Upload the main workbook containing SDHL powerplay players.');
                 document.getElementById('ppTableHead').innerHTML = '';
-                document.getElementById('ppTableBody').innerHTML = '<tr><td class="p-6 text-center text-slate-400">No SDHL powerplay data found. Check that the workbook includes the worksheet named “SDHL powerplay”.</td></tr>';
+                document.getElementById('ppTableBody').innerHTML = '<tr><td class="p-6 text-center text-slate-400">No SDHL powerplay data found. Check that the workbook includes “SDHL powerplay players”.</td></tr>';
                 if (ppChartSuccessInstance) { ppChartSuccessInstance.destroy(); ppChartSuccessInstance = null; }
                 if (ppChartPer60Instance) { ppChartPer60Instance.destroy(); ppChartPer60Instance = null; }
                 if (ppChartTeamCompareInstance) { ppChartTeamCompareInstance.destroy(); ppChartTeamCompareInstance = null; }
@@ -3669,9 +3770,8 @@
             return `<div class="bg-slate-950 border border-slate-800 rounded-lg p-3"><div class="text-[10px] uppercase font-bold text-slate-500">${label}</div><div class="text-2xl font-black text-white mt-1">${value}</div><div class="text-[10px] ${color} mt-1">${note || ''}</div></div>`;
         }
         function ltoDateValue(v) {
-            if (!v) return 0;
-            const d = new Date(String(v));
-            return isNaN(d.getTime()) ? 0 : d.getTime();
+            // Use the dashboard's hockey-date parser: supports YYYY-MM-DD and DD/MM(/YYYY).
+            return parseGameDateTimestamp(v);
         }
         function ltoAverage(arr, key) {
             const vals = arr.map(r => Number(r[key])).filter(Number.isFinite);
@@ -3685,7 +3785,78 @@
             const status = document.getElementById('luleaTrendStatus');
             const period = document.getElementById('luleaTrendPeriod')?.value || '5';
             const metric = document.getElementById('luleaPlayerMetric')?.value || 'Points';
-            const gameRows = [...(workbookData.gameDataProcessed || [])].filter(r => r && r.Date && r.Date !== '-' && (r._venueCode || r._opponentClean)).sort((a,b)=>ltoDateValue(a.Date)-ltoDateValue(b.Date));
+            // Use Luleå's game-by-game goalie log as the canonical game list.
+            // The older "Lulea Game data" sheet may not contain the newest games,
+            // while the goalie sheet is updated through the latest played dates.
+            const goalieRows = workbookData.goaliesRaw || [];
+            const luleaGoalieGames = goalieRows.filter(r =>
+                teamStatsCanonicalKey(r.Team || r.TEAM || '') === 'lulea' &&
+                r.Date && r.Date !== '-' && r.Opponent && r.Opponent !== '-'
+            );
+            const gameMap = new Map();
+            luleaGoalieGames.forEach(r => {
+                const parsed = parseOpponentVenue(r.Opponent);
+                const opponent = parsed.opponentClean || r.Opponent;
+                const dateKey = (() => {
+                    const ts = ltoDateValue(r.Date);
+                    if (!ts) return String(r.Date).trim();
+                    const d = new Date(ts);
+                    return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+                })();
+                const opponentKey = teamStatsCanonicalKey(opponent);
+                const key = `${dateKey}|${opponentKey}`;
+                if (!gameMap.has(key)) {
+                    gameMap.set(key, {
+                        Date: r.Date,
+                        Opponent: r.Opponent,
+                        _venueCode: parsed.venueCode,
+                        _opponentClean: opponent,
+                        _rawXg: NaN,
+                        _rawOppXg: NaN
+                    });
+                }
+            });
+            const gameRows = [...gameMap.values()]
+                .sort((a,b) => ltoDateValue(a.Date) - ltoDateValue(b.Date));
+
+            // Build game-level xG from goalie game logs. The opposing goalie's
+            // xG conceded is Luleå's xGF; Luleå goalie's xG conceded is opponent xGF.
+            // If more than one goalie appeared, their xG-conceded values are summed.
+
+            const goalieDateKey = value => {
+                const ts = ltoDateValue(value);
+                if (!ts) return '';
+                const d = new Date(ts);
+                return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+            };
+            const goalieXgByDateTeam = new Map();
+            goalieRows.forEach(r => {
+                const date = goalieDateKey(r.Date || r['Game date'] || r['Match date']);
+                const team = teamStatsCanonicalKey(r.Team || r.TEAM || '');
+                const xg = Number(parseNum(r['xG conceded'] ?? r['xG Conceded'] ?? r['Expected goals against']));
+                if (!date || !team || !Number.isFinite(xg)) return;
+                const key = `${date}|${team}`;
+                goalieXgByDateTeam.set(key, (goalieXgByDateTeam.get(key) || 0) + xg);
+            });
+            const gamesWithGoalieXg = gameRows.map(g => {
+                const date = goalieDateKey(g.Date);
+                const opponent = teamStatsCanonicalKey(g._opponentClean || g.Opponent || '');
+                const luleaXga = goalieXgByDateTeam.get(`${date}|lulea`);
+                const opponentXga = goalieXgByDateTeam.get(`${date}|${opponent}`);
+                const hasLuleaGoalieXg = Number.isFinite(luleaXga);
+                const hasOpponentGoalieXg = Number.isFinite(opponentXga);
+                const luleaXgf = hasOpponentGoalieXg ? opponentXga : Number(g._rawXg);
+                const opponentXgf = hasLuleaGoalieXg ? luleaXga : Number(g._rawOppXg);
+                return {
+                    ...g,
+                    _rawXg: Number.isFinite(luleaXgf) ? luleaXgf : 0,
+                    _rawOppXg: Number.isFinite(opponentXgf) ? opponentXgf : 0,
+                    _rawNetXg: (Number.isFinite(luleaXgf) ? luleaXgf : 0) - (Number.isFinite(opponentXgf) ? opponentXgf : 0),
+                    _goalieXgMatched: hasLuleaGoalieXg && hasOpponentGoalieXg
+                };
+            });
+            gameRows.splice(0, gameRows.length, ...gamesWithGoalieXg);
+
             const chanceRows = workbookData.chancesTeamRaw || [];
             const luleaPlayers = (workbookData.playersRaw || []).filter(r => normalizeTeamName(String(r.Team||'')) === 'Lulea' && r.Player && r.Player !== '-');
             const ppRows = (workbookData.powerplayRaw || []).filter(r => normalizeTeamName(String(r.Team||'')) === 'Lulea');
@@ -3717,10 +3888,27 @@
                 const d=new Date(s);
                 return isNaN(d.getTime())?'':`${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
             };
-            const ltoOpponentKey = value => normalizeNameKey(parseOpponentVenue(value||'').opponentClean || value)
-                .replace(/\b(if|hc|hockey|women|dam)\b/g,' ')
-                .replace(/\s+/g,' ').trim()
-                .replace(/s$/,'');
+            const ltoOpponentKey = value => {
+                let key = normalizeNameKey(parseOpponentVenue(value||'').opponentClean || value)
+                    .replace(/\b(if|hc|hockey|women|dam|aik)\b/g,' ')
+                    .replace(/\s+/g,' ').trim()
+                    .replace(/s$/,'');
+                // Workbook naming aliases: goalie log may use the full club name
+                // while Scoring Chances uses the short name (e.g. Skelleftea AIK).
+                const aliases = [
+                    [/^skelleftea$/, 'skelleftea'],
+                    [/^bryna$/, 'bryna'],
+                    [/^modo$/, 'modo'],
+                    [/^djurgarden$/, 'djurgarden'],
+                    [/^linkoping$/, 'linkoping'],
+                    [/^frolunda$/, 'frolunda'],
+                    [/^farjestad$/, 'farjestad']
+                ];
+                for (const [pattern, canonical] of aliases) {
+                    if (pattern.test(key)) return canonical;
+                }
+                return key;
+            };
             const chanceByGame = new Map();
             chanceRows.forEach(r=>{
                 if (!is5v5Descriptor(r.Descriptor)) return;
@@ -3737,9 +3925,13 @@
                 const c=chanceByGame.get(key)||{cf:0,ca:0,has:false,rows:0};
                 return {...g,_cf:c.cf,_ca:c.ca,_hasChance:c.has};
             };
-            const chanceGames=currentGames.map(mapChanceGame);
+            // Charts always show the complete season. Missing Scoring Chances
+            // remain null (no bar), not zero; KPI calculations still use currentGames.
+            const chanceGames=gameRows.map(mapChanceGame);
             const availableChance=chanceGames.filter(g=>g._hasChance);
-            const cfNow=ltoAverage(availableChance,'_cf'), caNow=ltoAverage(availableChance,'_ca');
+            const currentChanceGames=currentGames.map(mapChanceGame);
+            const selectedAvailableChance=currentChanceGames.filter(g=>g._hasChance);
+            const cfNow=ltoAverage(selectedAvailableChance,'_cf'), caNow=ltoAverage(selectedAvailableChance,'_ca');
             const prevChanceGames=previousGames.map(mapChanceGame).filter(g=>g._hasChance);
             const cfPrev=ltoAverage(prevChanceGames,'_cf'), caPrev=ltoAverage(prevChanceGames,'_ca');
             const kpis=[];
@@ -3747,10 +3939,13 @@
                 kpis.push(ltoCard('5v5 xGF / game',fmt(xgNow),deltaText(xgNow,xgPrev)));
                 kpis.push(ltoCard('5v5 xGA / game',fmt(oppXgNow),deltaText(oppXgNow,oppXgPrev,true)));
                 kpis.push(ltoCard('5v5 Net xG / game',`${netNow>=0?'+':''}${fmt(netNow)}`,deltaText(netNow,netPrev)));
-                kpis.push(ltoCard('Net scoring chances / game',`${(cfNow-caNow)>=0?'+':''}${fmt(cfNow-caNow)}`,previousGames.length?`${(cfNow-caNow-(cfPrev-caPrev))>=0?'+':''}${fmt((cfNow-caNow)-(cfPrev-caPrev))} vs previous period`:`${availableChance.length} games with chance data`));
+                kpis.push(ltoCard('Net scoring chances / game',`${(cfNow-caNow)>=0?'+':''}${fmt(cfNow-caNow)}`,previousGames.length?`${(cfNow-caNow-(cfPrev-caPrev))>=0?'+':''}${fmt((cfNow-caNow)-(cfPrev-caPrev))} vs previous period`:`${selectedAvailableChance.length} games with chance data`));
             }
             document.getElementById('luleaTrendKpis').innerHTML=kpis.join('') || ltoCard('5v5 data','Not loaded','Upload Game Data workbook');
-            status.textContent = `${gameRows.length} Luleå game rows loaded · ${availableChance.length} games matched with 5v5 scoring-chance data · ${luleaPlayers.length} player game rows loaded.`;
+            const goalieXgMatches = gameRows.filter(g => g._goalieXgMatched).length;
+            const latestGame = gameRows.length ? gameRows[gameRows.length-1] : null;
+            const unmatchedChance = chanceGames.filter(g => !g._hasChance).map(g => `${g.Date} vs ${g._opponentClean}`);
+            status.textContent = `${gameRows.length} Luleå games loaded from goalie game logs${latestGame ? ` · latest: ${latestGame.Date} vs ${latestGame._opponentClean}` : ''} · ${goalieXgMatches}/${gameRows.length} games matched with both goalies' xG data · ${availableChance.length}/${gameRows.length} games have 5v5 scoring-chance data (other games shown without chance bars) · ${luleaPlayers.length} player game rows loaded.`;
             // Team xG chart
             const chartOpts={responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'#cbd5e1',font:{size:10}}}},scales:{x:{ticks:{color:'#94a3b8',font:{size:9},maxRotation:45,minRotation:45},grid:{color:'rgba(148,163,184,.08)'}},y:{ticks:{color:'#94a3b8'},grid:{color:'rgba(148,163,184,.12)'}}}};
             ltoDestroyCharts();
@@ -3836,19 +4031,44 @@
                 return String(infoA.date || a.key).localeCompare(String(infoB.date || b.key));
             });
 
-            const labels = gamesArr.map(item => {
+            const gameFilter = document.getElementById('trendGameFilter');
+            const previouslySelected = gameFilter
+                ? new Set(Array.from(gameFilter.selectedOptions).map(o => o.value))
+                : new Set();
+            if (gameFilter) {
+                const isFirstLoad = gameFilter.options.length === 0;
+                gameFilter.innerHTML = gamesArr.map(item => {
+                    const info = gameInfoMap[item.key] || {};
+                    const label = info.gameNum && info.opponent && info.date
+                        ? `Game ${info.gameNum} (${info.opponent} - ${info.date})`
+                        : (info.opponent && info.date ? `${info.date} (${info.opponent})` : item.key);
+                    const selected = isFirstLoad || previouslySelected.has(item.key);
+                    return `<option value="${String(item.key).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}" ${selected ? 'selected' : ''}>${String(label).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}</option>`;
+                }).join('');
+                const selectedCount = Array.from(gameFilter.selectedOptions).length;
+                const hint = document.getElementById('trendGameFilterHint');
+                if (hint) hint.textContent = selectedCount === gamesArr.length
+                    ? `All ${gamesArr.length} games selected · Ctrl/Cmd to select multiple`
+                    : `${selectedCount} of ${gamesArr.length} games selected · Ctrl/Cmd to select multiple`;
+            }
+            const selectedGameKeys = gameFilter
+                ? new Set(Array.from(gameFilter.selectedOptions).map(o => o.value))
+                : new Set(gamesArr.map(item => item.key));
+            const filteredGamesArr = gamesArr.filter(item => selectedGameKeys.has(item.key));
+
+            const labels = filteredGamesArr.map(item => {
                 const info = gameInfoMap[item.key];
                 if (info && info.gameNum && info.opponent && info.date) return `Game ${info.gameNum} (${info.opponent} - ${info.date})`;
                 if (info && info.opponent && info.date) return `${info.date} (${info.opponent})`;
                 return item.key;
             });
 
-            const dataForA = gamesArr.map(item => item.forA);
-            const dataForB = gamesArr.map(item => item.forB);
-            const dataAgainstA = gamesArr.map(item => item.againstA);
-            const dataAgainstB = gamesArr.map(item => item.againstB);
+            const dataForA = filteredGamesArr.map(item => item.forA);
+            const dataForB = filteredGamesArr.map(item => item.forB);
+            const dataAgainstA = filteredGamesArr.map(item => item.againstA);
+            const dataAgainstB = filteredGamesArr.map(item => item.againstB);
 
-            const n = gamesArr.length;
+            const n = filteredGamesArr.length;
             const avgForA = n > 0 ? Number((dataForA.reduce((a, b) => a + b, 0) / n).toFixed(1)) : 0;
             const avgForB = n > 0 ? Number((dataForB.reduce((a, b) => a + b, 0) / n).toFixed(1)) : 0;
             const avgAgainstA = n > 0 ? Number((dataAgainstA.reduce((a, b) => a + b, 0) / n).toFixed(1)) : 0;
@@ -3871,10 +4091,10 @@
                         { label: '5v5 For B', data: dataForB, borderColor: '#7dd3fc', backgroundColor: '#7dd3fc', borderWidth: 2.2, tension: 0.1 },
                         { label: '5v5 Against A', data: dataAgainstA, borderColor: '#e11d48', backgroundColor: '#e11d48', borderWidth: 2.2, tension: 0.1 },
                         { label: '5v5 Against B', data: dataAgainstB, borderColor: '#fbbf24', backgroundColor: '#fbbf24', borderWidth: 2.2, tension: 0.1 },
-                        { label: 'Avg 5v5 For A', data: gamesArr.map(() => avgForA), borderColor: '#2563eb', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false },
-                        { label: 'Avg 5v5 For B', data: gamesArr.map(() => avgForB), borderColor: '#7dd3fc', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false },
-                        { label: 'Avg 5v5 Against A', data: gamesArr.map(() => avgAgainstA), borderColor: '#e11d48', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false },
-                        { label: 'Avg 5v5 Against B', data: gamesArr.map(() => avgAgainstB), borderColor: '#fbbf24', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false }
+                        { label: 'Avg 5v5 For A', data: filteredGamesArr.map(() => avgForA), borderColor: '#2563eb', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false },
+                        { label: 'Avg 5v5 For B', data: filteredGamesArr.map(() => avgForB), borderColor: '#7dd3fc', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false },
+                        { label: 'Avg 5v5 Against A', data: filteredGamesArr.map(() => avgAgainstA), borderColor: '#e11d48', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false },
+                        { label: 'Avg 5v5 Against B', data: filteredGamesArr.map(() => avgAgainstB), borderColor: '#fbbf24', borderDash: [5, 5], borderWidth: 1.5, pointRadius: 0, fill: false }
                     ]
                 },
                 options: {
@@ -4275,7 +4495,10 @@
             const headerTr = document.getElementById('tableHeader');
             headerTr.innerHTML = headers.map((h) => {
                 let stickyClass = '';
-                if (currentTab === 'players' || currentTab === 'faceoffs' || currentTab === 'goalies') {
+                if (currentTab === 'goalies') {
+                    if (h === 'Name') stickyClass = 'sticky-col-goalie-name';
+                    else if (h === 'Team') stickyClass = 'sticky-col-goalie-team';
+                } else if (currentTab === 'players' || currentTab === 'faceoffs') {
                     if (h === 'Team') stickyClass = 'sticky-col-team';
                     else if (h === 'Shirt number') stickyClass = 'sticky-col-shirt';
                     else if (h === 'Player') stickyClass = 'sticky-col-player';
@@ -4315,10 +4538,12 @@
                                 stickyClass = 'text-slate-400 font-mono';
                             }
                         } else if (currentTab === 'goalies') {
-                            if (h === 'Team') stickyClass = 'sticky-col-team';
-                            else if (h === 'Shirt number') stickyClass = 'sticky-col-shirt';
-                            else if (h === 'Player' || (currentTab === 'goalies' && h === 'Name')) { stickyClass = 'sticky-col-player text-red-400 font-bold cursor-pointer hover:underline'; return `<td class="px-3 py-2 ${stickyClass}" onclick="openGoalieDetail('${String(val).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeCardHtml(val)}</td>`; }
-                            else if (h === 'GSAx') {
+                            if (h === 'Team') {
+                                stickyClass = 'sticky-col-goalie-team';
+                            } else if (h === 'Player' || h === 'Name') {
+                                stickyClass = 'sticky-col-goalie-name text-red-400 font-bold cursor-pointer hover:underline';
+                                return `<td class="px-3 py-2 ${stickyClass}" onclick="openGoalieDetail('${String(val).replace(/\\/g,'\\\\').replace(/'/g,"\\'")}')">${escapeCardHtml(val)}</td>`;
+                            } else if (h === 'GSAx') {
                                 const gNum = parseFloat(val);
                                 stickyClass = gNum > 0 ? 'text-emerald-400 font-bold' : (gNum < 0 ? 'text-rose-400 font-bold' : '');
                             } else if (h === 'Saves, %' || h === 'GAA') {
@@ -4532,30 +4757,51 @@
             document.getElementById('modalSeasonGsBadge').innerText =
                 `Season GS/60: ${pProf.gs60.toFixed(2)}  (Lg Avg: ${lgAvg.gs60.toFixed(2)})`;
 
-            const fmtSigned = (v) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}`;
+            const fmtSigned = (v, digits = 2) => `${v >= 0 ? '+' : ''}${v.toFixed(digits)}`;
+            const makeDiff = (value, leagueValue, higherIsBetter = true) => {
+                const diff = higherIsBetter ? value - leagueValue : leagueValue - value;
+                return {
+                    text: fmtSigned(diff),
+                    className: diff > 0.005 ? 'text-emerald-400 font-bold' : (diff < -0.005 ? 'text-rose-400 font-bold' : 'text-slate-400')
+                };
+            };
             const compRows = [
-                { label: 'Goals', pVal: pProf.g60.toFixed(2), lgVal: lgAvg.g60.toFixed(2), pts: pProf.ptsG60 },
-                { label: 'Assists', pVal: pProf.a60.toFixed(2), lgVal: lgAvg.a60.toFixed(2), pts: pProf.ptsA60 },
-                { label: 'Shots (SOG)', pVal: pProf.sog60.toFixed(2), lgVal: lgAvg.sog60.toFixed(2), pts: pProf.ptsSog60 },
-                { label: 'Blocked shots', pVal: pProf.blk60.toFixed(2), lgVal: lgAvg.blk60.toFixed(2), pts: pProf.ptsBlk60 },
-                { label: 'Pen. drawn / time', pVal: `${pProf.pd60.toFixed(1)} / ${pProf.pt60.toFixed(1)}`, lgVal: `${lgAvg.pd60.toFixed(1)} / ${lgAvg.pt60.toFixed(1)}`, pts: pProf.ptsPen60 },
-                { label: 'Faceoffs (W / L)', pVal: `${pProf.fow60.toFixed(1)} / ${pProf.fol60.toFixed(1)}`, lgVal: `${lgAvg.fow60.toFixed(1)} / ${lgAvg.fol60.toFixed(1)}`, pts: pProf.ptsFo60 },
-                { label: 'Net xG', pVal: fmtSigned(pProf.netXg60), lgVal: fmtSigned(lgAvg.netXg60), pts: pProf.ptsNetXg60 }
+                { label: 'Goals', pVal: pProf.g60.toFixed(2), lgVal: lgAvg.g60.toFixed(2), diff: makeDiff(pProf.g60, lgAvg.g60) },
+                { label: 'Assists', pVal: pProf.a60.toFixed(2), lgVal: lgAvg.a60.toFixed(2), diff: makeDiff(pProf.a60, lgAvg.a60) },
+                { label: 'Shots (SOG)', pVal: pProf.sog60.toFixed(2), lgVal: lgAvg.sog60.toFixed(2), diff: makeDiff(pProf.sog60, lgAvg.sog60) },
+                { label: 'Blocked shots', pVal: pProf.blk60.toFixed(2), lgVal: lgAvg.blk60.toFixed(2), diff: makeDiff(pProf.blk60, lgAvg.blk60) },
+                {
+                    label: 'Pen. drawn / time',
+                    pVal: `${pProf.pd60.toFixed(1)} / ${pProf.pt60.toFixed(1)}`,
+                    lgVal: `${lgAvg.pd60.toFixed(1)} / ${lgAvg.pt60.toFixed(1)}`,
+                    diff: {
+                        text: `${fmtSigned(pProf.pd60 - lgAvg.pd60, 1)} / ${fmtSigned(lgAvg.pt60 - pProf.pt60, 1)}`,
+                        className: (pProf.pd60 - lgAvg.pd60 + lgAvg.pt60 - pProf.pt60) >= 0
+                            ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'
+                    }
+                },
+                {
+                    label: 'Faceoffs (W / L)',
+                    pVal: `${pProf.fow60.toFixed(1)} / ${pProf.fol60.toFixed(1)}`,
+                    lgVal: `${lgAvg.fow60.toFixed(1)} / ${lgAvg.fol60.toFixed(1)}`,
+                    diff: {
+                        text: `${fmtSigned(pProf.fow60 - lgAvg.fow60, 1)} / ${fmtSigned(lgAvg.fol60 - pProf.fol60, 1)}`,
+                        className: (pProf.fow60 - lgAvg.fow60 + lgAvg.fol60 - pProf.fol60) >= 0
+                            ? 'text-emerald-400 font-bold' : 'text-rose-400 font-bold'
+                    }
+                },
+                { label: 'Net xG', pVal: fmtSigned(pProf.netXg60), lgVal: fmtSigned(lgAvg.netXg60), diff: makeDiff(pProf.netXg60, lgAvg.netXg60) }
             ];
 
             const compTbody = document.getElementById('gsComponentsTableBody');
-            compTbody.innerHTML = compRows.map(r => {
-                const ptsStr = fmtSigned(r.pts);
-                const ptsCls = r.pts > 0.005 ? 'text-emerald-400 font-bold' : (r.pts < -0.005 ? 'text-rose-400 font-bold' : 'text-slate-400');
-                return `
-                    <tr>
-                        <td class="py-1.5 pr-2 font-semibold text-slate-200">${r.label}</td>
-                        <td class="py-1.5 px-2 text-right font-mono text-slate-200">${r.pVal}</td>
-                        <td class="py-1.5 px-2 text-right font-mono text-slate-400">${r.lgVal}</td>
-                        <td class="py-1.5 pl-2 text-right font-mono ${ptsCls}">${ptsStr}</td>
-                    </tr>
-                `;
-            }).join('') + `
+            compTbody.innerHTML = compRows.map(r => `
+                <tr>
+                    <td class="py-1.5 pr-2 font-semibold text-slate-200">${r.label}</td>
+                    <td class="py-1.5 px-2 text-right font-mono text-slate-200">${r.pVal}</td>
+                    <td class="py-1.5 px-2 text-right font-mono text-slate-400">${r.lgVal}</td>
+                    <td class="py-1.5 pl-2 text-right font-mono ${r.diff.className}">${r.diff.text}</td>
+                </tr>
+            `).join('') + `
                 <tr class="border-t border-slate-700 bg-slate-900/60">
                     <td class="py-2 pr-2 font-black text-white uppercase text-[11px]">Total GS / 60</td>
                     <td class="py-2 px-2 text-right text-slate-500">—</td>
@@ -5079,24 +5325,75 @@
                 select.value = teamsData.some(r=>String(r.Team||r.TEAM||'')===current) ? current : '';
                 teamChartHighlight = select.value;
             }
-            const menu = document.getElementById('teamMetricMenu');
-            if (menu) menu.innerHTML = TEAM_CHART_METRICS.filter(m=>m.key==='Standings' || teamsData.some(r=>m.key==='Goal Difference' || Object.prototype.hasOwnProperty.call(r,m.key))).map(m=>{
-                const active = teamChartMetric===m.key;
-                return `<button type="button" onclick="setTeamChartMetric('${m.key}')" aria-pressed="${active}" class="w-full text-left rounded-lg border ${active?'border-red-400 bg-red-950/50 text-white':'border-slate-700 bg-slate-950/60 text-slate-300 hover:bg-slate-800 hover:border-slate-500'} px-3 py-3 transition"><span class="block text-xs font-bold uppercase tracking-wide">${escapeCardHtml(m.label)}</span><span class="block text-[10px] mt-1 ${active?'text-red-200':'text-slate-500'}">${active?'Showing in chart':'View league ranking'}</span></button>`;
-            }).join('');
+            const metricSelect = document.getElementById('teamMetricSelect');
+            if (metricSelect) {
+                const availableMetrics = TEAM_CHART_METRICS.filter(m =>
+                    m.key === 'Standings' ||
+                    teamsData.some(r => m.key === 'Goal Difference' || Object.prototype.hasOwnProperty.call(r, m.key))
+                );
+                metricSelect.innerHTML = availableMetrics.map(m =>
+                    `<option value="${escapeCardHtml(m.key)}">${escapeCardHtml(m.label)}</option>`
+                ).join('');
+                metricSelect.value = availableMetrics.some(m => m.key === teamChartMetric)
+                    ? teamChartMetric
+                    : (availableMetrics[0]?.key || 'Standings');
+                teamChartMetric = metricSelect.value;
+            }
             const title = document.getElementById('teamLeagueChartTitle');
             const hint = document.getElementById('teamLeagueChartHint');
             if(title) title.textContent = metric.label + ' · league comparison';
             if(hint) hint.textContent = `All ${sorted.length} teams · ${metric.direction==='asc'?'lowest':'highest'} value first · click a bar to open team profile`;
+
+            // Show the arithmetic league average for the currently selected statistic.
+            const averageEl = document.getElementById('teamMetricLeagueAverage');
+            if (averageEl) {
+                const leagueAverage = values.length
+                    ? values.reduce((sum, value) => sum + value, 0) / values.length
+                    : 0;
+                averageEl.textContent = `League average: ${metric.format(leagueAverage)}`;
+            }
+
             const ctx = document.getElementById('teamChart1');
             if (!ctx) return;
+            const leagueAverage = values.length
+                ? values.reduce((sum, value) => sum + value, 0) / values.length
+                : 0;
             teamChart1Instance = new Chart(ctx.getContext('2d'), {
                 type:'bar',
                 plugins:[ChartDataLabels],
-                data:{labels,datasets:[{label:metric.label,data:values,backgroundColor:labels.map(n=>teamChartHighlight && teamStatsCanonicalKey(n)===teamStatsCanonicalKey(teamChartHighlight)?'#fbbf24':'#38bdf8'),borderRadius:5,maxBarThickness:62}]},
+                data:{labels,datasets:[
+                    {
+                        type:'bar',
+                        label:metric.label,
+                        data:values,
+                        backgroundColor:labels.map(n=>teamChartHighlight && teamStatsCanonicalKey(n)===teamStatsCanonicalKey(teamChartHighlight)?'#fbbf24':'#38bdf8'),
+                        borderRadius:5,
+                        maxBarThickness:62,
+                        order:2
+                    },
+                    {
+                        type:'line',
+                        label:`League average (${metric.format(leagueAverage)})`,
+                        data:labels.map(() => leagueAverage),
+                        borderColor:'#fbbf24',
+                        backgroundColor:'#fbbf24',
+                        borderWidth:2,
+                        borderDash:[7,5],
+                        pointRadius:0,
+                        pointHoverRadius:4,
+                        fill:false,
+                        tension:0,
+                        order:1,
+                        datalabels:{display:false}
+                    }
+                ]},
                 options:{responsive:true,maintainAspectRatio:false,
-                    onClick:(event,elements)=>{if(elements.length){const name=labels[elements[0].index];openTeamDetail(name);}},
-                    plugins:{legend:{display:false},datalabels:{color:'#f8fafc',anchor:'end',align:'top',font:{size:11,weight:'bold'},formatter:v=>metric.key.includes('%')?`${Number(v).toFixed(1)}%`:Number(v).toFixed(Number.isInteger(v)?0:1)},tooltip:{callbacks:{label:c=>`${metric.label}: ${metric.format(Number(c.raw)||0)}`}}},
+                    onClick:(event,elements)=>{if(elements.length && elements[0].datasetIndex===0){const name=labels[elements[0].index];openTeamDetail(name);}},
+                    plugins:{
+                        legend:{display:true,labels:{color:'#cbd5e1',font:{size:10},usePointStyle:true}},
+                        datalabels:{color:'#f8fafc',anchor:'end',align:'top',font:{size:11,weight:'bold'},formatter:(v,context)=>context.dataset.type==='line'?'':(metric.key.includes('%')?`${Number(v).toFixed(1)}%`:Number(v).toFixed(Number.isInteger(v)?0:1))},
+                        tooltip:{callbacks:{label:c=>c.dataset.type==='line'?`League average: ${metric.format(Number(c.raw)||0)}`:`${metric.label}: ${metric.format(Number(c.raw)||0)}`}}
+                    },
                     scales:{x:{ticks:{color:'#cbd5e1',font:{size:10},maxRotation:40,minRotation:35}},y:{beginAtZero:metric.direction==='desc' && values.every(v=>v>=0),grace:'12%',ticks:{color:'#cbd5e1'}}}
                 }
             });
